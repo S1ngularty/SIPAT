@@ -16,6 +16,7 @@ export interface IUser extends Document {
   };
   preferredCrops?: string[];
   isActive: boolean;
+  hasSeenOnboardScreen?: boolean | undefined;
   lastLoginAt?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -33,6 +34,7 @@ export interface ICreateUser {
     barangay?: string;
   };
   preferredCrops?: string[];
+  hasSeenOnboardScreen?: boolean | undefined;
   isActive?: boolean;
   lastLoginAt?: Date;
 }
@@ -49,6 +51,7 @@ export interface IUpdateUser {
       }
     | undefined;
   preferredCrops?: string[] | undefined;
+  hasSeenOnboardScreen?: boolean | undefined;
   isActive?: boolean;
   lastLoginAt?: Date;
 }

@@ -37,6 +37,7 @@ export const updateProfileSchema = z.object({
     .array(z.enum(["tomato", "eggplant", "pepper", "potato"]))
     .max(6, "Maximum 6 crops allowed")
     .optional(),
+  hasSeenOnboardScreen: z.boolean().optional(),
 });
 
 export const updatePreferredCropsSchema = z.object({

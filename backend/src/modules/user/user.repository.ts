@@ -83,6 +83,10 @@ export class UserRepository {
       ...data,
       role: data.role || "user",
       isActive: data.isActive ?? true,
+      // New accounts have not completed registration onboarding yet. This is
+      // set explicitly rather than via a schema default so legacy documents
+      // stay `undefined` and are not forced through onboarding retroactively.
+      hasSeenOnboardScreen: data.hasSeenOnboardScreen ?? false,
     });
   }
 

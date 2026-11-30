@@ -62,6 +62,12 @@ const userSchema = new Schema<IUser>(
       default: true,
       index: true,
     },
+    // No schema default on purpose: users created before this flag existed must
+    // read back as `undefined` (treated as "already seen") instead of being
+    // pushed through registration onboarding again.
+    hasSeenOnboardScreen: {
+      type: Boolean,
+    },
     lastLoginAt: {
       type: Date,
     },
