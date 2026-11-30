@@ -24,15 +24,15 @@ const AuthStack = createNativeStackNavigator<AuthStackParamList>();
 
 export default function AuthNavigator() {
   return (
-   <SignUpProvider>
-     <AuthStack.Navigator screenOptions={{ headerShown: false }}>
-      <AuthStack.Screen component={SignInScreen} name="SignIn" />
-      <AuthStack.Screen component={SignUp} name="SignUp" />
-      <AuthStack.Screen
-        component={EmailVerificationScreen}
-        name="VerifyEmail"
-      />
-    </AuthStack.Navigator>
-   </SignUpProvider>
+    <SignUpProvider>
+      <AuthStack.Navigator screenOptions={{ headerShown: false }}>
+        <AuthStack.Screen component={SignUp} name="SignUp" />
+        <AuthStack.Screen component={SignInScreen} name="SignIn" />
+        <AuthStack.Screen
+          component={EmailVerificationScreen}
+          name="VerifyEmail"
+        />
+      </AuthStack.Navigator>
+    </SignUpProvider>
   );
 }
