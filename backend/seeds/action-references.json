@@ -1,0 +1,128 @@
+[
+  {
+    "actionRef": "/scouting",
+    "label": { "tl": "Pagsusuri ng halaman", "en": "Scout the plant" },
+    "description": {
+      "tl": "Suriin ang dahon, tangkay, bunga, at ilalim ng dahon para sa sintomas ng sakit o peste.",
+      "en": "Check leaves, stems, fruit, and leaf undersides for signs of disease or pests."
+    },
+    "imageUrl": "https://res.cloudinary.com/t5fjucml/image/upload/v1796011462/scouting.jpg"
+  },
+  {
+    "actionRef": "/monitor-insect-vectors",
+    "label": { "tl": "Bantayan ang insekto", "en": "Monitor insects" },
+    "description": {
+      "tl": "Tingnan ang whiteflies, aphids, thrips, at iba pang insektong nagdadala ng virus.",
+      "en": "Look for whiteflies, aphids, thrips, and other insects that transmit viruses."
+    },
+    "imageUrl": "https://res.cloudinary.com/t5fjucml/image/upload/v1796011460/monitor-insect-vectors.jpg"
+  },
+  {
+    "actionRef": "/check-watering",
+    "label": { "tl": "Suriin ang pagdidilig", "en": "Check watering" },
+    "description": {
+      "tl": "Tiyakin ang tamang dami at dalas ng pagdidilig; suriin ang halumigmig ng lupa.",
+      "en": "Verify the right watering amount and frequency; check soil moisture."
+    },
+    "imageUrl": "https://res.cloudinary.com/t5fjucml/image/upload/v1796011461/check-watering.jpg"
+  },
+  {
+    "actionRef": "/check-nutrition",
+    "label": { "tl": "Suriin ang sustansiya", "en": "Check nutrition" },
+    "description": {
+      "tl": "Ihambing ang sintomas sa kakulangan sa sustansiya bago mag-apply ng abono.",
+      "en": "Compare symptoms against nutrient deficiency before applying fertilizer."
+    },
+    "imageUrl": "https://res.cloudinary.com/t5fjucml/image/upload/v1796011460/check-nutrition.jpg"
+  },
+  {
+    "actionRef": "/remove-infected-plant-parts",
+    "label": { "tl": "Alisin ang apektadong bahagi", "en": "Remove infected parts" },
+    "description": {
+      "tl": "Putulin at itapon nang maayos ang apektadong dahon o tangkay upang pigilan ang pagkalat.",
+      "en": "Cut off and properly dispose of infected leaves or stems to slow the spread."
+    },
+    "imageUrl": "https://res.cloudinary.com/t5fjucml/image/upload/v1796011461/remove-infected-plant-parts.jpg"
+  },
+  {
+    "actionRef": "/remove-infested-leaves",
+    "label": { "tl": "Alisin ang apektadong dahon", "en": "Remove infested leaves" },
+    "description": {
+      "tl": "Alisin ang dahon na may lagusan o peste upang pigilan ang pagkalat.",
+      "en": "Remove leaves with tunnels or pests to slow the spread."
+    },
+    "imageUrl": "https://res.cloudinary.com/t5fjucml/image/upload/v1796011461/remove-infested-leaves.jpg"
+  },
+  {
+    "actionRef": "/remove-rotten-fruit",
+    "label": { "tl": "Alisin ang nabubulok na bunga", "en": "Remove rotten fruit" },
+    "description": {
+      "tl": "Alisin agad ang nabubulok na bunga sa halaman o imbakan upang pigilan ang amag.",
+      "en": "Remove rotting fruit from the plant or storage promptly to slow mold spread."
+    },
+    "imageUrl": "https://res.cloudinary.com/t5fjucml/image/upload/v1796011461/remove-rotten-fruit.jpg"
+  },
+  {
+    "actionRef": "/isolate-suspicious-plant",
+    "label": { "tl": "Ihiwalay ang halaman", "en": "Isolate the plant" },
+    "description": {
+      "tl": "Ilayo sa ibang halaman habang hinihintay ang kumpirmasyon ng sakit.",
+      "en": "Separate from other plants while awaiting disease confirmation."
+    },
+    "imageUrl": "https://res.cloudinary.com/t5fjucml/image/upload/v1796011460/isolate-suspicious-plant.jpg"
+  },
+  {
+    "actionRef": "/improve-air-circulation",
+    "label": { "tl": "Pagbutihin ang hangin", "en": "Improve airflow" },
+    "description": {
+      "tl": "Bawasan ang siksikan at putulin ang mababang dahon upang dumaloy ang hangin.",
+      "en": "Reduce crowding and prune lower leaves so air can flow through."
+    },
+    "imageUrl": "https://res.cloudinary.com/t5fjucml/image/upload/v1796011460/improve-air-circulation.jpg"
+  },
+  {
+    "actionRef": "/adjust-watering",
+    "label": { "tl": "Ayusin ang pagdidilig", "en": "Adjust watering" },
+    "description": {
+      "tl": "Iwasan ang basaang dahon at sobrang pagdidilig; diligan sa lupa lamang.",
+      "en": "Avoid wet foliage and overwatering; water the soil only."
+    },
+    "imageUrl": "https://res.cloudinary.com/t5fjucml/image/upload/v1796011460/adjust-watering.jpg"
+  },
+  {
+    "actionRef": "/protect-seedlings",
+    "label": { "tl": "Protektahan ang punla", "en": "Protect seedlings" },
+    "description": {
+      "tl": "Gumamit ng physical barrier o row cover upang maprotektahan ang murang punla.",
+      "en": "Use a physical barrier or row cover to protect young seedlings."
+    },
+    "imageUrl": "https://res.cloudinary.com/t5fjucml/image/upload/v1796011461/protect-seedlings.jpg"
+  },
+  {
+    "actionRef": "/sanitize-tools",
+    "label": { "tl": "Linisin ang kagamitan", "en": "Sanitize tools" },
+    "description": {
+      "tl": "Linisin ang gunting at kagamitan sa pagitan ng halaman upang maiwasan ang pagkalat.",
+      "en": "Clean shears and tools between plants to prevent spread."
+    },
+    "imageUrl": "https://res.cloudinary.com/t5fjucml/image/upload/v1796011462/sanitize-tools.jpg"
+  },
+  {
+    "actionRef": "/preserve-beneficial-insects",
+    "label": { "tl": "Pangalagaan ang beneficial insects", "en": "Preserve beneficial insects" },
+    "description": {
+      "tl": "Iwasan ang broad-spectrum insecticide na pumapatay sa kaaway ng peste.",
+      "en": "Avoid broad-spectrum insecticides that kill natural enemies of pests."
+    },
+    "imageUrl": "https://res.cloudinary.com/t5fjucml/image/upload/v1796011460/preserve-beneficial-insects.jpg"
+  },
+  {
+    "actionRef": "/seek-agricultural-advice",
+    "label": { "tl": "Humingi ng payo", "en": "Seek advice" },
+    "description": {
+      "tl": "Kumonsulta sa agricultural technician o lokal na opisina kung lumalala ang problema.",
+      "en": "Consult an agricultural technician or local office if the problem worsens."
+    },
+    "imageUrl": "https://res.cloudinary.com/t5fjucml/image/upload/v1796011463/seek-agricultural-advice.jpg"
+  }
+]

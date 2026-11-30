@@ -12,6 +12,7 @@
     "start": "node dist/src/server.js",
     "worker": "tsx src/worker.ts",
     "seed:crop-problems": "tsx scripts/seed-crop-problems.ts",
+    "seed:action-references": "tsx scripts/seed-action-references.ts",
     "test": "vitest"
   },
   "author": "",
