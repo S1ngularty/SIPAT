@@ -14,7 +14,7 @@ import AuthNavigator from "./AuthStackNavigation";
 import UserNavigation from "./UserNavigation";
 import { useNetwork } from "../network/NetworkProvider";
 import { OFFLINE_ROUTE_NAMES } from "./offlineRoutes";
-import OnboardingScreen from "../features/onboard-welcome/screens/WelcomeOnboardingScreen";
+import OnboardingScreen from "../features/onboard/screens/WelcomeOnboardingScreen";
 
 export type RootStackParamList = {
   Welcome: undefined;
