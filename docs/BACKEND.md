@@ -200,7 +200,9 @@ route → controller → service → repository → model
 - **Model** `diagnoses` — `diagnosisName`, `videoId` (ObjectId ref `Video`,
   unique), `results[]` (`trackId`, `crop`, `condition`, `confidence`,
   `duration`, `observations`, `evidenceKey`), `analysis`
-  (`summary`, `recommendations[]`).
+  (`summary`, `recommendations[]` as `{ text, actionRef? }`, `terms[]`, and
+  `actions[]` — the unique action-reference records resolved from
+  `action_reference` for the refs the LLM used).
 - **Service** — create (rejects duplicates per video), paginated list, fetch by
   ID / video ID, update results, rename, delete by video ID (also deletes the
   video; resolves to `null` when there is no diagnosis, e.g. a failed/cancelled
@@ -295,13 +297,17 @@ singleton.
   to a real ISO instant, and resolves a `WeatherReading` (or `null` on any
   upstream/transport failure).
 - **`groq/groq.client.ts`** — `GroqClient.getGroqChatCompletion(detections,
-  weather?)` sends `{ detections, weather }` to model `openai/gpt-oss-120b`
-  with a detailed Tagalog system prompt and JSON response format, returning
-  `{ summary, recommendations[], terms[] }`. `weather` is an optional
-  `WeatherSnapshot`: its conditions are passed as supplementary context (the
-  prompt tells the model to treat them only as a possible contributing factor
-  and never to invent weather data). The LLM only interprets detection output;
-  it does not detect.
+  weather?, actionReferences?)` sends `{ detections, weather, actionRefs }` to
+  model `openai/gpt-oss-120b` with a detailed Tagalog system prompt and JSON
+  response format, returning `{ summary, recommendations[], terms[] }`.
+  `weather` is an optional `WeatherSnapshot`: its conditions are passed as
+  supplementary context (the prompt tells the model to treat them only as a
+  possible contributing factor and never to invent weather data).
+  `actionReferences` is the optional list of action commands from
+  `action_reference`; the model may attach one exact `actionRef` to a
+  recommendation or omit it. The LLM only interprets detection output; it does
+  not detect. `ai-processing.service` then resolves every used ref against the
+  database and attaches the unique records as `analysis.actions`.
   - `getChatbotCompletion({ messages, context?, temperature?,
     maxCompletionTokens? })` — multi-turn chat for the chatbot feature. Uses
     JSON response format and returns a validated

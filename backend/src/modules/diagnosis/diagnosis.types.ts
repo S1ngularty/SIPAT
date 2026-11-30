@@ -1,4 +1,5 @@
 import { Types } from "mongoose";
+import type { ActionReference } from "../action-reference/actionRef.types.js";
 import type { Video, VideoLocation } from "../video/video.types.js";
 
 export interface DiagnosisResult {
@@ -17,10 +18,26 @@ export interface GroqTerm {
   definition: string;
 }
 
+/**
+ * One recommended action returned by the LLM. `actionRef` is optional and,
+ * when present, points at a record in the `action_reference` collection.
+ */
+export interface GroqRecommendation {
+  text: string;
+  actionRef?: string;
+}
+
 export interface GroqAnalysis {
   summary: string;
-  recommendations: string[];
+  recommendations: GroqRecommendation[];
   terms: GroqTerm[];
+
+  /**
+   * Action-reference records resolved from the database for every `actionRef`
+   * the LLM used. Optional because diagnoses created before this field shipped
+   * do not have it.
+   */
+  actions?: ActionReference[];
 }
 
 export interface CreateDiagnosisInput {
