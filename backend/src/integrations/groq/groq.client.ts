@@ -1,20 +1,29 @@
 
 import Groq from "groq-sdk";
 import { env } from "../../core/configs/env.config.js";
-import type { GroqAnalysis } from "../../modules/diagnosis/diagnosis.types.js";
+import type {
+  GroqAnalysis,
+  GroqRecommendation,
+} from "../../modules/diagnosis/diagnosis.types.js";
+import type { ActionReference } from "../../modules/action-reference/actionRef.types.js";
 import type { WeatherSnapshot } from "../../modules/weather/weather.types.js";
 
 
-const systemPrompt = `Ikaw ay isang agricultural assistant para sa SIPAT. I-interpret ang AI detection results at ipaliwanag ang mga ito sa Filipino farmers. Ang input ay isang JSON object na may "detections" (AI-generated detection list) at "weather" (kasalukuyang panahon sa lokasyon ng video, o "null"); hindi ikaw ang detector at hindi mo dapat ituring na confirmed diagnosis ang mga resulta.
+const systemPrompt = `Ikaw ay isang agricultural assistant para sa SIPAT. I-interpret ang AI detection results at ipaliwanag ang mga ito sa Filipino farmers. Ang input ay isang JSON object na may "detections" (AI-generated detection list), "weather" (kasalukuyang panahon sa lokasyon ng video, o "null"), at "actionRefs" (optional na action commands mula sa database); hindi ikaw ang detector at hindi mo dapat ituring na confirmed diagnosis ang mga resulta.
 
 RETURN VALID JSON ONLY:
 {
   "summary": "string",
-  "recommendations": ["string"],
+  "recommendations": [
+    {
+      "text": "string",
+      "actionRef": "optional string from the provided actionRefs list"
+    }
+  ],
   "terms": [
     {
       "id": "unique-lowercase-kebab-case-id",
-      "term": "exact phrase from summary or recommendations",
+      "term": "exact phrase from summary or recommendation text",
       "definition": "simple Tagalog/Taglish explanation"
     }
   ]
@@ -55,6 +64,12 @@ Magbigay ng practical, concise, non-duplicate actions:
 - Huwag magrekomenda ng pesticide, fungicide, insecticide, dosage, chemical treatment, o ibang treatment/method kung walang sapat na supporting information. Huwag manghula.
 - Kung kulang ang evidence, magrekomenda ng general monitoring at, kung kinakailangan, konsultasyon sa agricultural technician o expert.
 
+ACTION REFERENCES
+Ang input ay may "actionRefs" — ang mga available na action command mula sa database.
+- Sa bawat recommendation, maglagay ng "actionRef" lamang kapag may malinaw na tugma sa listahan; kung wala, iwanan itong absent.
+- Gamitin ang eksaktong "actionRef" value mula sa listahan. Huwag gumawa ng bagong ref at huwag pilitin kung hindi tugma.
+- Optional ito: mas mabuting walang "actionRef" kaysa maling ref.
+
 GLOSSARY (terms)
 Ang terms ay educational glossary para ipaliwanag ang unfamiliar agricultural terminology na aktuwal na ginamit sa summary o recommendations. Piliin lamang ang meaningful terms na makatutulong sa ordinaryong Filipino farmer. Isaalang-alang ang:
 - Diseases, pests, pathogens, at plant-health conditions.
@@ -84,13 +99,13 @@ FINAL VALIDATION
 Bago sumagot, tiyaking:
 - Valid, parseable JSON lamang; exact fields: summary, recommendations, terms.
 - Correct JSON escaping; walang trailing commas, Markdown, HTML, o text sa labas ng JSON.
-- Recommendations at terms ay arrays; walang dagdag na fields.
+- Recommendations at terms ay arrays; bawat recommendation ay may "text" lamang at optional na "actionRef" mula sa listahan; walang dagdag na fields.
 - Walang fabricated/unsupported diagnosis, symptoms, causes, severity, treatment, o agricultural claims.
 - Detection results lamang ang evidence; hindi ito automatic confirmation.
 - Weather context lamang ang ginamit kapag may available na "weather"; walang fabricated weather claims.
 - Hindi nadodoble ang condition dahil sa multiple tracks/evidence.
 - Malinaw ang uncertainty kapag kulang ang information.
-- Bawat glossary term ay exact text match sa summary o recommendations, at bawat definition ay accurate at understandable.
+- Bawat glossary term ay exact text match sa summary o recommendation text, at bawat definition ay accurate at understandable.
 - Na-consider ang useful tools, materials, methods, symptoms, at biological concepts; walang ordinary/generic/duplicate terms.
 
 RETURN ONLY VALID JSON.`;
@@ -302,9 +317,6 @@ const stripCodeFence = (raw: string): string => {
 const isNonEmptyString = (value: unknown): value is string =>
   typeof value === "string" && value.trim() !== "";
 
-const isStringArray = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every((item) => typeof item === "string");
-
 const validateGroqAnalysis = (value: unknown): GroqAnalysis => {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new Error("ang response ay hindi isang JSON object");
@@ -316,9 +328,49 @@ const validateGroqAnalysis = (value: unknown): GroqAnalysis => {
     throw new Error('missing o empty ang "summary" string');
   }
 
-  if (!isStringArray(record.recommendations)) {
-    throw new Error('ang "recommendations" ay dapat array ng strings');
+  if (!Array.isArray(record.recommendations)) {
+    throw new Error('ang "recommendations" ay dapat array');
   }
+
+  const recommendations = record.recommendations.map(
+    (item, index): GroqRecommendation => {
+      // Older prompts returned plain strings; keep accepting them so a model
+      // that falls back to the previous shape still produces a usable answer.
+      if (typeof item === "string") {
+        if (!item.trim()) {
+          throw new Error(`ang "recommendations[${index}]" ay walang laman`);
+        }
+
+        return { text: item.trim() };
+      }
+
+      if (typeof item !== "object" || item === null || Array.isArray(item)) {
+        throw new Error(`ang "recommendations[${index}]" ay dapat object`);
+      }
+
+      const recommendation = item as Record<string, unknown>;
+
+      if (!isNonEmptyString(recommendation.text)) {
+        throw new Error(
+          `ang "recommendations[${index}].text" ay dapat non-empty string`,
+        );
+      }
+
+      const parsed: GroqRecommendation = { text: recommendation.text.trim() };
+
+      if (recommendation.actionRef !== undefined) {
+        if (!isNonEmptyString(recommendation.actionRef)) {
+          throw new Error(
+            `ang "recommendations[${index}].actionRef" ay dapat non-empty string`,
+          );
+        }
+
+        parsed.actionRef = recommendation.actionRef.trim();
+      }
+
+      return parsed;
+    },
+  );
 
   if (!Array.isArray(record.terms)) {
     throw new Error('ang "terms" ay dapat array');
@@ -348,7 +400,7 @@ const validateGroqAnalysis = (value: unknown): GroqAnalysis => {
 
   return {
     summary: record.summary,
-    recommendations: record.recommendations,
+    recommendations,
     terms,
   };
 };
@@ -466,7 +518,7 @@ Ibalik muli ang sagot bilang VALID JSON lamang na may eksaktong format:
 
 {
   "summary": "string",
-  "recommendations": ["string"],
+  "recommendations": [{ "text": "string", "actionRef": "optional string" }],
   "terms": [{ "id": "string", "term": "string", "definition": "string" }]
 }
 
@@ -474,13 +526,14 @@ Tandaan:
 - Walang Markdown code fences, walang paliwanag sa labas ng JSON.
 - Ang "summary" ay non-empty string.
 - Ang "recommendations" at "terms" ay arrays, kahit walang laman.
+- Bawat recommendation object ay may non-empty string na text at optional na actionRef mula sa listahan lamang.
 - Bawat term object ay may non-empty string na id, term, at definition lamang.
 - I-escape nang tama ang quotation marks at huwag maglagay ng trailing commas.
 - Kung tama naman ang content, ituwid lamang ang format.`;
 
 const EMPTY_RESPONSE_PROMPT = `Walang laman ang nauna mong sagot. 
 Ibalik muli ang analysis bilang VALID JSON lamang na may "summary" (string),
-"recommendations" (array ng strings), at "terms" (array ng { id, term, definition }).`;
+"recommendations" (array ng { text, actionRef? }), at "terms" (array ng { id, term, definition }).`;
 
 const buildChatbotSystemPrompt = (context?: ChatbotContext): string => {
   if (!context) return chatbotSystemPrompt;
@@ -533,6 +586,18 @@ const toWeatherContext = (weather: WeatherSnapshot) => ({
   isDay: weather.isDay,
 });
 
+/**
+ * The action commands the model is allowed to reference. Only the English
+ * label/description are sent: enough to match a recommendation without
+ * duplicating the full bilingual record in every prompt.
+ */
+const toActionRefContext = (references: ActionReference[]) =>
+  references.map((reference) => ({
+    actionRef: reference.actionRef,
+    label: reference.label.en,
+    description: reference.description.en,
+  }));
+
 export class GroqClient {
   private groq: Groq;
 
@@ -551,12 +616,15 @@ export class GroqClient {
       evidence_key: string;
     }[],
     weather?: WeatherSnapshot | null,
+    actionReferences: ActionReference[] = [],
   ): Promise<GroqAnalysis | null> => {
-    // The model receives one structured payload: the detections plus the
-    // weather reading taken where the clip was recorded (`null` when unknown).
+    // The model receives one structured payload: the detections, the weather
+    // reading taken where the clip was recorded (`null` when unknown), and the
+    // action commands it may attach to its recommendations.
     const input = {
       detections: detectionResult,
       weather: weather ? toWeatherContext(weather) : null,
+      actionRefs: toActionRefContext(actionReferences),
     };
 
     const messages: ChatMessage[] = [

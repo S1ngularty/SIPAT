@@ -885,20 +885,50 @@ const DiagnosisDetailContent: React.FC = () => {
     [observedText, segmentsFor],
   );
 
-  const actions = useMemo(
-    () =>
-      (analysis?.analysis?.recommendations ?? []).map((recommendation) => {
-        const action = parseAction(recommendation);
+  const actions = useMemo(() => {
+    // The backend attaches the resolved action commands used by the AI, keyed
+    // by `actionRef`. Fall back to the bundled illustrations for legacy
+    // recommendations that predate action references.
+    const actionReferences = new Map(
+      (analysis?.analysis?.actions ?? []).map((reference) => [
+        reference.actionRef,
+        reference,
+      ]),
+    );
 
-        return {
-          ...action,
-          image: getActionAsset(action.title, action.explanation),
-          titleSegments: segmentsFor(action.title),
-          explanationSegments: segmentsFor(action.explanation),
-        };
-      }),
-    [analysis?.analysis?.recommendations, segmentsFor],
-  );
+    return (analysis?.analysis?.recommendations ?? []).map((recommendation) => {
+      const text =
+        typeof recommendation === "string"
+          ? recommendation
+          : recommendation.text;
+
+      const actionRef =
+        typeof recommendation === "string"
+          ? undefined
+          : recommendation.actionRef;
+
+      const reference = actionRef
+        ? actionReferences.get(actionRef)
+        : undefined;
+
+      const action = parseAction(text);
+
+      return {
+        ...action,
+        actionRef,
+        reference,
+        image: reference?.imageUrl
+          ? { uri: reference.imageUrl }
+          : getActionAsset(action.title, action.explanation),
+        titleSegments: segmentsFor(action.title),
+        explanationSegments: segmentsFor(action.explanation),
+      };
+    });
+  }, [
+    analysis?.analysis?.recommendations,
+    analysis?.analysis?.actions,
+    segmentsFor,
+  ]);
 
   const openEvidence = useCallback(
     (group: EvidenceGroup | null) => {
@@ -1564,8 +1594,8 @@ const styles = StyleSheet.create({
   },
 
   actionImage: {
-    width: 96,
-    height: 96,
+    width: 270,
+    height: 270,
     borderRadius: 12,
     backgroundColor: COLORS.surfaceMuted,
     marginTop: 10,

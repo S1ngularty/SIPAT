@@ -59,14 +59,43 @@ export interface GroqTerm {
   definition: string;
 }
 
+/**
+ * One recommended action. `actionRef` is optional and, when present, points at
+ * an entry in {@link GroqAnalysis.actions}.
+ */
+export interface GroqRecommendation {
+  text: string;
+  actionRef?: string;
+}
+
+/**
+ * Action command resolved from the backend `action_reference` collection for an
+ * `actionRef` the AI used. Mirrors `ActionReference` on the server.
+ */
+export interface ActionReference {
+  actionRef: string;
+  label: LocalizedText;
+  description: LocalizedText;
+  imageUrl: string;
+}
+
 export interface GroqAnalysis {
   summary: string;
-  recommendations: string[];
+  /**
+   * New diagnoses return `{ text, actionRef? }` objects. Older records stored
+   * plain strings, so both shapes are accepted when rendering.
+   */
+  recommendations: (GroqRecommendation | string)[];
   /**
    * Optional because diagnoses created before the glossary prompt shipped have
    * no `terms` field stored.
    */
   terms?: GroqTerm[];
+  /**
+   * Unique action commands used by the recommendations. Optional because older
+   * diagnoses predate action references.
+   */
+  actions?: ActionReference[];
 }
 
 /**

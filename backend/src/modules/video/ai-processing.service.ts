@@ -2,6 +2,8 @@ import { unknown } from "zod";
 import { fastAPIClient } from "../../integrations/fastApi/fastapi.client.js";
 import { groqClient } from "../../integrations/groq/groq.client.js";
 import { r2Client } from "../../integrations/storage/r2.client.js";
+import type { ActionRefService } from "../action-reference/actionRef.service.js";
+import type { ActionReference } from "../action-reference/actionRef.types.js";
 import type { GroqAnalysis } from "../diagnosis/diagnosis.types.js";
 import { diagnosisService } from "../diagnosis/index.js";
 import { VideoRepository } from "./video.repository.js";
@@ -15,10 +17,56 @@ const CROP_LABELS: Record<string, string> = {
   potato_leaf: "patatas",
 };
 
+/** Action refs are stored with a leading slash; tolerate both forms. */
+const normalizeActionRef = (value: string): string => {
+  const trimmed = value.trim();
+  return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+};
+
+/**
+ * Collects every action command the LLM used, resolves it against the records
+ * read from `action_reference`, and attaches the unique records to the
+ * analysis. Unknown refs are dropped instead of being persisted as dangling
+ * pointers.
+ */
+const attachActionReferences = (
+  analysis: GroqAnalysis,
+  references: ActionReference[],
+): GroqAnalysis => {
+  const byActionRef = new Map(
+    references.map((reference) => [
+      normalizeActionRef(reference.actionRef),
+      reference,
+    ]),
+  );
+
+  const used: ActionReference[] = [];
+  const seen = new Set<string>();
+
+  const recommendations = analysis.recommendations.map((recommendation) => {
+    if (!recommendation.actionRef) return recommendation;
+
+    const key = normalizeActionRef(recommendation.actionRef);
+    const reference = byActionRef.get(key);
+
+    if (!reference) return { text: recommendation.text };
+
+    if (!seen.has(key)) {
+      seen.add(key);
+      used.push(reference);
+    }
+
+    return { ...recommendation, actionRef: reference.actionRef };
+  });
+
+  return { ...analysis, recommendations, actions: used };
+};
+
 export class AIProcessingService {
   constructor(
     private readonly videoRepository: VideoRepository,
     private readonly weatherService: WeatherService,
+    private readonly actionRefService: ActionRefService,
   ) {}
 
   async processVideo(videoId: string): Promise<unknown> {
@@ -75,10 +123,27 @@ export class AIProcessingService {
           crop: CROP_LABELS[detection.crop] ?? "unknown",
         }));
 
+        // Action commands are optional context: a failed lookup must not block
+        // the analysis, it only means no action references can be attached.
+        const actionReferences = await this.actionRefService
+          .findAll()
+          .catch((error: unknown) => {
+            console.log(
+              `Action reference lookup failed for video ${videoId}:`,
+              error,
+            );
+            return [];
+          });
+
         groqContent = await groqClient.getGroqChatCompletion(
           normalizeResult,
           weather,
+          actionReferences,
         );
+
+        if (groqContent) {
+          groqContent = attachActionReferences(groqContent, actionReferences);
+        }
       }
 
       const diagnosisData =
