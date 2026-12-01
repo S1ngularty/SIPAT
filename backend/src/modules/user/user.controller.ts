@@ -31,6 +31,7 @@ export class UserController {
       farmLocation: user.farmLocation,
       preferredCrops: user.preferredCrops,
       isActive: user.isActive,
+      isSeenRegistrationBoard: user.isSeenRegistrationBoard,
       lastLoginAt: user.lastLoginAt,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
@@ -170,6 +171,7 @@ export class UserController {
         farmLocation: user.farmLocation,
         preferredCrops: user.preferredCrops,
         isActive: user.isActive,
+        isSeenRegistrationBoard: user.isSeenRegistrationBoard,
         lastLoginAt: user.lastLoginAt,
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,
@@ -225,6 +227,7 @@ export class UserController {
         phoneNumber: user.phoneNumber,
         farmLocation: user.farmLocation,
         preferredCrops: user.preferredCrops,
+        isSeenRegistrationBoard: user.isSeenRegistrationBoard,
         updatedAt: user.updatedAt,
       });
     } catch (error) {
@@ -307,6 +310,7 @@ export class UserController {
         farmLocation: user.farmLocation,
         preferredCrops: user.preferredCrops,
         isActive: user.isActive,
+        isSeenRegistrationBoard: user.isSeenRegistrationBoard,
         lastLoginAt: user.lastLoginAt,
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,

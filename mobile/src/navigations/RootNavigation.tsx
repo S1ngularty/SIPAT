@@ -14,10 +14,13 @@ import AuthNavigator from "./AuthStackNavigation";
 import UserNavigation from "./UserNavigation";
 import { useNetwork } from "../network/NetworkProvider";
 import { OFFLINE_ROUTE_NAMES } from "./offlineRoutes";
-import OnboardingScreen from "../features/onboard-welcome/screens/WelcomeOnboardingScreen";
+import WelcomeOnboardingScreen from "../features/onboard/screens/WelcomeOnboardingScreen";
+import RegistrationOnboardingScreen from "../features/onboard/screens/RegistrationOnboardingScreen";
+import { useOnboard } from "../features/onboard/context/OnboardContext";
 
 export type RootStackParamList = {
   Welcome: undefined;
+  RegistrationOnboarding: undefined;
   Auth: undefined;
   User: undefined;
 };
@@ -33,6 +36,10 @@ const DARK_SURFACE_ROUTES: ReadonlySet<string> = new Set([
 export default function RootNavigator() {
   const { isLoaded, isSignedIn } = useAuth();
   const { isOffline } = useNetwork();
+  const {
+    hasSeenOnboardRegistration,
+    completeRegistrationOnboarding,
+  } = useOnboard();
 
   const navigationRef = useNavigationContainerRef<ParamListBase>();
 
@@ -47,6 +54,10 @@ export default function RootNavigator() {
 
   // Clerk bootstrap state
   const [hasBootstrapped, setHasBootstrapped] = useState(false);
+
+  // Escape hatch: a hung Clerk bootstrap must never leave the app on the bare
+  // native background (which is green) forever.
+  const [startupTimedOut, setStartupTimedOut] = useState(false);
 
   /**
    * Load welcome onboarding completion status.
@@ -97,6 +108,19 @@ export default function RootNavigator() {
       setHasBootstrapped(true);
     }
   }, [isLoaded, isOffline]);
+
+  /**
+   * The splash screen already gives Clerk a bounded amount of time. Mirror
+   * that here so the navigator also stops waiting instead of sitting on a
+   * blank background if bootstrap never reports back.
+   */
+  useEffect(() => {
+    if (hasBootstrapped || isOffline) return;
+
+    const timeout = setTimeout(() => setStartupTimedOut(true), 6_000);
+
+    return () => clearTimeout(timeout);
+  }, [hasBootstrapped, isOffline]);
 
   /**
    * Synchronize status bar appearance based on the active route.
@@ -157,11 +181,15 @@ export default function RootNavigator() {
   ]);
 
   /**
-   * Wait for both welcome persistence and Clerk initialization.
+   * Wait for welcome persistence and Clerk initialization.
+   *
+   * The onboarding status is deliberately NOT part of this gate: if its
+   * request is slow or fails, the navigator must still render. It is only used
+   * below to decide whether the registration board is due.
    */
   if (
     welcomeBoardIsSeen === null ||
-    (!hasBootstrapped && !isOffline && !isLoaded)
+    (!startupTimedOut && !hasBootstrapped && !isOffline && !isLoaded)
   ) {
     return <StatusBar style="dark" animated />;
   }
@@ -173,12 +201,12 @@ export default function RootNavigator() {
   const showUserExperience =
     isOffline || isSignedIn || !isLoaded;
 
-  console.log(
-    "Is signedIn?:",
-    isSignedIn,
-    "Is offline?:",
-    isOffline,
-  );
+  /**
+   * Only signed-in, online accounts that explicitly have not seen the
+   * registration board are sent through the crop onboarding.
+   */
+  const showRegistrationOnboarding =
+    isSignedIn && !isOffline && hasSeenOnboardRegistration === false;
 
   return (
     <>
@@ -196,9 +224,18 @@ export default function RootNavigator() {
           {!welcomeBoardIsSeen ? (
             <RootStack.Screen name="Welcome">
               {() => (
-                <OnboardingScreen
+                <WelcomeOnboardingScreen
                   onGetStarted={completeWelcome}
                   onSkip={completeWelcome}
+                />
+              )}
+            </RootStack.Screen>
+          ) : showRegistrationOnboarding ? (
+            <RootStack.Screen name="RegistrationOnboarding">
+              {() => (
+                <RegistrationOnboardingScreen
+                  onComplete={completeRegistrationOnboarding}
+                  onSkip={completeRegistrationOnboarding}
                 />
               )}
             </RootStack.Screen>

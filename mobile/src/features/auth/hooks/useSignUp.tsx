@@ -5,6 +5,8 @@ import showToast from "../../../helper/toast";
 import { client } from "../../../api/apiClient";
 import { AuthNavigationProp } from "../../scan/types/navigationTypes";
 import { useSignUpContext } from "../context/SignUpContext";
+import { useOnboard } from "../../onboard/context/OnboardContext";
+import type { UserProfile } from "../../profile/profileTypes";
 
 interface UserCredentials {
   first_name: string;
@@ -18,6 +20,7 @@ interface UserCredentials {
 export default function () {
   const { signUp } = useSignUp();
   const { getToken } = useAuth();
+  const { setHasSeenOnboardRegistration } = useOnboard();
   const navigation = useNavigation<AuthNavigationProp>();
 
   const [loading, setLoading] = useState(false);
@@ -97,9 +100,23 @@ export default function () {
 
         if (finalizeError) throw finalizeError;
 
+        // A new account starts the registration onboarding as unseen. Set it
+        // before the profile request so the navigator never flashes the app
+        // shell while the document is being created.
+        setHasSeenOnboardRegistration(false);
+
         // The session is active now, so the request can carry a bearer token
         // and the backend can bind the record to the Clerk user.
-        await storePersonalInfo();
+        const profile = await storePersonalInfo();
+
+        // Trust the persisted value when it exists. Accounts created before
+        // the flag existed come back `undefined` and are treated as seen.
+        if (profile) {
+          setHasSeenOnboardRegistration(
+            profile.isSeenRegistrationBoard ?? true,
+          );
+        }
+
         setverificationStatus(true);
       }
     } catch (error) {
@@ -113,7 +130,7 @@ export default function () {
    * Persist the non-sensitive parts of the profile in our API/database.
    * The password never leaves Clerk and is deliberately not part of the body.
    */
-  const storePersonalInfo = async (): Promise<void> => {
+  const storePersonalInfo = async (): Promise<UserProfile | null> => {
     try {
       const fullName = [credentials.first_name, credentials.last_name]
         .filter((part) => part.trim().length > 0)
@@ -122,7 +139,7 @@ export default function () {
 
       const token = await getToken();
 
-      await client.request(
+      const result = await client.request<UserProfile>(
         "/api/v1/signup",
         {
           method: "POST",
@@ -134,11 +151,12 @@ export default function () {
         },
         { token },
       );
-      return;
+
+      return result.result;
     } catch (error) {
       console.log("[sign up sync error] ", error);
       // setError(error);
-      return;
+      return null;
     }
   };
 
