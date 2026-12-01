@@ -71,7 +71,7 @@ export class UserService {
       phoneNumber,
       farmLocation,
       preferredCrops,
-      hasSeenOnboardScreen,
+      isSeenRegistrationBoard,
     } = updates;
 
     const safeUpdates: Partial<IUpdateUser> = {};
@@ -82,8 +82,8 @@ export class UserService {
     if (farmLocation !== undefined) safeUpdates.farmLocation = farmLocation;
     if (preferredCrops !== undefined)
       safeUpdates.preferredCrops = preferredCrops;
-    if (hasSeenOnboardScreen !== undefined)
-      safeUpdates.hasSeenOnboardScreen = hasSeenOnboardScreen;
+    if (isSeenRegistrationBoard !== undefined)
+      safeUpdates.isSeenRegistrationBoard = isSeenRegistrationBoard;
 
     return UserRepository.updateByClerkId(clerkId, safeUpdates);
   }

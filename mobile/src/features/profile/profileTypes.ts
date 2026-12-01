@@ -17,9 +17,8 @@ export interface UserProfile {
   phoneNumber?: string;
   farmLocation?: FarmLocation;
   preferredCrops?: string[];
+  isSeenRegistrationBoard?: boolean | undefined;
   isActive?: boolean;
-  /** `false` only for accounts that have not completed registration onboarding. */
-  hasSeenOnboardScreen?: boolean;
   lastLoginAt?: string;
   createdAt?: string;
   updatedAt?: string;
@@ -31,7 +30,7 @@ export interface UpdateProfileInput {
   phoneNumber?: string;
   farmLocation?: FarmLocation;
   preferredCrops?: string[];
-  hasSeenOnboardScreen?: boolean;
+  isSeenRegistrationBoard?: boolean;
 }
 
 export interface PreferredCropOption {

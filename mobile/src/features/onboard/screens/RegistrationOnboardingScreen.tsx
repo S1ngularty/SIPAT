@@ -1,9 +1,9 @@
-
 import React, { useRef, useState } from "react";
 import {
   FlatList,
   Image,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -12,7 +12,9 @@ import {
   NativeSyntheticEvent,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Check } from "lucide-react-native";
 import { colors, radii, spacing } from "../../../theme";
+import { PREFERRED_CROPS, formatCropLabel } from "../../profile/profileTypes";
 
 interface OnboardingSlide {
   id: string;
@@ -22,8 +24,15 @@ interface OnboardingSlide {
 }
 
 type Props = {
-  onComplete: () => void;
-  onSkip?: () => void;
+  onComplete: (preferredCrops: string[]) => void;
+  onSkip?: (preferredCrops: string[]) => void;
+};
+
+const CROP_EMOJI: Record<string, string> = {
+  tomato: "🍅",
+  eggplant: "🍆",
+  pepper: "🌶️",
+  potato: "🥔",
 };
 
 const SLIDES: OnboardingSlide[] = [
@@ -86,8 +95,21 @@ export default function RegistrationOnboardingScreen({
   const listRef = useRef<FlatList<OnboardingSlide>>(null);
 
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [selectedCrops, setSelectedCrops] = useState<string[]>([]);
 
   const isLastSlide = currentIndex === SLIDES.length - 1;
+
+  const contentWidth = Math.min(width - spacing.xl * 2, 360);
+  const cropTileWidth = (contentWidth - spacing.md) / 2;
+  const imageHeight = Math.min(height * 0.28, 270);
+
+  const toggleCrop = (crop: string) => {
+    setSelectedCrops((current) =>
+      current.includes(crop)
+        ? current.filter((value) => value !== crop)
+        : [...current, crop],
+    );
+  };
 
   const goToSlide = (index: number) => {
     if (index < 0 || index >= SLIDES.length) return;
@@ -100,19 +122,15 @@ export default function RegistrationOnboardingScreen({
     setCurrentIndex(index);
   };
 
-  const handleScrollEnd = (
-    event: NativeSyntheticEvent<NativeScrollEvent>,
-  ) => {
-    const index = Math.round(
-      event.nativeEvent.contentOffset.x / width,
-    );
+  const handleScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const index = Math.round(event.nativeEvent.contentOffset.x / width);
 
     setCurrentIndex(index);
   };
 
   const handleNext = () => {
     if (isLastSlide) {
-      onComplete();
+      onComplete(selectedCrops);
       return;
     }
 
@@ -124,10 +142,50 @@ export default function RegistrationOnboardingScreen({
   };
 
   const handleSkip = () => {
-    (onSkip ?? onComplete)();
+    (onSkip ?? onComplete)(selectedCrops);
   };
 
-  const imageHeight = Math.min(height * 0.43, 380);
+  const renderCropTiles = () => (
+    <View style={[styles.cropGrid, { width: contentWidth }]}>
+      {PREFERRED_CROPS.map((crop) => {
+        const selected = selectedCrops.includes(crop.value);
+
+        return (
+          <Pressable
+            key={crop.value}
+            onPress={() => toggleCrop(crop.value)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: selected }}
+            accessibilityLabel={crop.label}
+            style={({ pressed }) => [
+              styles.cropTile,
+              { width: cropTileWidth },
+              selected && styles.cropTileSelected,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.cropEmoji}>
+              {CROP_EMOJI[crop.value] ?? "🌱"}
+            </Text>
+
+            <Text
+              style={[styles.cropLabel, selected && styles.cropLabelSelected]}
+            >
+              {crop.label}
+            </Text>
+
+            <View
+              style={[styles.cropCheck, selected && styles.cropCheckSelected]}
+            >
+              {selected ? (
+                <Check size={12} color={colors.white} strokeWidth={3} />
+              ) : null}
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.container}>
@@ -163,30 +221,84 @@ export default function RegistrationOnboardingScreen({
           offset: width * index,
           index,
         })}
-        renderItem={({ item }) => (
-          <View style={[styles.slide, { width }]}>
-            <View
-              style={[
-                styles.imageContainer,
-                { height: imageHeight },
-              ]}
-            >
-              <Image
-                source={item.image}
-                style={styles.image}
-                resizeMode="contain"
-                accessibilityLabel={item.title}
-              />
-            </View>
+        renderItem={({ item }) => {
+          const isCropSlide = item.id === "crop-preference";
+          const isWelcomeSlide = item.id === "welcome";
 
-            <View style={styles.textContainer}>
-              <Text style={styles.title}>{item.title}</Text>
-              <Text style={styles.description}>
-                {item.description}
-              </Text>
+          if (isCropSlide) {
+            return (
+              <View style={[styles.slide, { width }]}>
+                <ScrollView
+                  style={styles.cropScroll}
+                  contentContainerStyle={styles.cropScrollContent}
+                  showsVerticalScrollIndicator={false}
+                  nestedScrollEnabled
+                  directionalLockEnabled
+                >
+                  <View
+                    style={[
+                      styles.imageContainer,
+                      { height: imageHeight },
+                    ]}
+                  >
+                    <Image
+                      source={item.image}
+                      style={styles.image}
+                      resizeMode="contain"
+                      accessibilityLabel={item.title}
+                    />
+                  </View>
+
+                  <View
+                    style={[
+                      styles.textContainer,
+                      styles.cropTextContainer,
+                    ]}
+                  >
+                    <Text style={styles.title}>{item.title}</Text>
+                    <Text style={styles.cropHint}>
+                      Select all that apply
+                    </Text>
+                  </View>
+
+                  {renderCropTiles()}
+                </ScrollView>
+              </View>
+            );
+          }
+
+          return (
+            <View style={[styles.slide, { width }]}>
+              <View
+                style={[styles.imageContainer, { height: imageHeight }]}
+              >
+                <Image
+                  source={item.image}
+                  style={styles.image}
+                  resizeMode="contain"
+                  accessibilityLabel={item.title}
+                />
+              </View>
+
+              <View style={styles.textContainer}>
+                <Text style={styles.title}>{item.title}</Text>
+                <Text style={styles.description}>{item.description}</Text>
+
+                {isWelcomeSlide && selectedCrops.length > 0 ? (
+                  <View style={styles.summaryRow}>
+                    {selectedCrops.map((crop) => (
+                      <View key={crop} style={styles.summaryChip}>
+                        <Text style={styles.summaryChipText}>
+                          {formatCropLabel(crop)}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
             </View>
-          </View>
-        )}
+          );
+        }}
       />
 
       {/* Footer */}
@@ -196,10 +308,7 @@ export default function RegistrationOnboardingScreen({
           {SLIDES.map((slide, index) => (
             <View
               key={slide.id}
-              style={[
-                styles.dot,
-                currentIndex === index && styles.activeDot,
-              ]}
+              style={[styles.dot, currentIndex === index && styles.activeDot]}
             />
           ))}
         </View>
@@ -278,6 +387,78 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
   },
+  cropScroll: {
+    flex: 1,
+    width: "100%",
+  },
+  cropScrollContent: {
+    flexGrow: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: spacing.md,
+  },
+  cropTextContainer: {
+    marginTop: spacing.lg,
+    marginBottom: spacing.xl,
+  },
+  cropHint: {
+    marginTop: spacing.sm,
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.textMuted,
+    textAlign: "center",
+  },
+  cropGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: spacing.md,
+    alignSelf: "center",
+  },
+  cropTile: {
+    aspectRatio: 1,
+    borderRadius: radii.lg,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.white,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+  },
+  cropTileSelected: {
+    borderColor: colors.green,
+    backgroundColor: "rgba(134, 198, 83, 0.16)",
+  },
+  cropEmoji: {
+    fontSize: 34,
+  },
+  cropLabel: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.text,
+  },
+  cropLabelSelected: {
+    color: colors.forest,
+  },
+  cropCheck: {
+    position: "absolute",
+    top: spacing.sm,
+    right: spacing.sm,
+    width: 20,
+    height: 20,
+    borderRadius: radii.pill,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cropCheckSelected: {
+    borderColor: colors.green,
+    backgroundColor: colors.green,
+  },
   textContainer: {
     alignItems: "center",
     marginTop: spacing.xl,
@@ -296,6 +477,26 @@ const styles = StyleSheet.create({
     lineHeight: 23,
     color: colors.textMuted,
     textAlign: "center",
+  },
+  summaryRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+  },
+  summaryChip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radii.pill,
+    backgroundColor: "rgba(134, 198, 83, 0.16)",
+    borderWidth: 1,
+    borderColor: colors.lime,
+  },
+  summaryChipText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: colors.forest,
   },
   footer: {
     paddingHorizontal: spacing.xl,

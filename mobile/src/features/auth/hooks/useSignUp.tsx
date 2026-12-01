@@ -5,12 +5,8 @@ import showToast from "../../../helper/toast";
 import { client } from "../../../api/apiClient";
 import { AuthNavigationProp } from "../../scan/types/navigationTypes";
 import { useSignUpContext } from "../context/SignUpContext";
+import { useOnboard } from "../../onboard/context/OnboardContext";
 import type { UserProfile } from "../../profile/profileTypes";
-import {
-  clearRegistrationOnboardingPending,
-  markRegistrationOnboardingPending,
-  notifyRegistrationOnboardingChanged,
-} from "../../onboard/registrationOnboarding";
 
 interface UserCredentials {
   first_name: string;
@@ -23,7 +19,8 @@ interface UserCredentials {
 
 export default function () {
   const { signUp } = useSignUp();
-  const { getToken, userId } = useAuth();
+  const { getToken } = useAuth();
+  const { setHasSeenOnboardRegistration } = useOnboard();
   const navigation = useNavigation<AuthNavigationProp>();
 
   const [loading, setLoading] = useState(false);
@@ -103,27 +100,21 @@ export default function () {
 
         if (finalizeError) throw finalizeError;
 
-        // Show onboarding right away for a brand-new account. The backend is
-        // still the source of truth, so this hint is corrected below if the
-        // account already saw it.
-        const newUserId = signUp.createdUserId ?? userId;
-
-        if (newUserId) {
-          await markRegistrationOnboardingPending(newUserId);
-        }
+        // A new account starts the registration onboarding as unseen. Set it
+        // before the profile request so the navigator never flashes the app
+        // shell while the document is being created.
+        setHasSeenOnboardRegistration(false);
 
         // The session is active now, so the request can carry a bearer token
         // and the backend can bind the record to the Clerk user.
-        const storedInfo = await storePersonalInfo();
+        const profile = await storePersonalInfo();
 
-        if (storedInfo?.hasSeenOnboardScreen === true && newUserId) {
-          // Sign-up sync is idempotent; this account already completed
-          // onboarding earlier, so don't show it again.
-          await clearRegistrationOnboardingPending(newUserId);
-        } else if (!newUserId) {
-          // Clerk did not give us a user id to write the local hint, but the
-          // profile now exists, so ask the navigator to re-check it.
-          notifyRegistrationOnboardingChanged();
+        // Trust the persisted value when it exists. Accounts created before
+        // the flag existed come back `undefined` and are treated as seen.
+        if (profile) {
+          setHasSeenOnboardRegistration(
+            profile.isSeenRegistrationBoard ?? true,
+          );
         }
 
         setverificationStatus(true);

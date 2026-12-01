@@ -12,6 +12,7 @@ import { NetworkProvider, useNetwork } from "./network/NetworkProvider";
 import { LanguageProvider } from "./modules/language/LanguageProvider";
 import { initDatabase } from "./database/schema";
 import { VideoSyncProvider } from "./features/scan/VideoSyncProvider";
+import { OnboardProvider } from "./features/onboard/context/OnboardContext";
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!;
 
@@ -41,7 +42,9 @@ function AppContent() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <VideoSyncProvider>
-        <RootNavigator />
+        <OnboardProvider>
+          <RootNavigator />
+        </OnboardProvider>
       </VideoSyncProvider>
       {isSplashVisible ? (
         <AnimatedSplashScreen

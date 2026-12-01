@@ -82,6 +82,10 @@ export class UserRepository {
     return UserModel.create({
       ...data,
       role: data.role || "user",
+      // New accounts explicitly start the registration onboarding as unseen.
+      // Older documents stay `undefined` so signed-in users are not prompted
+      // again after this flag ships.
+      isSeenRegistrationBoard: data.isSeenRegistrationBoard ?? false,
       isActive: data.isActive ?? true,
       // New accounts have not completed registration onboarding yet. This is
       // set explicitly rather than via a schema default so legacy documents

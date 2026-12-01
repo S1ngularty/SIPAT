@@ -57,6 +57,10 @@ const userSchema = new Schema<IUser>(
         enum: ["tomato", "eggplant", "pepper", "potato", ],
       },
     ],
+    isSeenRegistrationBoard: {
+      type: Boolean,
+      required: false,
+    },
     isActive: {
       type: Boolean,
       default: true,
