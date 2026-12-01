@@ -17,6 +17,7 @@ export interface UserProfile {
   phoneNumber?: string;
   farmLocation?: FarmLocation;
   preferredCrops?: string[];
+  isSeenRegistrationBoard?: boolean | undefined;
   isActive?: boolean;
   lastLoginAt?: string;
   createdAt?: string;
@@ -29,6 +30,7 @@ export interface UpdateProfileInput {
   phoneNumber?: string;
   farmLocation?: FarmLocation;
   preferredCrops?: string[];
+  isSeenRegistrationBoard?: boolean;
 }
 
 export interface PreferredCropOption {

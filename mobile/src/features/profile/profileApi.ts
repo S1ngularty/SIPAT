@@ -17,8 +17,9 @@ class ProfileAPI {
   }
 
   /**
-   * Update the signed-in user's profile. Only name, phone number, farm location
-   * and preferred crops are accepted; identity fields stay server-owned.
+   * Update the signed-in user's profile. Only name, phone number, farm location,
+   * preferred crops and the onboarding-seen flag are accepted; identity fields
+   * stay server-owned.
    */
   async updateMe(
     input: UpdateProfileInput,

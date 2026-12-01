@@ -65,7 +65,14 @@ export class UserService {
     updates: IUpdateUser,
   ): Promise<IUser | null> {
     // Prevent updating clerkId and email through this method
-    const { name, role, phoneNumber, farmLocation, preferredCrops } = updates;
+    const {
+      name,
+      role,
+      phoneNumber,
+      farmLocation,
+      preferredCrops,
+      isSeenRegistrationBoard,
+    } = updates;
 
     const safeUpdates: Partial<IUpdateUser> = {};
 
@@ -75,6 +82,8 @@ export class UserService {
     if (farmLocation !== undefined) safeUpdates.farmLocation = farmLocation;
     if (preferredCrops !== undefined)
       safeUpdates.preferredCrops = preferredCrops;
+    if (isSeenRegistrationBoard !== undefined)
+      safeUpdates.isSeenRegistrationBoard = isSeenRegistrationBoard;
 
     return UserRepository.updateByClerkId(clerkId, safeUpdates);
   }
