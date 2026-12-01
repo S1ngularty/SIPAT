@@ -19,12 +19,14 @@ export class UserRepository {
     if (!projection) return "";
 
     const fields: string[] = [];
-    
+
     if (projection.includePhoneNumber === false) fields.push("-phoneNumber");
     if (projection.includeFarmLocation === false) fields.push("-farmLocation");
-    if (projection.includePreferredCrops === false) fields.push("-preferredCrops");
-    if (projection.includeTimestamps === false) fields.push("-createdAt -updatedAt");
-    
+    if (projection.includePreferredCrops === false)
+      fields.push("-preferredCrops");
+    if (projection.includeTimestamps === false)
+      fields.push("-createdAt -updatedAt");
+
     return fields.join(" ");
   }
 
@@ -36,10 +38,10 @@ export class UserRepository {
     projection?: IUserProjection,
   ): Promise<IUser | null> {
     const query = UserModel.findOne({ clerkId });
-    
+
     const projectionString = this.buildProjection(projection);
     if (projectionString) query.select(projectionString);
-    
+
     return query.exec();
   }
 
@@ -50,13 +52,13 @@ export class UserRepository {
     email: string,
     projection?: IUserProjection,
   ): Promise<IUser | null> {
-    const query = UserModel.findOne({ 
-      email: email.toLowerCase() 
+    const query = UserModel.findOne({
+      email: email.toLowerCase(),
     });
-    
+
     const projectionString = this.buildProjection(projection);
     if (projectionString) query.select(projectionString);
-    
+
     return query.exec();
   }
 
@@ -68,10 +70,10 @@ export class UserRepository {
     projection?: IUserProjection,
   ): Promise<IUser | null> {
     const query = UserModel.findById(id);
-    
+
     const projectionString = this.buildProjection(projection);
     if (projectionString) query.select(projectionString);
-    
+
     return query.exec();
   }
 
@@ -87,10 +89,6 @@ export class UserRepository {
       // again after this flag ships.
       isSeenRegistrationBoard: data.isSeenRegistrationBoard ?? false,
       isActive: data.isActive ?? true,
-      // New accounts have not completed registration onboarding yet. This is
-      // set explicitly rather than via a schema default so legacy documents
-      // stay `undefined` and are not forced through onboarding retroactively.
-      hasSeenOnboardScreen: data.hasSeenOnboardScreen ?? false,
     });
   }
 
@@ -102,7 +100,7 @@ export class UserRepository {
     data: ICreateUser,
   ): Promise<{ user: IUser; created: boolean }> {
     const existingUser = await this.findByClerkId(clerkId);
-    
+
     if (existingUser) {
       return { user: existingUser, created: false };
     }
@@ -121,7 +119,10 @@ export class UserRepository {
   static async updateByClerkId(
     clerkId: string,
     updates: UpdateQuery<IUser>,
-    options: { new?: boolean; runValidators?: boolean } = { new: true, runValidators: true },
+    options: { new?: boolean; runValidators?: boolean } = {
+      new: true,
+      runValidators: true,
+    },
   ): Promise<IUser | null> {
     return UserModel.findOneAndUpdate(
       { clerkId },
@@ -136,13 +137,12 @@ export class UserRepository {
   static async updateById(
     id: string,
     updates: UpdateQuery<IUser>,
-    options: { new?: boolean; runValidators?: boolean } = { new: true, runValidators: true },
+    options: { new?: boolean; runValidators?: boolean } = {
+      new: true,
+      runValidators: true,
+    },
   ): Promise<IUser | null> {
-    return UserModel.findByIdAndUpdate(
-      id,
-      { $set: updates },
-      options,
-    ).exec();
+    return UserModel.findByIdAndUpdate(id, { $set: updates }, options).exec();
   }
 
   /**
@@ -216,16 +216,17 @@ export class UserRepository {
     } = options;
 
     const skip = (page - 1) * limit;
-    
+
     // Build filter query
     const filterQuery: any = {};
-    
+
     if (filter.clerkId) filterQuery.clerkId = filter.clerkId;
     if (filter.email) filterQuery.email = filter.email.toLowerCase();
     if (filter.role) filterQuery.role = filter.role;
     if (filter.isActive !== undefined) filterQuery.isActive = filter.isActive;
     if (filter.province) filterQuery["farmLocation.province"] = filter.province;
-    if (filter.municipality) filterQuery["farmLocation.municipality"] = filter.municipality;
+    if (filter.municipality)
+      filterQuery["farmLocation.municipality"] = filter.municipality;
     if (filter.preferredCrops && filter.preferredCrops.length > 0) {
       filterQuery.preferredCrops = { $in: filter.preferredCrops };
     }
@@ -240,15 +241,11 @@ export class UserRepository {
 
     // Execute queries
     const query = UserModel.find(filterQuery);
-    
+
     if (projectionString) query.select(projectionString);
-    
+
     const [users, total] = await Promise.all([
-      query
-        .sort(sortOptions)
-        .skip(skip)
-        .limit(limit)
-        .exec(),
+      query.sort(sortOptions).skip(skip).limit(limit).exec(),
       UserModel.countDocuments(filterQuery).exec(),
     ]);
 
@@ -269,10 +266,10 @@ export class UserRepository {
     projection?: IUserProjection,
   ): Promise<IUser[]> {
     const query = UserModel.find({ role, isActive: true });
-    
+
     const projectionString = this.buildProjection(projection);
     if (projectionString) query.select(projectionString);
-    
+
     return query.exec();
   }
 
@@ -288,8 +285,8 @@ export class UserRepository {
    * Check if email already exists
    */
   static async existsByEmail(email: string): Promise<boolean> {
-    const count = await UserModel.countDocuments({ 
-      email: email.toLowerCase() 
+    const count = await UserModel.countDocuments({
+      email: email.toLowerCase(),
     }).exec();
     return count > 0;
   }
