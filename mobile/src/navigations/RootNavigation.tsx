@@ -1,4 +1,3 @@
-
 import React, { useCallback, useEffect, useState } from "react";
 import {
   NavigationContainer,
@@ -29,17 +28,13 @@ const RootStack = createNativeStackNavigator<RootStackParamList>();
 
 const WELCOME_STORAGE_KEY = "sipat_welcome_completed";
 
-const DARK_SURFACE_ROUTES: ReadonlySet<string> = new Set([
-  "VideoScanning",
-]);
+const DARK_SURFACE_ROUTES: ReadonlySet<string> = new Set(["VideoScanning"]);
 
 export default function RootNavigator() {
   const { isLoaded, isSignedIn } = useAuth();
   const { isOffline } = useNetwork();
-  const {
-    hasSeenOnboardRegistration,
-    completeRegistrationOnboarding,
-  } = useOnboard();
+  const { hasSeenOnboardRegistration, completeRegistrationOnboarding } =
+    useOnboard();
 
   const navigationRef = useNavigationContainerRef<ParamListBase>();
 
@@ -48,9 +43,9 @@ export default function RootNavigator() {
   );
 
   // Welcome onboarding persistence
-  const [welcomeBoardIsSeen, setWelcomeBoardIsSeen] = useState<
-    boolean | null
-  >(null);
+  const [welcomeBoardIsSeen, setWelcomeBoardIsSeen] = useState<boolean | null>(
+    null,
+  );
 
   // Clerk bootstrap state
   const [hasBootstrapped, setHasBootstrapped] = useState(false);
@@ -65,16 +60,11 @@ export default function RootNavigator() {
   useEffect(() => {
     const loadWelcomeStatus = async () => {
       try {
-        const completed = await AsyncStorage.getItem(
-          WELCOME_STORAGE_KEY,
-        );
+        const completed = await AsyncStorage.getItem(WELCOME_STORAGE_KEY);
 
         setWelcomeBoardIsSeen(completed === "true");
       } catch (error) {
-        console.error(
-          "Failed to load welcome onboarding status:",
-          error,
-        );
+        console.error("Failed to load welcome onboarding status:", error);
 
         setWelcomeBoardIsSeen(false);
       }
@@ -90,10 +80,7 @@ export default function RootNavigator() {
     try {
       await AsyncStorage.setItem(WELCOME_STORAGE_KEY, "true");
     } catch (error) {
-      console.error(
-        "Failed to save welcome onboarding status:",
-        error,
-      );
+      console.error("Failed to save welcome onboarding status:", error);
     } finally {
       setWelcomeBoardIsSeen(true);
     }
@@ -129,9 +116,7 @@ export default function RootNavigator() {
     const route = navigationRef.getCurrentRoute();
 
     setStatusBarStyle(
-      route && DARK_SURFACE_ROUTES.has(route.name)
-        ? "light"
-        : "dark",
+      route && DARK_SURFACE_ROUTES.has(route.name) ? "light" : "dark",
     );
   }, [navigationRef]);
 
@@ -173,12 +158,7 @@ export default function RootNavigator() {
     if (isOffline && welcomeBoardIsSeen === true) {
       goToOfflineHome();
     }
-  }, [
-    syncStatusBar,
-    isOffline,
-    welcomeBoardIsSeen,
-    goToOfflineHome,
-  ]);
+  }, [syncStatusBar, isOffline, welcomeBoardIsSeen, goToOfflineHome]);
 
   /**
    * Wait for welcome persistence and Clerk initialization.
@@ -198,8 +178,7 @@ export default function RootNavigator() {
    * Offline is a limited, guest-capable experience.
    * Signed-in users also access the User navigation.
    */
-  const showUserExperience =
-    isOffline || isSignedIn || !isLoaded;
+  const showUserExperience = isOffline || isSignedIn || !isLoaded;
 
   /**
    * Only signed-in, online accounts that explicitly have not seen the
@@ -218,7 +197,11 @@ export default function RootNavigator() {
         <RootStack.Navigator
           screenOptions={{
             headerShown: false,
+            // Top-level screens change by condition (welcome -> registration ->
+            // home). Treat those as forward transitions and keep them a simple
+            // cross-fade instead of a mixed slide/pop.
             animation: "fade",
+            animationTypeForReplace: "push",
           }}
         >
           {!welcomeBoardIsSeen ? (
@@ -240,15 +223,9 @@ export default function RootNavigator() {
               )}
             </RootStack.Screen>
           ) : showUserExperience ? (
-            <RootStack.Screen
-              name="User"
-              component={UserNavigation}
-            />
+            <RootStack.Screen name="User" component={UserNavigation} />
           ) : (
-            <RootStack.Screen
-              name="Auth"
-              component={AuthNavigator}
-            />
+            <RootStack.Screen name="Auth" component={AuthNavigator} />
           )}
         </RootStack.Navigator>
       </NavigationContainer>

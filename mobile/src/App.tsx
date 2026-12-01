@@ -13,6 +13,7 @@ import { LanguageProvider } from "./modules/language/LanguageProvider";
 import { initDatabase } from "./database/schema";
 import { VideoSyncProvider } from "./features/scan/VideoSyncProvider";
 import { OnboardProvider } from "./features/onboard/context/OnboardContext";
+import { colors } from "./theme";
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!;
 
@@ -76,5 +77,8 @@ export default function App() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+    // The native window behind the app is green (app.json). A white base keeps
+    // transitions from flashing that colour when a screen is briefly absent.
+    backgroundColor: colors.white,
   },
 });
