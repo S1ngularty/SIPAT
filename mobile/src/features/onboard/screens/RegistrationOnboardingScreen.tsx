@@ -35,57 +35,59 @@ const CROP_EMOJI: Record<string, string> = {
   potato: "🥔",
 };
 
+
 const SLIDES: OnboardingSlide[] = [
   {
     id: "farmer-welcome",
     image: require("../../../../assets/onboard-assets/farmer-welcome.jpeg"),
-    title: "Welcome to SIPAT",
+    title: "Welcome sa SIPAT!",
     description:
-      "Your companion in understanding crop health and making better farming decisions.",
+      "Kasama mo kami sa pag-aalaga ng iyong mga pananim.",
   },
   {
     id: "scan",
     image: require("../../../../assets/onboard-assets/Scan a leaf with your phone.jpeg"),
-    title: "Scan a leaf with your phone",
+    title: "I-video ang iyong pananim!",
     description:
-      "Record a short video of your crops and let SIPAT examine the visible conditions.",
+      "Kunan ng maikling video ang iyong mga pananim.",
   },
   {
     id: "diagnosis",
     image: require("../../../../assets/onboard-assets/Get a clear diagnosis.jpeg"),
-    title: "Get a clear diagnosis",
+    title: "Alamin ang problema!",
     description:
-      "Understand detected crop diseases and pests through AI-assisted analysis.",
+      "Tuklasin ang mga sakit at peste sa tulong ng AI.",
   },
   {
     id: "recommendations",
     image: require("../../../../assets/onboard-assets/Follow simple, safe steps.jpeg"),
-    title: "Follow simple, safe steps",
+    title: "Alamin ang dapat gawin!",
     description:
-      "Get practical recommendations to help you manage the problems found in your crops.",
+      "Sundin ang mga simpleng gabay sa pag-aalaga ng pananim.",
   },
   {
     id: "offline",
     image: require("../../../../assets/onboard-assets/Works even offline.jpeg"),
-    title: "Works even offline",
+    title: "Kahit walang internet!",
     description:
-      "Access your saved crop-care guides and record videos even without an internet connection.",
+      "Mag-record ng video at buksan ang mga naka-save na gabay.",
   },
   {
     id: "crop-preference",
     image: require("../../../../assets/onboard-assets/crop-preference.jpeg"),
-    title: "Choose your preferred crops",
+    title: "Piliin ang iyong mga pananim!",
     description:
-      "Tell us which crops you grow so we can make your SIPAT experience more relevant.",
+      "Piliin ang mga pananim na iyong itinatanim.",
   },
   {
     id: "welcome",
     image: require("../../../../assets/onboard-assets/welcome.jpeg"),
-    title: "You're ready to grow",
+    title: "Tara, magsimula na!",
     description:
-      "Let's make crop monitoring simpler. Start exploring what SIPAT can do for your farm.",
+      "Mas madaling pag-aalaga ng pananim, kasama ang SIPAT!",
   },
 ];
+
 
 export default function RegistrationOnboardingScreen({
   onComplete,
@@ -256,9 +258,9 @@ export default function RegistrationOnboardingScreen({
                     ]}
                   >
                     <Text style={styles.title}>{item.title}</Text>
-                    <Text style={styles.cropHint}>
+                    {/* <Text style={styles.cropHint}>
                       Select all that apply
-                    </Text>
+                    </Text> */}
                   </View>
 
                   {renderCropTiles()}
