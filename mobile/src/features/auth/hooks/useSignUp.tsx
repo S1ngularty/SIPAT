@@ -59,6 +59,8 @@ export default function () {
         password: credentials.password,
       });
 
+      if (error) throw new Error(error.message);
+
       if (signUp.unverifiedFields.includes("email_address")) {
         const { error: codeError } = await signUp.verifications.sendEmailCode();
 
@@ -78,6 +80,14 @@ export default function () {
       navigation.navigate("VerifyEmail");
     } catch (error) {
       console.error("Sign up error:", error);
+      showToast(
+        "error",
+        "Unable to Create Account",
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again.",
+      );
+      return;
     } finally {
       setLoading(false);
     }
