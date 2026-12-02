@@ -166,7 +166,7 @@ const SignInScreen = () => {
             {/* Forgot Password */}
             <TouchableOpacity
               style={styles.forgotPasswordButton}
-              onPress={() => console.log("Navigate to Forgot Password")}
+              onPress={() => navigation.navigate("ForgotPassword" as never)}
             >
               <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
             </TouchableOpacity>
