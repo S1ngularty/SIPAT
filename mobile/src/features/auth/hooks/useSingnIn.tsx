@@ -39,8 +39,8 @@ export default function SignInHook() {
         password: credentials.password,
       });
       console.log(signIn.status);
-      
-      if (error) throw error;
+
+      if (error) throw new Error(error.message);
 
       if (signIn.status === "complete") {
         await signIn.finalize();
@@ -49,32 +49,38 @@ export default function SignInHook() {
 
       return;
     } catch (error) {
-      if (isClerkAPIResponseError(error)) {
-        if (
-          error?.code === "form_password_incorrect" ||
-          error?.code === "form_identifier_not_found"
-        ) {
-          showToast(
-            "error",
-            "Sign in Error",
-            "Invalid email or password. Please try again.",
-          );
-        } else {
-          showToast(
-            "error",
-            "Sign in Error",
-            "An error occured, please try again later",
-          );
-        }
-      } else {
-        console.log("Clerk sign up error:", error);
-        showToast(
-          "error",
-          "Sign in Error",
-          "A network error occurred. Please try again.",
-        );
-      }
-      console.error("Sign In Error:", error);
+      // if (isClerkAPIResponseError(error)) {
+      //   if (
+      //     error?.code === "form_password_incorrect" ||
+      //     error?.code === "form_identifier_not_found"
+      //   ) {
+      //     showToast(
+      //       "error",
+      //       "Sign in Error",
+      //       "Invalid email or password. Please try again.",
+      //     );
+      //   } else {
+      //     showToast(
+      //       "error",
+      //       "Sign in Error",
+      //       "An error occured, please try again later",
+      //     );
+      //   }
+      // } else {
+      //   console.log("Clerk sign up error:", error);
+      //   showToast(
+      //     "error",
+      //     "Sign in Error",
+      //     "A network error occurred. Please try again.",
+      //   );
+      // }
+      showToast(
+        "error",
+        "Sign in Error",
+        error instanceof Error
+          ? error.message
+          : "Unable to sign in, Please try again later",
+      );
       return;
     } finally {
       setLoading(false);
