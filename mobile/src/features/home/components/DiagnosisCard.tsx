@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -21,21 +22,12 @@ import {
   type StatusTone,
 } from "../utils/diagnosis";
 
-/**
- * Swap this file to replace the illustration used when a diagnosis has no
- * evidence image. Drop your own asset at the same path to keep it working.
- */
 const PLACEHOLDER_IMAGE = require("../../../../assets/images/crop-placeholder.png");
 
 type Props = {
   item: VideoListItem;
-  /** Card width. Only used by the "card" variant. */
   width?: number;
   onPress: (item: VideoListItem) => void;
-  /**
-   * "card" is the photographic tile used in horizontal carousels; "row" is the
-   * compact thumbnail row used by the vertical list on Home.
-   */
   variant?: "card" | "row";
 };
 
@@ -62,8 +54,8 @@ export const DiagnosisCard: React.FC<Props> = ({
   const topFinding = getTopFinding(item);
   const processing = isProcessing(item);
 
-  /** Prefer the video's own thumbnail, then the detected evidence crop. */
   const imageUri = item.thumbnailUrl || topFinding?.evidenceUrl;
+
   useEffect(() => {
     setImageFailed(false);
   }, [imageUri]);
@@ -72,8 +64,11 @@ export const DiagnosisCard: React.FC<Props> = ({
     imageUri && !imageFailed ? { uri: imageUri } : PLACEHOLDER_IMAGE;
 
   const metaParts = [formatRelativeTime(item.createdAt)].filter(Boolean);
+
   if (topFinding && item.status === "completed") {
-    metaParts.push(`${Math.round(topFinding.confidence * 100)}% confidence`);
+    metaParts.push(
+      `${Math.round(topFinding.confidence * 100)}% confidence`,
+    );
   } else if (item.diagnosis?.results?.length) {
     metaParts.push(
       `${item.diagnosis.results.length} finding${
@@ -88,7 +83,10 @@ export const DiagnosisCard: React.FC<Props> = ({
         onPress={() => onPress(item)}
         accessibilityRole="button"
         accessibilityLabel={`Open diagnosis ${title}`}
-        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          styles.row,
+          pressed && styles.pressed,
+        ]}
       >
         <View style={styles.rowThumb}>
           <Image
@@ -98,9 +96,13 @@ export const DiagnosisCard: React.FC<Props> = ({
             onError={() => setImageFailed(true)}
             accessibilityIgnoresInvertColors
           />
+
           {processing ? (
             <View style={styles.rowThumbOverlay}>
-              <ActivityIndicator size="small" color={colors.textOnDark} />
+              <ActivityIndicator
+                size="small"
+                color={colors.textOnDark}
+              />
             </View>
           ) : null}
         </View>
@@ -111,20 +113,31 @@ export const DiagnosisCard: React.FC<Props> = ({
           </Text>
 
           <View style={styles.subtitleRow}>
-            <View style={[styles.dot, { backgroundColor: TONE_COLORS[tone] }]} />
-            <Text style={styles.subtitle} numberOfLines={1}>
+            <View
+              style={[
+                styles.dot,
+                { backgroundColor: TONE_COLORS[tone] },
+              ]}
+            />
+            <Text style={styles.rowSubtitle} numberOfLines={1}>
               {subtitle}
             </Text>
           </View>
 
           {metaParts.length > 0 ? (
-            <Text style={styles.meta} numberOfLines={1}>
+            <Text style={styles.rowMeta} numberOfLines={1}>
               {metaParts.join("  ·  ")}
             </Text>
           ) : null}
         </View>
 
-        <ChevronRight size={18} color={colors.textMuted} strokeWidth={1.8} />
+        <View style={styles.chevronWrap}>
+          <ChevronRight
+            size={17}
+            color={colors.textMuted}
+            strokeWidth={2}
+          />
+        </View>
       </Pressable>
     );
   }
@@ -150,7 +163,11 @@ export const DiagnosisCard: React.FC<Props> = ({
           onError={() => setImageFailed(true)}
           accessibilityIgnoresInvertColors
         />
-        <View style={[StyleSheet.absoluteFill, styles.scrim]} pointerEvents="none" />
+
+        <View
+          style={[StyleSheet.absoluteFill, styles.scrim]}
+          pointerEvents="none"
+        />
 
         {processing ? (
           <View style={styles.statusPill}>
@@ -166,7 +183,12 @@ export const DiagnosisCard: React.FC<Props> = ({
         </Text>
 
         <View style={styles.subtitleRow}>
-          <View style={[styles.dot, { backgroundColor: TONE_COLORS[tone] }]} />
+          <View
+            style={[
+              styles.dot,
+              { backgroundColor: TONE_COLORS[tone] },
+            ]}
+          />
           <Text style={styles.subtitle} numberOfLines={1}>
             {subtitle}
           </Text>
@@ -183,41 +205,32 @@ export const DiagnosisCard: React.FC<Props> = ({
 };
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.white,
-    borderRadius: radii.lg,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-  },
   pressed: {
-    opacity: 0.9,
+    opacity: 0.75,
   },
-  /* Compact thumbnail row (vertical list on Home). */
+
+  // Home screen row
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
     padding: spacing.md,
+    minHeight: 96,
     borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: colors.borderStrong,
     backgroundColor: colors.white,
   },
   rowThumb: {
-    width: 64,
-    height: 64,
+    width: 68,
+    height: 68,
     borderRadius: radii.md,
     overflow: "hidden",
     backgroundColor: colors.surfaceMuted,
     flexShrink: 0,
   },
   rowThumbOverlay: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
+    ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(24, 53, 29, 0.45)",
@@ -225,20 +238,62 @@ const styles = StyleSheet.create({
   rowBody: {
     flex: 1,
     minWidth: 0,
-    gap: spacing.xs,
+    gap: 5,
   },
   rowTitle: {
     fontSize: 15,
     fontWeight: "700",
     color: colors.text,
+    letterSpacing: -0.2,
+  },
+  rowSubtitle: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: "500",
+    color: colors.textMuted,
+  },
+  rowMeta: {
+    fontSize: 11,
+    color: colors.textMuted,
+    opacity: 0.8,
+  },
+  chevronWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+
+  // Shared image
+  image: {
+    width: "100%",
+    height: "100%",
+  },
+  subtitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  dot: {
+    width: 7,
+    height: 7,
+    borderRadius: radii.pill,
+  },
+
+  // Card variant
+  card: {
+    backgroundColor: colors.white,
+    borderRadius: radii.lg,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
   },
   imageWrap: {
     width: "100%",
     backgroundColor: colors.surfaceMuted,
-  },
-  image: {
-    width: "100%",
-    height: "100%",
   },
   scrim: {
     backgroundColor: "rgba(24, 53, 29, 0.10)",
@@ -268,16 +323,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "700",
     color: colors.text,
-  },
-  subtitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
   },
   subtitle: {
     flex: 1,
