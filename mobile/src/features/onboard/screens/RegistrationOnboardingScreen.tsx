@@ -1,3 +1,4 @@
+
 import React, { useRef, useState } from "react";
 import {
   FlatList,
@@ -13,8 +14,18 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Check } from "lucide-react-native";
-import { colors, radii, spacing } from "../../../theme";
-import { PREFERRED_CROPS, formatCropLabel } from "../../profile/profileTypes";
+
+import {
+  colors,
+  radii,
+  spacing,
+  typography,
+} from "../../../theme";
+
+import {
+  PREFERRED_CROPS,
+  formatCropLabel,
+} from "../../profile/profileTypes";
 
 interface OnboardingSlide {
   id: string;
@@ -34,7 +45,6 @@ const CROP_EMOJI: Record<string, string> = {
   pepper: "🌶️",
   potato: "🥔",
 };
-
 
 const SLIDES: OnboardingSlide[] = [
   {
@@ -88,7 +98,6 @@ const SLIDES: OnboardingSlide[] = [
   },
 ];
 
-
 export default function RegistrationOnboardingScreen({
   onComplete,
   onSkip,
@@ -124,8 +133,12 @@ export default function RegistrationOnboardingScreen({
     setCurrentIndex(index);
   };
 
-  const handleScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const index = Math.round(event.nativeEvent.contentOffset.x / width);
+  const handleScrollEnd = (
+    event: NativeSyntheticEvent<NativeScrollEvent>,
+  ) => {
+    const index = Math.round(
+      event.nativeEvent.contentOffset.x / width,
+    );
 
     setCurrentIndex(index);
   };
@@ -171,16 +184,26 @@ export default function RegistrationOnboardingScreen({
             </Text>
 
             <Text
-              style={[styles.cropLabel, selected && styles.cropLabelSelected]}
+              style={[
+                styles.cropLabel,
+                selected && styles.cropLabelSelected,
+              ]}
             >
               {crop.label}
             </Text>
 
             <View
-              style={[styles.cropCheck, selected && styles.cropCheckSelected]}
+              style={[
+                styles.cropCheck,
+                selected && styles.cropCheckSelected,
+              ]}
             >
               {selected ? (
-                <Check size={12} color={colors.white} strokeWidth={3} />
+                <Check
+                  size={12}
+                  color={colors.white}
+                  strokeWidth={3}
+                />
               ) : null}
             </View>
           </Pressable>
@@ -258,9 +281,6 @@ export default function RegistrationOnboardingScreen({
                     ]}
                   >
                     <Text style={styles.title}>{item.title}</Text>
-                    {/* <Text style={styles.cropHint}>
-                      Select all that apply
-                    </Text> */}
                   </View>
 
                   {renderCropTiles()}
@@ -272,7 +292,10 @@ export default function RegistrationOnboardingScreen({
           return (
             <View style={[styles.slide, { width }]}>
               <View
-                style={[styles.imageContainer, { height: imageHeight }]}
+                style={[
+                  styles.imageContainer,
+                  { height: imageHeight },
+                ]}
               >
                 <Image
                   source={item.image}
@@ -284,7 +307,10 @@ export default function RegistrationOnboardingScreen({
 
               <View style={styles.textContainer}>
                 <Text style={styles.title}>{item.title}</Text>
-                <Text style={styles.description}>{item.description}</Text>
+
+                <Text style={styles.description}>
+                  {item.description}
+                </Text>
 
                 {isWelcomeSlide && selectedCrops.length > 0 ? (
                   <View style={styles.summaryRow}>
@@ -310,7 +336,10 @@ export default function RegistrationOnboardingScreen({
           {SLIDES.map((slide, index) => (
             <View
               key={slide.id}
-              style={[styles.dot, currentIndex === index && styles.activeDot]}
+              style={[
+                styles.dot,
+                currentIndex === index && styles.activeDot,
+              ]}
             />
           ))}
         </View>
@@ -356,6 +385,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.white,
   },
+
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -363,53 +393,57 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
   },
+
   brand: {
     fontSize: 18,
     fontWeight: "800",
     letterSpacing: 2,
-    color: colors.text,
+    color: colors.forest,
   },
+
   skipText: {
     fontSize: 14,
     fontWeight: "600",
     color: colors.textMuted,
   },
+
   slide: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: spacing.xl,
+    paddingBottom: spacing.xxxl,
   },
+
   imageContainer: {
     width: "100%",
     alignItems: "center",
     justifyContent: "center",
   },
+
   image: {
     width: "100%",
     height: "100%",
   },
+
   cropScroll: {
     flex: 1,
     width: "100%",
   },
+
   cropScrollContent: {
     flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: spacing.md,
+    paddingBottom: spacing.xxxl,
   },
+
   cropTextContainer: {
     marginTop: spacing.lg,
     marginBottom: spacing.xl,
   },
-  cropHint: {
-    marginTop: spacing.sm,
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.textMuted,
-    textAlign: "center",
-  },
+
   cropGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -417,10 +451,11 @@ const styles = StyleSheet.create({
     rowGap: spacing.md,
     alignSelf: "center",
   },
+
   cropTile: {
     aspectRatio: 1,
     borderRadius: radii.lg,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: colors.borderStrong,
     backgroundColor: colors.white,
     paddingVertical: spacing.sm,
@@ -429,21 +464,27 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: spacing.sm,
   },
+
   cropTileSelected: {
     borderColor: colors.green,
-    backgroundColor: "rgba(134, 198, 83, 0.16)",
+    borderWidth: 1.5,
+    backgroundColor: colors.white,
   },
+
   cropEmoji: {
     fontSize: 34,
   },
+
   cropLabel: {
     fontSize: 15,
     fontWeight: "700",
     color: colors.text,
   },
+
   cropLabelSelected: {
     color: colors.forest,
   },
+
   cropCheck: {
     position: "absolute",
     top: spacing.sm,
@@ -451,35 +492,42 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: radii.pill,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: colors.borderStrong,
     backgroundColor: colors.white,
     alignItems: "center",
     justifyContent: "center",
   },
+
   cropCheckSelected: {
     borderColor: colors.green,
     backgroundColor: colors.green,
   },
+
   textContainer: {
     alignItems: "center",
     marginTop: spacing.xl,
     paddingHorizontal: spacing.sm,
   },
+
   title: {
+    ...typography.screenTitle,
     fontSize: 24,
     lineHeight: 32,
     fontWeight: "800",
-    color: colors.text,
+    color: colors.forest,
     textAlign: "center",
   },
+
   description: {
     marginTop: spacing.md,
+    ...typography.body,
     fontSize: 15,
     lineHeight: 23,
     color: colors.textMuted,
     textAlign: "center",
   },
+
   summaryRow: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -487,24 +535,28 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginTop: spacing.lg,
   },
+
   summaryChip: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radii.pill,
-    backgroundColor: "rgba(134, 198, 83, 0.16)",
+    backgroundColor: colors.white,
     borderWidth: 1,
-    borderColor: colors.lime,
+    borderColor: colors.green,
   },
+
   summaryChipText: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: colors.forest,
   },
+
   footer: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
   },
+
   pagination: {
     flexDirection: "row",
     alignItems: "center",
@@ -512,49 +564,60 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     marginBottom: spacing.xl,
   },
+
   dot: {
     width: 7,
     height: 7,
-    borderRadius: radii.xl,
-    backgroundColor: colors.surfaceMuted,
+    borderRadius: radii.pill,
+    backgroundColor: colors.borderStrong,
   },
+
   activeDot: {
     width: 22,
-    backgroundColor: colors.text,
+    backgroundColor: colors.green,
   },
+
   navigation: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: spacing.md,
   },
+
   backButton: {
     minWidth: 80,
+    minHeight: 52,
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: spacing.md,
   },
+
   backText: {
     fontSize: 15,
     fontWeight: "600",
     color: colors.textMuted,
   },
+
   nextButton: {
     flex: 1,
+    minHeight: 52,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.text,
+    backgroundColor: colors.lime,
     paddingVertical: spacing.md,
     borderRadius: radii.md,
   },
+
   nextText: {
     fontSize: 15,
     fontWeight: "700",
-    color: colors.white,
+    color: colors.forest,
   },
+
   pressed: {
     opacity: 0.75,
   },
+
   stepText: {
     marginTop: spacing.md,
     textAlign: "center",
