@@ -1,3 +1,4 @@
+
 import React from "react";
 import {
   ActivityIndicator,
@@ -5,7 +6,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
+  Pressable,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -18,19 +19,9 @@ import {
   Lock,
   ShieldCheck,
 } from "lucide-react-native";
-import { useChangePassword } from "../hooks/useChangePassword";
 
-const COLORS = {
-  background: "#F5F5F0",
-  card: "#FFFFFF",
-  border: "#E0E0E0",
-  text: "#333333",
-  textMuted: "#8A8A8A",
-  green: "#2E7D32",
-  greenSoft: "#E8F5E9",
-  greenIcon: "#4CAF50",
-  lime: "#D8F3A3",
-};
+import { useChangePassword } from "../hooks/useChangePassword";
+import { colors, radii, spacing } from "../../../theme";
 
 interface PasswordFieldProps {
   label: string;
@@ -51,31 +42,44 @@ const PasswordField: React.FC<PasswordFieldProps> = ({
 }) => (
   <View style={styles.field}>
     <Text style={styles.fieldLabel}>{label}</Text>
+
     <View style={styles.inputRow}>
       <TextInput
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={COLORS.textMuted}
+        placeholderTextColor={colors.textMuted}
         secureTextEntry={!visible}
         autoCapitalize="none"
         autoCorrect={false}
         style={styles.input}
-        selectionColor={COLORS.green}
+        selectionColor={colors.forest}
       />
-      <TouchableOpacity
+
+      <Pressable
         onPress={onToggleVisibility}
-        style={styles.eyeButton}
+        style={({ pressed }) => [
+          styles.eyeButton,
+          pressed && styles.pressed,
+        ]}
         accessibilityRole="button"
         accessibilityLabel={visible ? "Hide password" : "Show password"}
         hitSlop={8}
       >
         {visible ? (
-          <EyeOff size={18} color={COLORS.textMuted} strokeWidth={1.8} />
+          <EyeOff
+            size={18}
+            color={colors.textMuted}
+            strokeWidth={1.8}
+          />
         ) : (
-          <Eye size={18} color={COLORS.textMuted} strokeWidth={1.8} />
+          <Eye
+            size={18}
+            color={colors.textMuted}
+            strokeWidth={1.8}
+          />
         )}
-      </TouchableOpacity>
+      </Pressable>
     </View>
   </View>
 );
@@ -99,16 +103,24 @@ const ChangePasswordScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
+      {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
+        <Pressable
           onPress={() => navigation.goBack()}
-          style={styles.backButton}
+          style={({ pressed }) => [
+            styles.backButton,
+            pressed && styles.pressed,
+          ]}
           accessibilityRole="button"
           accessibilityLabel="Go back"
           hitSlop={8}
         >
-          <ChevronLeft size={22} color={COLORS.text} strokeWidth={2} />
-        </TouchableOpacity>
+          <ChevronLeft
+            size={22}
+            color={colors.text}
+            strokeWidth={2}
+          />
+        </Pressable>
 
         <View style={styles.headerText}>
           <Text style={styles.headerTitle}>Change Password</Text>
@@ -120,7 +132,7 @@ const ChangePasswordScreen: React.FC = () => {
 
       {!user ? (
         <View style={styles.center}>
-          <ActivityIndicator color={COLORS.green} />
+          <ActivityIndicator color={colors.forest} />
         </View>
       ) : (
         <ScrollView
@@ -128,99 +140,144 @@ const ChangePasswordScreen: React.FC = () => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          {/* Security Information */}
           <Animated.View entering={FadeInDown.duration(400)}>
             <View style={styles.heroCard}>
               <View style={styles.heroIcon}>
                 <ShieldCheck
-                  size={26}
-                  color={COLORS.greenIcon}
+                  size={25}
+                  color={colors.forest}
                   strokeWidth={1.8}
                 />
               </View>
-              <Text style={styles.heroTitle}>Password & security</Text>
-              <Text style={styles.heroText}>
-                Your password is stored securely by Clerk. We never see or save
-                it in the SIPAT database.
-              </Text>
+
+              <View style={styles.heroContent}>
+                <Text style={styles.heroTitle}>
+                  Password & Security
+                </Text>
+
+                <Text style={styles.heroText}>
+                  Your password is securely managed by Clerk.
+                  SIPAT does not store or have access to your password.
+                </Text>
+              </View>
             </View>
           </Animated.View>
 
+          {/* Password Form */}
           {passwordEnabled ? (
-            <Animated.View entering={FadeInDown.delay(100).duration(400)}>
-              <View style={styles.card}>
-                <PasswordField
-                  label="Current password"
-                  value={currentPassword}
-                  onChangeText={setCurrentPassword}
-                  placeholder="Enter your current password"
-                  visible={showPasswords}
-                  onToggleVisibility={toggleShowPasswords}
-                />
+            <Animated.View
+              entering={FadeInDown.delay(100).duration(400)}
+            >
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>
+                  UPDATE PASSWORD
+                </Text>
 
-                <View style={styles.divider} />
+                <View style={styles.card}>
+                  <PasswordField
+                    label="Current password"
+                    value={currentPassword}
+                    onChangeText={setCurrentPassword}
+                    placeholder="Enter your current password"
+                    visible={showPasswords}
+                    onToggleVisibility={toggleShowPasswords}
+                  />
 
-                <PasswordField
-                  label="New password"
-                  value={newPassword}
-                  onChangeText={setNewPassword}
-                  placeholder="At least 8 characters"
-                  visible={showPasswords}
-                  onToggleVisibility={toggleShowPasswords}
-                />
+                  <View style={styles.divider} />
 
-                <PasswordField
-                  label="Confirm new password"
-                  value={confirmPassword}
-                  onChangeText={setConfirmPassword}
-                  placeholder="Re-enter your new password"
-                  visible={showPasswords}
-                  onToggleVisibility={toggleShowPasswords}
-                />
+                  <PasswordField
+                    label="New password"
+                    value={newPassword}
+                    onChangeText={setNewPassword}
+                    placeholder="At least 8 characters"
+                    visible={showPasswords}
+                    onToggleVisibility={toggleShowPasswords}
+                  />
 
-                <View style={styles.tipRow}>
-                  <Lock size={14} color={COLORS.textMuted} strokeWidth={1.8} />
-                  <Text style={styles.tipText}>
-                    Use at least 8 characters with a mix of letters, numbers
-                    and symbols.
-                  </Text>
+                  <PasswordField
+                    label="Confirm new password"
+                    value={confirmPassword}
+                    onChangeText={setConfirmPassword}
+                    placeholder="Re-enter your new password"
+                    visible={showPasswords}
+                    onToggleVisibility={toggleShowPasswords}
+                  />
+
+                  {/* Password Tip */}
+                  <View style={styles.tipRow}>
+                    <Lock
+                      size={15}
+                      color={colors.forest}
+                      strokeWidth={1.8}
+                    />
+
+                    <Text style={styles.tipText}>
+                      Use at least 8 characters with a mix of letters,
+                      numbers and symbols.
+                    </Text>
+                  </View>
                 </View>
               </View>
             </Animated.View>
           ) : (
-            <Animated.View entering={FadeInDown.delay(100).duration(400)}>
-              <View style={styles.noticeCard}>
-                <KeyRound
-                  size={20}
-                  color={COLORS.greenIcon}
-                  strokeWidth={1.8}
-                />
-                <Text style={styles.noticeText}>
-                  This account signs in with a social provider, so there is no
-                  password to change here.
+            /* Social Login Notice */
+            <Animated.View
+              entering={FadeInDown.delay(100).duration(400)}
+            >
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>
+                  ACCOUNT SECURITY
                 </Text>
+
+                <View style={styles.noticeCard}>
+                  <View style={styles.noticeIcon}>
+                    <KeyRound
+                      size={20}
+                      color={colors.forest}
+                      strokeWidth={1.8}
+                    />
+                  </View>
+
+                  <View style={styles.noticeContent}>
+                    <Text style={styles.noticeTitle}>
+                      No password available
+                    </Text>
+
+                    <Text style={styles.noticeText}>
+                      This account signs in with a social provider,
+                      so there is no password to change here.
+                    </Text>
+                  </View>
+                </View>
               </View>
             </Animated.View>
           )}
 
+          {/* Save Changes */}
           {passwordEnabled ? (
-            <Animated.View entering={FadeInDown.delay(180).duration(400)}>
-              <TouchableOpacity
+            <Animated.View
+              entering={FadeInDown.delay(180).duration(400)}
+            >
+              <Pressable
                 onPress={submit}
-                activeOpacity={0.8}
                 disabled={isSaving}
                 accessibilityRole="button"
                 accessibilityLabel="Update password"
-                style={[
+                style={({ pressed }) => [
                   styles.saveButton,
                   isSaving && styles.saveButtonDisabled,
+                  pressed && !isSaving && styles.saveButtonPressed,
                 ]}
               >
                 {isSaving ? (
-                  <ActivityIndicator color={COLORS.green} />
+                  <ActivityIndicator color={colors.white} />
                 ) : (
-                  <Text style={styles.saveButtonText}>Update Password</Text>
+                  <Text style={styles.saveButtonText}>
+                    Update Password
+                  </Text>
                 )}
-              </TouchableOpacity>
+              </Pressable>
             </Animated.View>
           ) : null}
         </ScrollView>
@@ -230,160 +287,240 @@ const ChangePasswordScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  // Main layout
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.white,
   },
+
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+    gap: spacing.md,
   },
+
   backButton: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    backgroundColor: COLORS.card,
+    borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.borderStrong,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 12,
   },
+
   headerText: {
     flex: 1,
   },
+
   headerTitle: {
     fontSize: 22,
     fontWeight: "700",
-    color: COLORS.green,
+    color: colors.text,
+    letterSpacing: -0.4,
   },
+
   headerSubtitle: {
-    fontSize: 13,
-    color: COLORS.textMuted,
+    fontSize: 12,
+    color: colors.textMuted,
     marginTop: 2,
   },
+
   scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 40,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xxxl,
   },
+
   center: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
   },
+
+  // Security information
   heroCard: {
-    backgroundColor: COLORS.greenSoft,
-    borderRadius: 16,
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.md,
+    backgroundColor: "#F5F9F3",
+    borderRadius: radii.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: 18,
-    marginBottom: 20,
+    borderColor: colors.borderStrong,
+    padding: spacing.md,
+    marginBottom: spacing.xl,
   },
+
   heroIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: COLORS.card,
+    width: 42,
+    height: 42,
+    borderRadius: radii.md,
+    backgroundColor: colors.white,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 12,
   },
+
+  heroContent: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+
   heroTitle: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "700",
-    color: COLORS.text,
-    marginBottom: 4,
+    color: colors.text,
   },
+
   heroText: {
-    fontSize: 13,
-    color: COLORS.textMuted,
-    lineHeight: 19,
+    fontSize: 12,
+    color: colors.textMuted,
+    lineHeight: 18,
   },
+
+  // Sections
+  section: {
+    marginBottom: spacing.xl,
+  },
+
+  sectionTitle: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: colors.textMuted,
+    marginBottom: spacing.sm,
+    marginLeft: 2,
+    letterSpacing: 0.7,
+  },
+
   card: {
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
+    backgroundColor: colors.white,
+    borderRadius: radii.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: 16,
-    gap: 14,
+    borderColor: colors.borderStrong,
+    padding: spacing.md,
+    gap: spacing.md,
   },
+
+  // Password fields
   field: {
-    gap: 6,
+    gap: spacing.xs,
   },
+
   fieldLabel: {
     fontSize: 12,
     fontWeight: "600",
-    color: COLORS.textMuted,
+    color: colors.textMuted,
   },
+
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
-    backgroundColor: COLORS.background,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.md,
+    backgroundColor: colors.white,
   },
+
   input: {
     flex: 1,
-    paddingHorizontal: 14,
+    paddingHorizontal: spacing.md,
     paddingVertical: 12,
-    fontSize: 15,
-    color: COLORS.text,
+    fontSize: 14,
+    color: colors.text,
   },
+
   eyeButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 12,
+    alignItems: "center",
+    justifyContent: "center",
   },
+
   divider: {
-    height: 1,
-    backgroundColor: "#F0F0F0",
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.borderStrong,
   },
+
+  // Password tip
   tipRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: 8,
-    paddingTop: 2,
+    gap: spacing.sm,
+    paddingTop: spacing.xs,
   },
+
   tipText: {
     flex: 1,
     fontSize: 12,
-    color: COLORS.textMuted,
-    lineHeight: 17,
+    color: colors.textMuted,
+    lineHeight: 18,
   },
+
+  // Social login notice
   noticeCard: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
+    alignItems: "flex-start",
+    gap: spacing.md,
+    backgroundColor: colors.white,
+    borderRadius: radii.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: 16,
+    borderColor: colors.borderStrong,
+    padding: spacing.md,
   },
-  noticeText: {
-    flex: 1,
-    fontSize: 13,
-    color: COLORS.textMuted,
-    lineHeight: 19,
-  },
-  saveButton: {
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: COLORS.lime,
+
+  noticeIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: radii.md,
+    backgroundColor: "#F5F9F3",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 20,
   },
+
+  noticeContent: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+
+  noticeTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.text,
+  },
+
+  noticeText: {
+    fontSize: 12,
+    color: colors.textMuted,
+    lineHeight: 18,
+  },
+
+  // Save button
+  saveButton: {
+    height: 50,
+    borderRadius: radii.md,
+    backgroundColor: colors.forest,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: spacing.xs,
+  },
+
   saveButtonDisabled: {
     opacity: 0.6,
   },
+
+  saveButtonPressed: {
+    opacity: 0.8,
+  },
+
   saveButtonText: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "700",
-    color: COLORS.green,
+    color: colors.white,
+  },
+
+  pressed: {
+    opacity: 0.7,
   },
 });
 
