@@ -280,11 +280,7 @@ const HomeScreen: React.FC = () => {
         {isOffline ? <OfflineNotice /> : null}
 
         {isOffline ? null : (
-          <ChatPromptBar
-            onSend={handleChatSend}
-            onPressMic={handleChatMic}
-            isSending={isChatSending}
-          />
+          <ChatPromptBar onSend={handleChatSend} isSending={isChatSending} />
         )}
 
         {/* <SectionHeader title="Agri Tips" />
