@@ -1,61 +1,42 @@
-import React, { useState, useEffect } from "react";
+
+import React from "react";
 import {
   View,
   Text,
   TextInput,
   TouchableOpacity,
+  Pressable,
+  Image,
   StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Pressable,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, {
-  FadeInDown,
-  FadeInUp,
-  FadeOut,
-  useAnimatedStyle,
-  withTiming,
-  useSharedValue,
-} from "react-native-reanimated";
 import {
-  Leaf,
   Mail,
   Lock,
-  User,
   ChevronRight,
-  Phone,
 } from "lucide-react-native";
+
 import useSignUpHook from "../hooks/useSignUp";
+import {
+  colors,
+  spacing,
+  radii,
+  typography,
+  screenPadding,
+} from "../../../theme";
 
 const SignUpScreen = () => {
-  const { credentials, loading, handleSignUp, handleInput, navigation } =
-    useSignUpHook();
-
-  const [language, setLanguage] = useState("en");
-  const buttonScale = useSharedValue(1);
-
-  const animatedButtonStyle = useAnimatedStyle(() => {
-    return {
-      transform: [{ scale: buttonScale.value }],
-    };
-  });
-
-  const handlePressIn = () => {
-    buttonScale.value = withTiming(0.97, { duration: 100 });
-  };
-
-  const handlePressOut = () => {
-    buttonScale.value = withTiming(1, { duration: 100 });
-  };
-
-  const socialButtons = [
-    { icon: "G", label: "Continue with Google", color: "#DB4437" },
-    { icon: "f", label: "Continue with Facebook", color: "#4267B2" },
-    { icon: "📱", label: "Continue with Device", color: "#333333" },
-  ];
+  const {
+    credentials,
+    loading,
+    handleSignUp,
+    handleInput,
+    navigation,
+  } = useSignUpHook();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -68,182 +49,150 @@ const SignUpScreen = () => {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Header */}
-          <Animated.View
-            entering={FadeInDown.duration(600)}
-            style={styles.header}
-          >
-            <View style={styles.logoContainer}>
-              <Leaf size={32} color="#4CAF50" strokeWidth={1.5} />
-            </View>
-            <Text style={styles.title}>Create Account</Text>
-            <Text style={styles.subtitle}>Grow with us</Text>
-          </Animated.View>
+          {/* Main Content */}
+          <View style={styles.content}>
 
-          {/* Form */}
-          <Animated.View
-            entering={FadeInUp.delay(200).duration(600)}
-            style={styles.form}
-          >
-            <View style={styles.inputContainer}>
-              <Mail
-                size={20}
-                color="#666"
-                strokeWidth={1.5}
-                style={styles.inputIcon}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="Email"
-                placeholderTextColor="#999"
-                value={credentials.email}
-                onChangeText={(value) => handleInput("email", value)}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoComplete="email"
-              />
+            {/* Header */}
+            <View style={styles.header}>
+              <View style={styles.logoContainer}>
+                <Image
+                  source={require("../../../../assets/splash-logo.png")}
+                  style={styles.logo}
+                  resizeMode="contain"
+                />
+              </View>
+
+              <Text style={styles.title}>
+                Create Account
+              </Text>
+
+              <Text style={styles.subtitle}>
+                Join SIPAT to get started.
+              </Text>
             </View>
 
-            <View style={styles.inputContainer}>
-              <Lock
-                size={20}
-                color="#666"
-                strokeWidth={1.5}
-                style={styles.inputIcon}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="Password"
-                placeholderTextColor="#999"
-                value={credentials.password}
-                onChangeText={(value) => handleInput("password", value)}
-                secureTextEntry
-                autoComplete="password-new"
-              />
-            </View>
+            {/* Sign Up Form */}
+            <View style={styles.form}>
 
-            <Animated.View style={animatedButtonStyle}>
+              {/* Email */}
+              <View style={styles.fieldContainer}>
+                <Text style={styles.inputLabel}>
+                  Email address
+                </Text>
+
+                <View style={styles.inputContainer}>
+                  <Mail
+                    size={20}
+                    color={colors.textMuted}
+                    strokeWidth={1.7}
+                  />
+
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Enter your email address"
+                    placeholderTextColor={colors.textMuted}
+                    value={credentials.email}
+                    onChangeText={(value) =>
+                      handleInput("email", value)
+                    }
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoComplete="email"
+                    autoCorrect={false}
+                    returnKeyType="next"
+                  />
+                </View>
+              </View>
+
+              {/* Password */}
+              <View style={styles.fieldContainer}>
+                <Text style={styles.inputLabel}>
+                  Password
+                </Text>
+
+                <View style={styles.inputContainer}>
+                  <Lock
+                    size={20}
+                    color={colors.textMuted}
+                    strokeWidth={1.7}
+                  />
+
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Create a password"
+                    placeholderTextColor={colors.textMuted}
+                    value={credentials.password}
+                    onChangeText={(value) =>
+                      handleInput("password", value)
+                    }
+                    secureTextEntry
+                    autoComplete="new-password"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    returnKeyType="done"
+                    onSubmitEditing={handleSignUp}
+                  />
+                </View>
+              </View>
+
+              {/* Sign Up Button */}
               <Pressable
                 onPress={handleSignUp}
-                onPressIn={handlePressIn}
-                onPressOut={handlePressOut}
                 disabled={loading}
-                style={[styles.signUpButton, loading && styles.buttonDisabled]}
+                style={({ pressed }) => [
+                  styles.signUpButton,
+                  loading && styles.buttonDisabled,
+                  pressed && !loading && styles.buttonPressed,
+                ]}
               >
                 {loading ? (
-                  <ActivityIndicator color="#fff" size="small" />
+                  <ActivityIndicator
+                    color={colors.white}
+                    size="small"
+                  />
                 ) : (
                   <>
-                    <Text style={styles.signUpButtonText}>Create Account</Text>
-                    <ChevronRight size={20} color="#fff" strokeWidth={2} />
+                    <Text style={styles.signUpButtonText}>
+                      Create Account
+                    </Text>
+
+                    <ChevronRight
+                      size={20}
+                      color={colors.white}
+                      strokeWidth={2}
+                    />
                   </>
                 )}
               </Pressable>
-            </Animated.View>
 
-            {/* Divider */}
-            <View style={styles.divider}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>or</Text>
-              <View style={styles.dividerLine} />
+              {/* Sign In */}
+              <View style={styles.signInContainer}>
+                <Text style={styles.signInText}>
+                  Already have an account?
+                </Text>
+
+                <TouchableOpacity
+                  onPress={() =>
+                    navigation.navigate("SignIn" as never)
+                  }
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.signInLink}>
+                    Sign In
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
             </View>
+          </View>
 
-            {/* Social Buttons - Single Column */}
-            <View style={styles.socialButtonsContainer}>
-              <TouchableOpacity
-                style={styles.socialButton}
-                activeOpacity={0.8}
-                onPress={() => console.log("Google Sign Up")}
-              >
-                <View style={styles.socialButtonContent}>
-                  <Text style={[styles.socialIcon, { color: "#DB4437" }]}>
-                    G
-                  </Text>
-                  <Text style={styles.socialButtonText}>
-                    Continue with Google
-                  </Text>
-                </View>
-              </TouchableOpacity>
+          {/* Footer */}
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>
+              SIPAT · Smart agricultural assistance
+            </Text>
+          </View>
 
-              <TouchableOpacity
-                style={styles.socialButton}
-                activeOpacity={0.8}
-                onPress={() => console.log("Facebook Sign Up")}
-              >
-                <View style={styles.socialButtonContent}>
-                  <Text style={[styles.socialIcon, { color: "#4267B2" }]}>
-                    f
-                  </Text>
-                  <Text style={styles.socialButtonText}>
-                    Continue with Facebook
-                  </Text>
-                </View>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.socialButton}
-                activeOpacity={0.8}
-                onPress={() => console.log("Device Sign Up")}
-              >
-                <View style={styles.socialButtonContent}>
-                  <Phone size={24} color="#333" strokeWidth={1.5} />
-                  <Text style={styles.socialButtonText}>
-                    Continue with Device
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            </View>
-
-            {/* Sign In Link */}
-            <View style={styles.signInContainer}>
-              <Text style={styles.signInText}>Already have an account?</Text>
-              <TouchableOpacity
-                onPress={() => navigation.navigate("SignIn" as never)}
-              >
-                <Text style={styles.signInLink}>Sign In</Text>
-              </TouchableOpacity>
-            </View>
-          </Animated.View>
-
-          {/* Language Selector */}
-          <Animated.View
-            entering={FadeInUp.delay(400).duration(600)}
-            style={styles.languageContainer}
-          >
-            <TouchableOpacity
-              style={[
-                styles.languageButton,
-                language === "en" && styles.languageButtonActive,
-              ]}
-              onPress={() => setLanguage("en")}
-            >
-              <Text
-                style={[
-                  styles.languageText,
-                  language === "en" && styles.languageTextActive,
-                ]}
-              >
-                EN
-              </Text>
-            </TouchableOpacity>
-            <View style={styles.languageDivider} />
-            <TouchableOpacity
-              style={[
-                styles.languageButton,
-                language === "fil" && styles.languageButtonActive,
-              ]}
-              onPress={() => setLanguage("fil")}
-            >
-              <Text
-                style={[
-                  styles.languageText,
-                  language === "fil" && styles.languageTextActive,
-                ]}
-              >
-                FIL
-              </Text>
-            </TouchableOpacity>
-          </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -253,169 +202,151 @@ const SignUpScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F5F5F0",
+    backgroundColor: colors.white,
   },
+
   flex: {
     flex: 1,
   },
+
   scrollContent: {
     flexGrow: 1,
-    padding: 24,
+    paddingHorizontal: screenPadding,
+    paddingVertical: spacing.xl,
   },
+
+  // Main Content
+ content: {
+  flex: 1,
+  width: "100%",
+  justifyContent: "center",
+  paddingBottom: 90, // shifts the content upward
+},
+
+  // Header
   header: {
     alignItems: "center",
-    marginBottom: 40,
-    marginTop: 20,
+    marginBottom: spacing.xxxl,
   },
+
   logoContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: "#E8F5E9",
+    width: 76,
+    height: 76,
+    backgroundColor: colors.lime,
+    borderRadius: radii.lg,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16,
+    marginBottom: spacing.xl,
   },
+
+  logo: {
+    width: 54,
+    height: 54,
+  },
+
   title: {
-    fontSize: 28,
-    fontWeight: "600",
-    color: "#2E7D32",
-    marginBottom: 4,
+    ...typography.screenTitle,
+    color: colors.text,
+    marginBottom: spacing.xs,
   },
+
   subtitle: {
-    fontSize: 16,
-    color: "#666",
+    ...typography.body,
+    color: colors.textMuted,
   },
+
+  // Form
   form: {
-    marginBottom: 30,
+    width: "100%",
   },
+
+  fieldContainer: {
+    marginBottom: spacing.lg,
+  },
+
+  inputLabel: {
+    ...typography.cardTitle,
+    color: colors.text,
+    marginBottom: spacing.sm,
+  },
+
   inputContainer: {
+    minHeight: 56,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fff",
-    borderRadius: 12,
+    backgroundColor: colors.white,
     borderWidth: 1,
-    borderColor: "#E0E0E0",
-    marginBottom: 16,
-    paddingHorizontal: 16,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.lg,
+    gap: spacing.md,
   },
-  inputIcon: {
-    marginRight: 12,
-  },
+
   input: {
     flex: 1,
-    paddingVertical: 16,
+    minHeight: 54,
     fontSize: 16,
-    color: "#333",
+    color: colors.text,
+    paddingVertical: spacing.sm,
   },
+
+  // Sign Up Button
   signUpButton: {
-    backgroundColor: "#4CAF50",
-    borderRadius: 12,
-    paddingVertical: 16,
-    paddingHorizontal: 20,
+    minHeight: 56,
+    backgroundColor: colors.lime,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.lg,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 8,
+    gap: spacing.sm,
+    marginTop: spacing.sm,
   },
-  buttonDisabled: {
-    opacity: 0.7,
-  },
+
   signUpButtonText: {
-    color: "#fff",
     fontSize: 16,
-    fontWeight: "600",
-    marginRight: 8,
+    fontWeight: "700",
+    color: colors.white,
   },
-  divider: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginVertical: 24,
+
+  buttonDisabled: {
+    opacity: 0.6,
   },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: "#D0D0D0",
+
+  buttonPressed: {
+    opacity: 0.85,
   },
-  dividerText: {
-    marginHorizontal: 16,
-    color: "#999",
-    fontSize: 14,
-    fontWeight: "500",
-  },
-  socialButtonsContainer: {
-    gap: 12,
-  },
-  socialButton: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#E0E0E0",
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-  },
-  socialButtonContent: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-  },
-  socialIcon: {
-    fontSize: 20,
-    fontWeight: "600",
-    marginRight: 1,
-    width: 24,
-    textAlign: "center",
-  },
-  socialButtonText: {
-    fontSize: 15,
-    color: "#333",
-    fontWeight: "500",
-  },
+
+  // Sign In
   signInContainer: {
     flexDirection: "row",
-    justifyContent: "center",
     alignItems: "center",
-    marginTop: 24,
+    justifyContent: "center",
+    marginTop: spacing.xxl,
+    gap: spacing.xs,
   },
+
   signInText: {
-    color: "#666",
-    fontSize: 14,
+    ...typography.body,
+    color: colors.textMuted,
   },
+
   signInLink: {
-    color: "#4CAF50",
     fontSize: 14,
-    fontWeight: "600",
-    marginLeft: 4,
+    fontWeight: "700",
+    color: colors.green,
+    paddingVertical: spacing.xs,
   },
-  languageContainer: {
-    flexDirection: "row",
-    justifyContent: "center",
+
+  // Footer
+  footer: {
     alignItems: "center",
-    marginBottom: 20,
+    paddingTop: spacing.xl,
   },
-  languageButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
-  languageButtonActive: {
-    backgroundColor: "#E8F5E9",
-  },
-  languageText: {
-    fontSize: 14,
-    color: "#999",
-    fontWeight: "500",
-  },
-  languageTextActive: {
-    color: "#2E7D32",
-    fontWeight: "600",
-  },
-  languageDivider: {
-    width: 1,
-    height: 20,
-    backgroundColor: "#D0D0D0",
-    marginHorizontal: 8,
+
+  footerText: {
+    ...typography.caption,
+    color: colors.textMuted,
   },
 });
 
