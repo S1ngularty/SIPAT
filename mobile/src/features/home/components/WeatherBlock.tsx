@@ -12,6 +12,7 @@ import {
 } from "lucide-react-native";
 import { colors, radii, spacing } from "../../../theme";
 import type { WeatherState } from "../weather";
+import { useTranslation } from "../../../i18n";
 
 type Props = {
   state: WeatherState;
@@ -25,19 +26,22 @@ const getConditionIcon = (condition: string) => {
   return Sun;
 };
 
-const formatObservedAt = (value?: string): string | null => {
+const formatObservedAt = (
+  value: string | undefined,
+  t: ReturnType<typeof useTranslation>["t"],
+): string | null => {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
 
   const diffMins = Math.floor((Date.now() - date.getTime()) / 60000);
-  if (diffMins < 1) return "Updated just now";
-  if (diffMins < 60) return `Updated ${diffMins}m ago`;
+  if (diffMins < 1) return t("common.updatedJustNow");
+  if (diffMins < 60) return t("common.updatedMinutesAgo", { count: diffMins });
 
   const diffHours = Math.floor(diffMins / 60);
-  if (diffHours < 24) return `Updated ${diffHours}h ago`;
+  if (diffHours < 24) return t("common.updatedHoursAgo", { count: diffHours });
 
-  return `Updated ${date.toLocaleDateString()}`;
+  return t("common.updatedOn", { date: date.toLocaleDateString() });
 };
 
 const SkeletonLine: React.FC<{ width: number | `${number}%`; height: number }> = ({
@@ -58,6 +62,8 @@ const SkeletonLine: React.FC<{ width: number | `${number}%`; height: number }> =
  * "unavailable" block instead of inventing readings.
  */
 export const WeatherBlock: React.FC<Props> = ({ state, onRetry }) => {
+  const { t } = useTranslation();
+
   if (state.status === "loading") {
     return (
       <View style={styles.block}>
@@ -86,10 +92,11 @@ export const WeatherBlock: React.FC<Props> = ({ state, onRetry }) => {
           </View>
 
           <View style={styles.unavailableText}>
-            <Text style={styles.unavailableTitle}>Weather unavailable</Text>
+            <Text style={styles.unavailableTitle}>
+              {t("weather.offlineTitle")}
+            </Text>
             <Text style={styles.unavailableBody} numberOfLines={2}>
-              {state.message ??
-                "Local conditions can't be shown right now. This won't affect your crop diagnosis."}
+              {state.message ?? t("weather.unavailableBody")}
             </Text>
           </View>
 
@@ -97,7 +104,7 @@ export const WeatherBlock: React.FC<Props> = ({ state, onRetry }) => {
             <Pressable
               onPress={onRetry}
               accessibilityRole="button"
-              accessibilityLabel="Retry weather"
+              accessibilityLabel={t("weather.retry")}
               hitSlop={8}
               style={({ pressed }) => [styles.retry, pressed && styles.pressed]}
             >
@@ -111,26 +118,26 @@ export const WeatherBlock: React.FC<Props> = ({ state, onRetry }) => {
 
   const { data } = state;
   const ConditionIcon = getConditionIcon(data.condition);
-  const updated = formatObservedAt(data.observedAt);
+  const updated = formatObservedAt(data.observedAt, t);
 
   const metrics: { label: string; value: string; Icon: typeof Droplets }[] = [];
   if (data.humidityPct !== undefined) {
     metrics.push({
-      label: "Humidity",
+      label: t("weather.humidity"),
       value: `${Math.round(data.humidityPct)}%`,
       Icon: Droplets,
     });
   }
   if (data.precipitationPct !== undefined) {
     metrics.push({
-      label: "Rain",
+      label: t("weather.rainChance"),
       value: `${Math.round(data.precipitationPct)}%`,
       Icon: CloudRain,
     });
   }
   if (data.windKph !== undefined) {
     metrics.push({
-      label: "Wind",
+      label: t("weather.wind"),
       value: `${Math.round(data.windKph)} km/h`,
       Icon: Wind,
     });

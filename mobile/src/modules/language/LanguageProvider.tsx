@@ -6,8 +6,9 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import * as SecureStore from "expo-secure-store";
-import type { Language } from "../../features/crop-problems/types";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { translate, type TranslationKey } from "../../i18n/translate";
+import type { Language, TranslationParams } from "../../i18n/types";
 
 const LANGUAGE_STORAGE_KEY = "sipat.language";
 
@@ -15,6 +16,8 @@ interface LanguageContextValue {
   language: Language;
   setLanguage: (language: Language) => void;
   toggleLanguage: () => void;
+  /** Translate a key into the active language. */
+  t: (key: TranslationKey, params?: TranslationParams) => string;
 }
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
@@ -23,12 +26,12 @@ const isLanguage = (value: string | null): value is Language =>
   value === "tl" || value === "en";
 
 /**
- * App-wide language choice for the bundled guide content.
+ * App-wide language choice for the whole UI.
  *
- * Tagalog is the default, matching the rest of the offline experience. The
- * choice is persisted so a farmer who switches to English keeps that setting
- * after closing the app. SecureStore can be unavailable on web, so every
- * access is best-effort and the in-memory value still works.
+ * Tagalog is the default, matching the app's audience of Filipino farmers. The
+ * choice is persisted in local storage (AsyncStorage) so a user who switches to
+ * English keeps that setting after closing the app. Every storage access is
+ * best-effort so the in-memory value still works on web or if storage fails.
  */
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -38,7 +41,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     let isActive = true;
 
-    SecureStore.getItemAsync(LANGUAGE_STORAGE_KEY)
+    AsyncStorage.getItem(LANGUAGE_STORAGE_KEY)
       .then((stored) => {
         if (isActive && isLanguage(stored)) {
           setLanguageState(stored);
@@ -53,22 +56,26 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const setLanguage = useCallback((next: Language) => {
     setLanguageState(next);
-    SecureStore.setItemAsync(LANGUAGE_STORAGE_KEY, next).catch(() => undefined);
+    AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, next).catch(() => undefined);
   }, []);
 
   const toggleLanguage = useCallback(() => {
     setLanguageState((current) => {
       const next: Language = current === "tl" ? "en" : "tl";
-      SecureStore.setItemAsync(LANGUAGE_STORAGE_KEY, next).catch(
-        () => undefined,
-      );
+      AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, next).catch(() => undefined);
       return next;
     });
   }, []);
 
+  const t = useCallback(
+    (key: TranslationKey, params?: TranslationParams) =>
+      translate(language, key, params),
+    [language],
+  );
+
   const value = useMemo(
-    () => ({ language, setLanguage, toggleLanguage }),
-    [language, setLanguage, toggleLanguage],
+    () => ({ language, setLanguage, toggleLanguage, t }),
+    [language, setLanguage, toggleLanguage, t],
   );
 
   return (

@@ -20,6 +20,7 @@ import {
 } from "lucide-react-native";
 
 import { colors, radii, spacing } from "../../../theme";
+import { useTranslation } from "../../../i18n";
 import type { WeatherState } from "../weather";
 import type { CurrentLocation } from "../hooks/useCurrentLocation";
 
@@ -44,7 +45,7 @@ const getConditionIcon = (condition: string) => {
   return Sun;
 };
 
-const formatUpdatedAt = (value?: string) => {
+const formatUpdatedAt = (value: string | undefined, t: ReturnType<typeof useTranslation>["t"]) => {
   if (!value) return null;
 
   const date = new Date(value);
@@ -54,13 +55,13 @@ const formatUpdatedAt = (value?: string) => {
     (Date.now() - date.getTime()) / 60000,
   );
 
-  if (diffMins < 1) return "Updated just now";
-  if (diffMins < 60) return `Updated ${diffMins}m ago`;
+  if (diffMins < 1) return t("common.updatedJustNow");
+  if (diffMins < 60) return t("common.updatedMinutesAgo", { count: diffMins });
 
   const diffHours = Math.floor(diffMins / 60);
-  if (diffHours < 24) return `Updated ${diffHours}h ago`;
+  if (diffHours < 24) return t("common.updatedHoursAgo", { count: diffHours });
 
-  return `Updated ${date.toLocaleDateString()}`;
+  return t("common.updatedOn", { date: date.toLocaleDateString() });
 };
 
 export const HomeHeroSheet: React.FC<Props> = ({
@@ -69,6 +70,7 @@ export const HomeHeroSheet: React.FC<Props> = ({
   onPressWeatherRetry,
   isOffline = false,
 }) => {
+  const { t } = useTranslation();
   const isWeatherLoading = weather.status === "loading";
   const isWeatherUnavailable = weather.status === "unavailable";
 
@@ -76,8 +78,8 @@ export const HomeHeroSheet: React.FC<Props> = ({
     location.status === "ready" && location.place
       ? location.place.label
       : location.status === "loading"
-        ? "Finding your location..."
-        : location.message ?? "Location unavailable";
+        ? t("weather.locating")
+        : location.message ?? t("weather.locationDenied");
 
   const weatherData =
     !isWeatherLoading && !isWeatherUnavailable
@@ -92,21 +94,21 @@ export const HomeHeroSheet: React.FC<Props> = ({
     ? [
         weatherData.humidityPct !== undefined
           ? {
-              label: "Humidity",
+              label: t("weather.humidity"),
               value: `${Math.round(weatherData.humidityPct)}%`,
               Icon: Droplets,
             }
           : null,
         weatherData.precipitationPct !== undefined
           ? {
-              label: "Rain",
+              label: t("weather.rainChance"),
               value: `${Math.round(weatherData.precipitationPct)}%`,
               Icon: CloudRain,
             }
           : null,
         weatherData.windKph !== undefined
           ? {
-              label: "Wind",
+              label: t("weather.wind"),
               value: `${Math.round(weatherData.windKph)} km/h`,
               Icon: Wind,
             }
@@ -137,7 +139,7 @@ export const HomeHeroSheet: React.FC<Props> = ({
           <Pressable
             onPress={onPressWeatherRetry}
             accessibilityRole="button"
-            accessibilityLabel="Refresh weather and location"
+            accessibilityLabel={t("weather.refresh")}
             hitSlop={8}
             style={({ pressed }) => [
               styles.refreshButton,
@@ -158,9 +160,11 @@ export const HomeHeroSheet: React.FC<Props> = ({
           <View style={styles.messageRow}>
             <CloudOff size={22} color={colors.lime} />
             <View style={styles.messageContent}>
-              <Text style={styles.messageTitle}>You're offline</Text>
+              <Text style={styles.messageTitle}>
+                {t("common.offlineTitle")}
+              </Text>
               <Text style={styles.messageDescription}>
-                Weather information is unavailable without an internet connection.
+                {t("weather.offlineBody")}
               </Text>
             </View>
           </View>
@@ -168,7 +172,7 @@ export const HomeHeroSheet: React.FC<Props> = ({
           <View style={styles.messageRow}>
             <ActivityIndicator color={colors.lime} size="small" />
             <Text style={styles.messageDescription}>
-              Loading local weather...
+              {t("weather.loadingLocal")}
             </Text>
           </View>
         ) : isWeatherUnavailable ? (
@@ -176,11 +180,10 @@ export const HomeHeroSheet: React.FC<Props> = ({
             <CloudOff size={22} color={colors.lime} />
             <View style={styles.messageContent}>
               <Text style={styles.messageTitle}>
-                Weather unavailable
+                {t("weather.offlineTitle")}
               </Text>
               <Text style={styles.messageDescription}>
-                {weather.message ??
-                  "Local weather information cannot be displayed right now."}
+                {weather.message ?? t("weather.cannotDisplay")}
               </Text>
             </View>
           </View>
@@ -223,9 +226,9 @@ export const HomeHeroSheet: React.FC<Props> = ({
               </View>
             ) : null}
 
-            {formatUpdatedAt(weatherData.observedAt) ? (
+            {formatUpdatedAt(weatherData.observedAt, t) ? (
               <Text style={styles.updated}>
-                {formatUpdatedAt(weatherData.observedAt)}
+                {formatUpdatedAt(weatherData.observedAt, t)}
               </Text>
             ) : null}
           </>

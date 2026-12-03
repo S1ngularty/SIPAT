@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
 import { MapPin, MapPinOff } from "lucide-react-native";
 import { colors, radii, spacing } from "../../../theme";
 import type { CurrentLocation } from "../hooks/useCurrentLocation";
+import { useTranslation } from "../../../i18n";
 
 type Props = {
   location: CurrentLocation;
@@ -18,6 +19,7 @@ type Props = {
  */
 export const LocationBadge: React.FC<Props> = ({ location }) => {
   const { status, place, message, refresh } = location;
+  const { t } = useTranslation();
 
   const isLocating = status === "loading";
   const needsAttention = status === "denied" || status === "unavailable";
@@ -25,11 +27,11 @@ export const LocationBadge: React.FC<Props> = ({ location }) => {
 
   const label = isReady
     ? place.label
-    : message ?? "Finding your location…";
+    : message ?? t("weather.locating");
 
   const accessibilityLabel = isReady
-    ? `Current location: ${place.label}. Tap to refresh.`
-    : `${label} Tap to try again.`;
+    ? t("location.current", { place: place.label })
+    : t("location.retryA11y", { label });
 
   return (
     <Pressable

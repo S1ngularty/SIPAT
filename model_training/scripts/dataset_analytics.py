@@ -15,7 +15,7 @@ from PIL import Image
 # ============================================================
 
 DATASET_PATH = Path(
-    "/home/singularity/Downloads/pest_disease_datasets/set2/main"
+    "/home/singularity/Downloads/crop_identification_datasets/set2/main"
 )
 
 OUTPUT_PATH = DATASET_PATH / "analytics_report"

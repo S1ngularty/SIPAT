@@ -12,6 +12,7 @@ import {
   ImageSourcePropType,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useTranslation } from "../../../i18n";
 
 const colors = {
   forest: "#18351D",
@@ -24,38 +25,23 @@ const colors = {
 };
 
 type Slide = {
-  id: string;
-  subheading: string;
-  headline: string;
-  description: string;
+  id: "s1" | "s2" | "s3";
   image?: ImageSourcePropType | undefined;
 };
 
 const slides: Slide[] = [
   {
-    id: "01",
-    subheading: "KASAMA SA BAWAT PANANIM",
-    headline: "Kaagapay mo sa pag-aalaga ng iyong mga pananim.",
-    description:
-      "Kilalanin ang SIPAT, isang kasangga sa pagsubaybay sa kalagayan ng iyong mga halaman.",
+    id: "s1",
     image: require("../../../../assets/welcome-assets/1.jpeg"),
   },
   {
-    id: "02",
-    subheading: "KAAGAPAY SA PAG-AALAGA",
-    headline: "May kasama ka sa pagsubaybay sa iyong pananim.",
-    description:
-      "Tuklasin ang mga posibleng sakit at peste at makatanggap ng mga rekomendasyong makatutulong sa pangangalaga ng iyong mga halaman.",
-    image:require("../../../../assets/welcome-assets/2.jpeg")
-    },
+    id: "s2",
+    image: require("../../../../assets/welcome-assets/2.jpeg"),
+  },
   {
-    id: "03",
-    subheading: "KASAMA MO ANG SIPAT",
-    headline: "Simulan natin ang pag-aalaga!",
-    description:
-      "Gamitin ang SIPAT bilang karagdagang gabay sa pagsubaybay at pangangalaga ng iyong mga pananim.",
-    image:require("../../../../assets/welcome-assets/3.jpeg")
-    },
+    id: "s3",
+    image: require("../../../../assets/welcome-assets/3.jpeg"),
+  },
 ];
 
 type Props = {
@@ -66,6 +52,7 @@ type Props = {
 export default function OnboardingScreen({ onGetStarted, onSkip }: Props) {
   const { width } = useWindowDimensions();
   const listRef = useRef<FlatList<Slide>>(null);
+  const { t } = useTranslation();
 
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -97,7 +84,7 @@ export default function OnboardingScreen({ onGetStarted, onSkip }: Props) {
 
         {!isLastSlide && (
           <Pressable onPress={onSkip ?? onGetStarted}>
-            <Text style={styles.skipText}>Laktawan</Text>
+            <Text style={styles.skipText}>{t("onboard.welcome.skip")}</Text>
           </Pressable>
         )}
       </View>
@@ -125,11 +112,17 @@ export default function OnboardingScreen({ onGetStarted, onSkip }: Props) {
 
             {/* Content */}
             <View style={styles.content}>
-              <Text style={styles.subheading}>{item.subheading}</Text>
+              <Text style={styles.subheading}>
+                {t(`onboard.welcome.${item.id}.subheading`)}
+              </Text>
 
-              <Text style={styles.headline}>{item.headline}</Text>
+              <Text style={styles.headline}>
+                {t(`onboard.welcome.${item.id}.headline`)}
+              </Text>
 
-              <Text style={styles.description}>{item.description}</Text>
+              <Text style={styles.description}>
+                {t(`onboard.welcome.${item.id}.description`)}
+              </Text>
             </View>
           </View>
         )}
@@ -156,7 +149,9 @@ export default function OnboardingScreen({ onGetStarted, onSkip }: Props) {
           ]}
         >
           <Text style={styles.buttonText}>
-            {isLastSlide ? "Magsimula Na" : "Susunod"}
+            {isLastSlide
+              ? t("onboard.welcome.start")
+              : t("onboard.welcome.next")}
           </Text>
         </Pressable>
       </View>

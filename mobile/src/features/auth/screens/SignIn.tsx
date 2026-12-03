@@ -23,6 +23,7 @@ import {
 } from "lucide-react-native";
 
 import SignInHook from "../hooks/useSingnIn";
+import { useTranslation } from "../../../i18n";
 import {
   colors,
   spacing,
@@ -40,6 +41,8 @@ const SignInScreen = () => {
     handleSignIn,
     navigation,
   } = SignInHook();
+
+  const { t } = useTranslation();
 
   const [showPassword, setShowPassword] = useState(false);
 
@@ -68,9 +71,9 @@ const SignInScreen = () => {
               />
             </View>
 
-            <Text style={styles.title}>Welcome to SIPAT</Text>
+            <Text style={styles.title}>{t("auth.signIn.title")}</Text>
             <Text style={styles.subtitle}>
-              Sign in to continue.
+              {t("auth.signIn.subtitle")}
             </Text>
           </View>
 
@@ -80,7 +83,7 @@ const SignInScreen = () => {
             {/* Email */}
             <View style={styles.fieldContainer}>
               <Text style={styles.inputLabel}>
-                Email address
+                {t("auth.signIn.emailLabel")}
               </Text>
 
               <View style={styles.inputContainer}>
@@ -92,7 +95,7 @@ const SignInScreen = () => {
 
                 <TextInput
                   style={styles.input}
-                  placeholder="Enter your email address"
+                  placeholder={t("auth.signIn.emailPlaceholder")}
                   placeholderTextColor={colors.textMuted}
                   value={credentials.email}
                   onChangeText={(value) =>
@@ -110,7 +113,7 @@ const SignInScreen = () => {
             {/* Password */}
             <View style={styles.fieldContainer}>
               <Text style={styles.inputLabel}>
-                Password
+                {t("auth.signIn.passwordLabel")}
               </Text>
 
               <View style={styles.inputContainer}>
@@ -122,7 +125,7 @@ const SignInScreen = () => {
 
                 <TextInput
                   style={styles.input}
-                  placeholder="Enter your password"
+                  placeholder={t("auth.signIn.passwordPlaceholder")}
                   placeholderTextColor={colors.textMuted}
                   value={credentials.password}
                   onChangeText={(value) =>
@@ -145,8 +148,8 @@ const SignInScreen = () => {
                   accessibilityRole="button"
                   accessibilityLabel={
                     showPassword
-                      ? "Hide password"
-                      : "Show password"
+                      ? t("auth.signIn.hidePassword")
+                      : t("auth.signIn.showPassword")
                   }
                 >
                   {showPassword ? (
@@ -182,7 +185,7 @@ const SignInScreen = () => {
               activeOpacity={0.7}
             >
               <Text style={styles.forgotPasswordText}>
-                Forgot password?
+                {t("auth.signIn.forgot")}
               </Text>
             </TouchableOpacity>
 
@@ -204,7 +207,7 @@ const SignInScreen = () => {
               ) : (
                 <>
                   <Text style={styles.signInButtonText}>
-                    Sign In
+                    {t("auth.signIn.submit")}
                   </Text>
                   <ChevronRight
                     size={20}
@@ -218,7 +221,7 @@ const SignInScreen = () => {
             {/* Sign Up */}
             <View style={styles.signUpContainer}>
               <Text style={styles.signUpText}>
-                Don't have an account?
+                {t("auth.signIn.noAccount")}
               </Text>
 
               <TouchableOpacity
@@ -228,7 +231,7 @@ const SignInScreen = () => {
                 activeOpacity={0.7}
               >
                 <Text style={styles.signUpLink}>
-                  Sign Up
+                  {t("auth.signIn.signUp")}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -237,7 +240,7 @@ const SignInScreen = () => {
           {/* Footer */}
           <View style={styles.footer}>
             <Text style={styles.footerText}>
-              SIPAT · Smart agricultural assistance
+              {t("auth.signIn.footer")}
             </Text>
           </View>
         </ScrollView>

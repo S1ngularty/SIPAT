@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { Bell, MessageCircle } from "lucide-react-native";
 import { colors, radii, spacing } from "../../../theme";
+import { useTranslation } from "../../../i18n";
 
 type Props = {
   onPressChat: () => void;
@@ -21,6 +22,8 @@ export const HomeHeader: React.FC<Props> = ({
   onPressNotifications,
   isOffline = false,
 }) => {
+  const { t } = useTranslation();
+
   return (
     <View style={styles.container}>
       <View style={styles.brand}>
@@ -40,7 +43,7 @@ export const HomeHeader: React.FC<Props> = ({
           <Pressable
             onPress={onPressChat}
             accessibilityRole="button"
-            accessibilityLabel="Open Flora chat"
+            accessibilityLabel={t("home.openChat")}
             hitSlop={6}
             style={({ pressed }) => [
               styles.iconButton,
@@ -57,7 +60,7 @@ export const HomeHeader: React.FC<Props> = ({
           <Pressable
             onPress={onPressNotifications}
             accessibilityRole="button"
-            accessibilityLabel="View notifications"
+            accessibilityLabel={t("home.openNotifications")}
             hitSlop={6}
             style={({ pressed }) => [
               styles.iconButton,
@@ -94,7 +97,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: radii.md,
-    backgroundColor: colors.lime,
+    backgroundColor: colors.green,
     alignItems: "center",
     justifyContent: "center",
   },

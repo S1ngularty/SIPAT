@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { WifiOff } from "lucide-react-native";
 import { colors, radii, spacing } from "../../theme";
+import { useTranslation } from "../../i18n";
 
 type Props = {
   title?: string;
@@ -20,25 +21,31 @@ type Props = {
  * Purely informational — it never blocks the guide content underneath.
  */
 export const OfflineNotice: React.FC<Props> = ({
-  title = "You're offline",
-  message = "Browse crop care guides and record scans offline. Saved recordings upload automatically. Diagnoses, Flora and your profile come back when you're online.",
+  title,
+  message,
   style,
-}) => (
-  <View
-    style={[styles.card, style]}
-    accessibilityRole="alert"
-    accessibilityLabel={`${title}. ${message}`}
-  >
-    <View style={styles.iconWrap}>
-      <WifiOff size={20} color={colors.green} strokeWidth={1.9} />
-    </View>
+}) => {
+  const { t } = useTranslation();
+  const resolvedTitle = title ?? t("common.offlineTitle");
+  const resolvedMessage = message ?? t("common.offlineMessage");
 
-    <View style={styles.body}>
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.message}>{message}</Text>
+  return (
+    <View
+      style={[styles.card, style]}
+      accessibilityRole="alert"
+      accessibilityLabel={`${resolvedTitle}. ${resolvedMessage}`}
+    >
+      <View style={styles.iconWrap}>
+        <WifiOff size={20} color={colors.green} strokeWidth={1.9} />
+      </View>
+
+      <View style={styles.body}>
+        <Text style={styles.title}>{resolvedTitle}</Text>
+        <Text style={styles.message}>{resolvedMessage}</Text>
+      </View>
     </View>
-  </View>
-);
+  );
+};
 
 const styles = StyleSheet.create({
   card: {

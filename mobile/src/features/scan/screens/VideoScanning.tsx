@@ -27,6 +27,7 @@ import {
 import useScanning from "../hooks/useScanning";
 import { formatTime } from "../../../utils/formatTime";
 import { colors, radii, spacing } from "../../../theme";
+import { useTranslation } from "../../../i18n";
 
 const MAX_DURATION = 15; // seconds
 /** Diameter of the round top controls (close / mute), in px. */
@@ -36,6 +37,7 @@ const { width, height } = Dimensions.get("window");
 const VideoScanningScreen = () => {
   const [isPickingVideo, setPickingVideo] = useState(false);
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
 
   const {
     hasPermission,
@@ -72,8 +74,8 @@ const VideoScanningScreen = () => {
         await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== "granted") {
         Alert.alert(
-          "Permission Required",
-          "Please grant media library access to upload a video.",
+          t("scan.mediaPermissionTitle"),
+          t("scan.mediaPermissionBody"),
         );
         return;
       }
@@ -90,18 +92,18 @@ const VideoScanningScreen = () => {
       handleVideoReady(asset.uri, true);
     } catch (error) {
       console.error("Failed to pick video:", error);
-      Alert.alert("Error", "Could not open the video picker.");
+      Alert.alert(t("scan.pickerErrorTitle"), t("scan.pickerErrorBody"));
     } finally {
       setPickingVideo(false);
     }
-  }, [isRecording, isProcessing, isPickingVideo, handleVideoReady]);
+  }, [isRecording, isProcessing, isPickingVideo, handleVideoReady, t]);
 
   if (hasPermission === null) {
     return (
       <SafeAreaView style={styles.permissionContainer}>
         <ActivityIndicator size="large" color={colors.lime} />
         <Text style={styles.permissionText}>
-          Requesting camera and microphone permission...
+          {t("scan.requestingPermission")}
         </Text>
       </SafeAreaView>
     );
@@ -111,15 +113,17 @@ const VideoScanningScreen = () => {
     return (
       <SafeAreaView style={styles.permissionContainer}>
         <CameraIcon size={48} color={colors.textMuted} strokeWidth={1.5} />
-        <Text style={styles.permissionTitle}>Permissions Required</Text>
+        <Text style={styles.permissionTitle}>
+          {t("scan.permissionsRequired")}
+        </Text>
         <Text style={styles.permissionText}>
-          Please grant camera and microphone permissions to record plant videos.
+          {t("scan.permissionsBody")}
         </Text>
         <TouchableOpacity
           style={styles.permissionButton}
           onPress={() => navigation.goBack()}
         >
-          <Text style={styles.permissionButtonText}>Go Back</Text>
+          <Text style={styles.permissionButtonText}>{t("scan.goBack")}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -162,14 +166,14 @@ const VideoScanningScreen = () => {
           onPress={() => navigation.goBack()}
           disabled={isRecording}
           accessibilityRole="button"
-          accessibilityLabel="Close scanner"
+          accessibilityLabel={t("scan.closeScanner")}
         >
           <ArrowLeft size={22} color={colors.white} strokeWidth={1.5} />
         </TouchableOpacity>
 
         <View style={styles.titleContainer}>
           <Leaf size={20} color={colors.lime} strokeWidth={1.5} />
-          <Text style={styles.titleText}>Scan Plant</Text>
+          <Text style={styles.titleText}>{t("scan.title")}</Text>
         </View>
 
         <TouchableOpacity
@@ -177,7 +181,9 @@ const VideoScanningScreen = () => {
           onPress={toggleMute}
           disabled={isRecording}
           accessibilityRole="button"
-          accessibilityLabel={isMuted ? "Unmute microphone" : "Mute microphone"}
+          accessibilityLabel={
+            isMuted ? t("scan.unmuteMic") : t("scan.muteMic")
+          }
         >
           {isMuted ? (
             <MicOff size={22} color={colors.white} strokeWidth={1.5} />
@@ -231,7 +237,7 @@ const VideoScanningScreen = () => {
           ]}
         >
           <View style={styles.recordingDot} />
-          <Text style={styles.recordingText}>Scanning...</Text>
+          <Text style={styles.recordingText}>{t("scan.scanning")}</Text>
         </Animated.View>
       )}
 
@@ -292,6 +298,8 @@ const VideoScanningScreen = () => {
             onPress={handlePickVideo}
             disabled={isRecording || isProcessing || isPickingVideo}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={t("scan.galleryAccessA11y")}
           >
             {isPickingVideo ? (
               <ActivityIndicator size="small" color="#fff" />
@@ -303,10 +311,10 @@ const VideoScanningScreen = () => {
 
         <Text style={styles.helpText}>
           {isRecording
-            ? "Tap to stop scanning"
+            ? t("scan.tapToStopScanning")
             : isProcessing
-              ? "Saving your scan..."
-              : `Tap to start scanning (Max ${MAX_DURATION}s)`}
+              ? t("scan.savingScan")
+              : t("scan.tapToStartScanning", { seconds: MAX_DURATION })}
         </Text>
       </Animated.View>
     </View>

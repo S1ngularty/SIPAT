@@ -18,6 +18,7 @@ import Animated, {
 import { colors, radii, spacing } from "../../theme";
 import { useNetwork } from "../../network/NetworkProvider";
 import { OFFLINE_ROUTE_NAMES } from "../offlineRoutes";
+import { useTranslation } from "../../i18n";
 
 type TabItemConfig = {
   name: string;
@@ -70,6 +71,24 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
 }) => {
   const onHeightChange = React.useContext(BottomTabBarHeightCallbackContext);
   const { isOffline } = useNetwork();
+  const { t } = useTranslation();
+
+  const labelFor = (name: string) => {
+    switch (name) {
+      case "Home":
+        return t("nav.home");
+      case "Diagnoses":
+        return t("nav.diagnoses");
+      case "Scan":
+        return t("nav.scan");
+      case "History":
+        return t("nav.history");
+      case "Profile":
+        return t("nav.profile");
+      default:
+        return name;
+    }
+  };
 
   const [rowWidth, setRowWidth] = React.useState(0);
 
@@ -176,7 +195,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
                 accessibilityRole="tab"
                 accessibilityState={{ selected: focused }}
                 accessibilityLabel={
-                  isCenter ? "Start a new diagnosis" : config.label
+                  isCenter ? t("nav.startScan") : labelFor(route.name)
                 }
                 style={({ pressed }) => [styles.item, pressed && styles.pressed]}
               >

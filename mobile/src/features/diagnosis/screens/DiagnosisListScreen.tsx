@@ -44,6 +44,8 @@ import { CategoryFilterList } from "../../../components/ui/CategoryFilterList";
 import { colors, radii, spacing } from "../../../theme";
 import { scheduleOnRN } from "react-native-worklets";
 import { useNetwork } from "../../../network/NetworkProvider";
+import { useTranslation, translate, type TranslationKey } from "../../../i18n";
+import type { Language } from "../../../i18n/types";
 
 // ==========================================
 // ICONS
@@ -56,10 +58,13 @@ const ICON_STROKE = 1.5;
 // HELPERS
 // ==========================================
 
-const getDisplayName = (item: VideoListItem): string => {
+const getDisplayName = (
+  item: VideoListItem,
+  language: Language = "en",
+): string => {
   const named = item.diagnosis?.diagnosisName?.trim();
   if (named) return named;
-  return item.originalFileName || "Untitled video";
+  return item.originalFileName || translate(language, "diag.untitledVideo");
 };
 
 const getTopFinding = (item: VideoListItem): TrackResult | null => {
@@ -74,17 +79,23 @@ const getTopFinding = (item: VideoListItem): TrackResult | null => {
   );
 };
 
-const formatRelativeTime = (dateString: string): string => {
+const formatRelativeTime = (
+  dateString: string,
+  language: Language = "en",
+): string => {
   const date = new Date(dateString);
   const diffMs = Date.now() - date.getTime();
   const diffMins = Math.floor(diffMs / 60000);
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
 
-  if (diffMins < 1) return "Just now";
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
+  if (diffMins < 1) return translate(language, "common.justNow");
+  if (diffMins < 60)
+    return translate(language, "common.minutesAgo", { count: diffMins });
+  if (diffHours < 24)
+    return translate(language, "common.hoursAgo", { count: diffHours });
+  if (diffDays < 7)
+    return translate(language, "common.daysAgo", { count: diffDays });
   return date.toLocaleDateString();
 };
 
@@ -102,12 +113,12 @@ const BUCKET_ORDER: DateBucket[] = [
   "older",
 ];
 
-const BUCKET_LABELS: Record<DateBucket, string> = {
-  today: "Today",
-  yesterday: "Yesterday",
-  last3Days: "Last 3 days",
-  last7Days: "Last 7 days",
-  older: "Older",
+const BUCKET_KEYS: Record<DateBucket, TranslationKey> = {
+  today: "diag.filterToday",
+  yesterday: "diag.filterYesterday",
+  last3Days: "diag.filterLast3Days",
+  last7Days: "diag.filterLast7Days",
+  older: "diag.filterOlder",
 };
 
 const getDateBucket = (dateString: string): DateBucket => {
@@ -179,13 +190,13 @@ type FilterValue = "all" | DateBucket;
  * `CategoryFilterList`, so the Diagnoses chips match Home exactly
  * (lime fill + check glyph for the active chip).
  */
-const FILTERS: { value: FilterValue; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "today", label: "Today" },
-  { value: "yesterday", label: "Yesterday" },
-  { value: "last3Days", label: "Last 3 days" },
-  { value: "last7Days", label: "Last 7 days" },
-  { value: "older", label: "Older" },
+const FILTERS: { value: FilterValue; labelKey: TranslationKey }[] = [
+  { value: "all", labelKey: "diag.filterAll" },
+  { value: "today", labelKey: "diag.filterToday" },
+  { value: "yesterday", labelKey: "diag.filterYesterday" },
+  { value: "last3Days", labelKey: "diag.filterLast3Days" },
+  { value: "last7Days", labelKey: "diag.filterLast7Days" },
+  { value: "older", labelKey: "diag.filterOlder" },
 ];
 
 // ==========================================
@@ -418,6 +429,7 @@ const DiagnosisItem: React.FC<DiagnosisItemProps> = ({
   onOpenMenu,
 }) => {
   const rotation = useSharedValue(0);
+  const { t, language } = useTranslation();
 
   const diagnosis = item.diagnosis;
   const hasDiagnosis = !!diagnosis;
@@ -470,19 +482,19 @@ const DiagnosisItem: React.FC<DiagnosisItemProps> = ({
 
     switch (status) {
       case "pending_upload":
-        return "Waiting to upload";
+        return t("diag.waitingUpload");
       case "uploaded":
-        return "Queued for analysis";
+        return t("diag.queuedAnalysis");
       case "processing":
-        return "Analyzing video";
+        return t("diag.analyzingVideo");
       case "completed":
-        return "Analysis complete";
+        return t("diag.analysisComplete");
       case "failed":
-        return "Analysis failed";
+        return t("diag.analysisFailed");
       case "cancelled":
-        return "Analysis cancelled";
+        return t("diag.analysisCancelled");
       default:
-        return "Unknown status";
+        return t("diag.unknownStatus");
     }
   };
 
@@ -515,7 +527,7 @@ const DiagnosisItem: React.FC<DiagnosisItemProps> = ({
 
       <View style={styles.content}>
         <Text style={styles.title} numberOfLines={1} ellipsizeMode="middle">
-          {getDisplayName(item)}
+          {getDisplayName(item, language)}
         </Text>
 
         <View style={styles.subtitleRow}>
@@ -528,11 +540,11 @@ const DiagnosisItem: React.FC<DiagnosisItemProps> = ({
         </View>
 
         <Text style={styles.meta}>
-          {formatRelativeTime(item.createdAt)}
+          {formatRelativeTime(item.createdAt, language)}
           {diagnosis?.results?.length
-            ? ` · ${diagnosis.results.length} finding${
-                diagnosis.results.length !== 1 ? "s" : ""
-              }`
+            ? ` · ${t("common.findingCount", {
+                count: diagnosis.results.length,
+              })}`
             : ""}
         </Text>
       </View>
@@ -543,7 +555,9 @@ const DiagnosisItem: React.FC<DiagnosisItemProps> = ({
             <Text style={styles.percent}>
               {Math.round(topFinding.confidence * 100)}%
             </Text>
-            <Text style={styles.confidenceLabel}>confidence</Text>
+            <Text style={styles.confidenceLabel}>
+              {t("diag.confidenceLabel")}
+            </Text>
           </View>
         )}
 
@@ -561,7 +575,7 @@ const DiagnosisItem: React.FC<DiagnosisItemProps> = ({
   if (hasDiagnosis) {
     actions.push({
       key: "rename",
-      label: "Rename diagnosis",
+      label: t("diag.renameAction"),
       backgroundColor: colors.surfaceMuted,
       icon: <Pencil size={22} color={colors.text} strokeWidth={ICON_STROKE} />,
       onPress: () => onRename(item),
@@ -571,7 +585,7 @@ const DiagnosisItem: React.FC<DiagnosisItemProps> = ({
   if (needsRetry) {
     actions.push({
       key: "retry",
-      label: "Retry analysis",
+      label: t("diag.retryAnalysis"),
       backgroundColor: colors.surfaceMuted,
       icon: (
         <RotateCcw size={22} color={colors.green} strokeWidth={ICON_STROKE} />
@@ -583,7 +597,7 @@ const DiagnosisItem: React.FC<DiagnosisItemProps> = ({
   if (actions.length > 0) {
     actions.push({
       key: "delete",
-      label: "Delete video",
+      label: t("diag.deleteVideo"),
       backgroundColor: colors.borderStrong,
       icon: (
         <Trash2 size={22} color={colors.danger} strokeWidth={ICON_STROKE} />
@@ -646,6 +660,7 @@ const RenameModal: React.FC<RenameModalProps> = ({
   onSubmit,
 }) => {
   const [value, setValue] = useState(initialValue);
+  const { t } = useTranslation();
 
   React.useEffect(() => {
     if (visible) setValue(initialValue);
@@ -660,13 +675,13 @@ const RenameModal: React.FC<RenameModalProps> = ({
     >
       <Pressable style={styles.modalBackdrop} onPress={onCancel}>
         <Pressable style={styles.modalCard} onPress={() => {}}>
-          <Text style={styles.modalTitle}>Rename diagnosis</Text>
+          <Text style={styles.modalTitle}>{t("diag.renameTitle")}</Text>
 
           <TextInput
             value={value}
             onChangeText={setValue}
             autoFocus
-            placeholder="Diagnosis name"
+            placeholder={t("diag.renamePlaceholder")}
             placeholderTextColor={colors.textMuted}
             style={styles.modalInput}
             selectionColor={colors.green}
@@ -678,7 +693,9 @@ const RenameModal: React.FC<RenameModalProps> = ({
               onPress={onCancel}
               activeOpacity={0.7}
             >
-              <Text style={styles.modalButtonGhostText}>Cancel</Text>
+              <Text style={styles.modalButtonGhostText}>
+                {t("common.cancel")}
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -687,7 +704,9 @@ const RenameModal: React.FC<RenameModalProps> = ({
               activeOpacity={0.8}
               disabled={!value.trim()}
             >
-              <Text style={styles.modalButtonPrimaryText}>Save</Text>
+              <Text style={styles.modalButtonPrimaryText}>
+                {t("diag.rename")}
+              </Text>
             </TouchableOpacity>
           </View>
         </Pressable>
@@ -715,6 +734,8 @@ const ActionSheet: React.FC<ActionSheetProps> = ({
   onDelete,
   onRetry,
 }) => {
+  const { t, language } = useTranslation();
+
   if (!item) return null;
 
   const needsRetry = item.status === "failed" || item.status === "cancelled";
@@ -729,7 +750,7 @@ const ActionSheet: React.FC<ActionSheetProps> = ({
       <Pressable style={styles.modalBackdrop} onPress={onClose}>
         <Pressable style={styles.sheetCard} onPress={() => {}}>
           <Text style={styles.sheetTitle} numberOfLines={1}>
-            {getDisplayName(item)}
+            {getDisplayName(item, language)}
           </Text>
 
           {needsRetry ? (
@@ -746,7 +767,9 @@ const ActionSheet: React.FC<ActionSheetProps> = ({
                 color={colors.green}
                 strokeWidth={ICON_STROKE}
               />
-              <Text style={styles.sheetActionText}>Retry analysis</Text>
+              <Text style={styles.sheetActionText}>
+                {t("diag.retryAnalysis")}
+              </Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
@@ -758,7 +781,9 @@ const ActionSheet: React.FC<ActionSheetProps> = ({
               activeOpacity={0.7}
             >
               <Pencil size={18} color={colors.text} strokeWidth={ICON_STROKE} />
-              <Text style={styles.sheetActionText}>Rename</Text>
+              <Text style={styles.sheetActionText}>
+                {t("diag.renameAction")}
+              </Text>
             </TouchableOpacity>
           )}
 
@@ -780,7 +805,7 @@ const ActionSheet: React.FC<ActionSheetProps> = ({
             <Text
               style={[styles.sheetActionText, styles.sheetActionTextDanger]}
             >
-              Delete
+              {t("diag.deleteVideo")}
             </Text>
           </TouchableOpacity>
         </Pressable>
@@ -798,49 +823,55 @@ interface EmptyStateProps {
   hasFilter: boolean;
 }
 
-const EmptyState: React.FC<EmptyStateProps> = ({ onRecord, hasFilter }) => (
-  <View style={styles.empty}>
-    <View style={styles.emptyIconContainer}>
-      {hasFilter ? (
-        <Search size={26} color={colors.green} strokeWidth={1.8} />
-      ) : (
-        <Leaf size={26} color={colors.green} strokeWidth={1.8} />
-      )}
+const EmptyState: React.FC<EmptyStateProps> = ({ onRecord, hasFilter }) => {
+  const { t } = useTranslation();
+
+  return (
+    <View style={styles.empty}>
+      <View style={styles.emptyIconContainer}>
+        {hasFilter ? (
+          <Search size={26} color={colors.green} strokeWidth={1.8} />
+        ) : (
+          <Leaf size={26} color={colors.green} strokeWidth={1.8} />
+        )}
+      </View>
+
+      <Text style={styles.emptyTitle}>
+        {hasFilter ? t("diag.noResults") : t("diag.noVideosTitle")}
+      </Text>
+
+      <Text style={styles.emptyText}>
+        {hasFilter ? t("diag.noResultsBody") : t("diag.noVideosBody")}
+      </Text>
+
+      <TouchableOpacity
+        style={styles.emptyButton}
+        onPress={onRecord}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={t("diag.recordVideo")}
+      >
+        <ScanLine size={18} color={colors.forest} strokeWidth={2.2} />
+        <Text style={styles.emptyButtonText}>{t("diag.recordVideo")}</Text>
+      </TouchableOpacity>
     </View>
-
-    <Text style={styles.emptyTitle}>
-      {hasFilter ? "No results" : "No videos yet"}
-    </Text>
-
-    <Text style={styles.emptyText}>
-      {hasFilter
-        ? "Try a different filter or record a new video."
-        : "Record a short video of your crops to get started."}
-    </Text>
-
-    <TouchableOpacity
-      style={styles.emptyButton}
-      onPress={onRecord}
-      activeOpacity={0.7}
-      accessibilityRole="button"
-      accessibilityLabel="Record a video"
-    >
-      <ScanLine size={18} color={colors.forest} strokeWidth={2.2} />
-      <Text style={styles.emptyButtonText}>Record Video</Text>
-    </TouchableOpacity>
-  </View>
-);
+  );
+};
 
 // ==========================================
 // HEADER
 // ==========================================
 
-const Header: React.FC = () => (
-  <View style={styles.header}>
-    <Text style={styles.headerTitle}>Diagnoses</Text>
-    <Text style={styles.headerSubtitle}>Your crop analysis history</Text>
-  </View>
-);
+const Header: React.FC = () => {
+  const { t } = useTranslation();
+
+  return (
+    <View style={styles.header}>
+      <Text style={styles.headerTitle}>{t("diag.title")}</Text>
+      <Text style={styles.headerSubtitle}>{t("diag.headerSubtitle")}</Text>
+    </View>
+  );
+};
 
 // ==========================================
 // MAIN SCREEN
@@ -850,6 +881,7 @@ export const DiagnosisListScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const tabBarHeight = useBottomTabBarHeight();
   const { isOffline } = useNetwork();
+  const { t, language } = useTranslation();
 
   const {
     videos,
@@ -909,12 +941,14 @@ export const DiagnosisListScreen: React.FC = () => {
 
   const handleDelete = (item: VideoListItem) => {
     Alert.alert(
-      "Delete video?",
-      `"${getDisplayName(item)}" will be permanently removed.`,
+      t("diag.deleteVideoTitle"),
+      t("diag.deleteVideoBody", {
+        name: getDisplayName(item, language),
+      }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("diag.cancel"), style: "cancel" },
         {
-          text: "Delete",
+          text: t("diag.deleteConfirm"),
           style: "destructive",
           onPress: () => {
             deleteVideo(item._id);
@@ -933,8 +967,8 @@ export const DiagnosisListScreen: React.FC = () => {
 
     if (!ok) {
       Alert.alert(
-        "Couldn't retry",
-        "This video could not be queued for analysis. Please try again.",
+        t("diag.retryFailedTitle"),
+        t("diag.retryFailedBody"),
       );
     }
   };
@@ -962,11 +996,20 @@ export const DiagnosisListScreen: React.FC = () => {
     return BUCKET_ORDER.filter((bucket) => grouped[bucket].length > 0).map(
       (bucket) => ({
         key: bucket,
-        title: BUCKET_LABELS[bucket],
+        title: t(BUCKET_KEYS[bucket]),
         data: grouped[bucket],
       }),
     );
-  }, [videos, activeFilter]);
+  }, [videos, activeFilter, t]);
+
+  const filterCategories = useMemo(
+    () =>
+      FILTERS.map(({ value, labelKey }) => ({
+        value,
+        label: t(labelKey),
+      })),
+    [t],
+  );
 
   const hasFilter = activeFilter !== "all";
 
@@ -976,10 +1019,10 @@ export const DiagnosisListScreen: React.FC = () => {
         <Header />
         <View style={styles.filters}>
           <CategoryFilterList
-            categories={FILTERS}
+            categories={filterCategories}
             active={activeFilter}
             onChange={setActiveFilter}
-            accessibilityLabel="Filter diagnoses by date"
+            accessibilityLabel={t("diag.filterByDate")}
           />
         </View>
         <View style={{ paddingBottom: tabBarHeight }}>
@@ -994,10 +1037,10 @@ export const DiagnosisListScreen: React.FC = () => {
       <Header />
       <View style={styles.filters}>
         <CategoryFilterList
-          categories={FILTERS}
+          categories={filterCategories}
           active={activeFilter}
           onChange={setActiveFilter}
-          accessibilityLabel="Filter diagnoses by date"
+          accessibilityLabel={t("diag.filterByDate")}
         />
       </View>
 
@@ -1061,7 +1104,7 @@ export const DiagnosisListScreen: React.FC = () => {
         initialValue={
           renameTarget
             ? (renameTarget.diagnosis?.diagnosisName ??
-              getDisplayName(renameTarget))
+              getDisplayName(renameTarget, language))
             : ""
         }
         onCancel={() => setRenameTarget(null)}

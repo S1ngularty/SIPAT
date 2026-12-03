@@ -1,3 +1,6 @@
+import { getCropLabel, translate } from "../../i18n/translate";
+import type { Language } from "../../i18n/types";
+
 /** Where the farmer's crops are grown. Every level is optional. */
 export interface FarmLocation {
   province?: string;
@@ -46,16 +49,29 @@ export const PREFERRED_CROPS: PreferredCropOption[] = [
   { value: "potato", label: "Potato" },
 ];
 
-/** `tomato` → `Tomato`; falls back to the raw value for unknown crops. */
-export const formatCropLabel = (value: string): string =>
-  PREFERRED_CROPS.find((crop) => crop.value === value)?.label ?? value;
+/** `tomato` → `Tomato`/`Kamatis`; falls back to the raw value for unknown crops. */
+export const formatCropLabel = (
+  value: string,
+  language: Language = "en",
+): string => {
+  const crop = PREFERRED_CROPS.find((option) => option.value === value);
+  return crop ? getCropLabel(language, crop.value) : value;
+};
 
 /** `["tomato", "pepper"]` → `Tomato, Pepper`. */
-export const formatPreferredCrops = (crops?: string[]): string =>
-  crops?.length ? crops.map(formatCropLabel).join(", ") : "Not set";
+export const formatPreferredCrops = (
+  crops?: string[],
+  language: Language = "en",
+): string =>
+  crops?.length
+    ? crops.map((crop) => formatCropLabel(crop, language)).join(", ")
+    : translate(language, "common.notSet");
 
 /** Provinces are broad; the app only needs a readable single-line label. */
-export const formatFarmLocation = (location?: FarmLocation): string =>
+export const formatFarmLocation = (
+  location?: FarmLocation,
+  language: Language = "en",
+): string =>
   [location?.barangay, location?.municipality, location?.province]
     .filter((part): part is string => Boolean(part?.trim()))
-    .join(", ") || "Not set";
+    .join(", ") || translate(language, "common.notSet");

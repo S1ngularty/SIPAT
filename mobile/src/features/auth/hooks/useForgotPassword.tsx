@@ -4,6 +4,7 @@ import { useSignIn } from "@clerk/expo";
 import showToast from "../../../helper/toast";
 import { AuthNavigationProp } from "../../scan/types/navigationTypes";
 import { MIN_PASSWORD_LENGTH } from "../../profile/hooks/useChangePassword";
+import { useTranslation } from "../../../i18n";
 
 export type ForgotPasswordStage = 1 | 2 | 3;
 
@@ -14,7 +15,11 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const emptyCode = () => Array<string>(CODE_LENGTH).fill("");
 
 /** Pulls the friendliest message out of a Clerk error shape. */
-const getErrorMessage = (error: unknown, fallback: string) => {
+const getErrorMessage = (
+  error: unknown,
+  fallback: string,
+  notFound: string,
+) => {
   const clerkError = error as {
     code?: string;
     message?: string;
@@ -23,7 +28,7 @@ const getErrorMessage = (error: unknown, fallback: string) => {
   };
 
   if (clerkError?.code === "form_identifier_not_found") {
-    return "No account was found with that email address.";
+    return notFound;
   }
 
   return (
@@ -45,6 +50,7 @@ const getErrorMessage = (error: unknown, fallback: string) => {
 export default function useForgotPassword() {
   const { signIn } = useSignIn();
   const navigation = useNavigation<AuthNavigationProp>();
+  const { t } = useTranslation();
 
   const [stage, setStage] = useState<ForgotPasswordStage>(1);
   const [email, setEmail] = useState("");
@@ -88,7 +94,7 @@ export default function useForgotPassword() {
     const normalizedEmail = email.trim().toLowerCase();
 
     if (!EMAIL_PATTERN.test(normalizedEmail)) {
-      setError("Enter a valid email address.");
+      setError(t("auth.forgot.invalidEmail"));
       return;
     }
 
@@ -125,13 +131,14 @@ export default function useForgotPassword() {
       setError(
         getErrorMessage(
           err,
-          "We couldn't send a reset code. Check the email address and try again.",
+          t("auth.forgot.sendFailed"),
+          t("auth.forgot.notFound"),
         ),
       );
     } finally {
       setLoading(false);
     }
-  }, [email, loading, signIn]);
+  }, [email, loading, signIn, t]);
 
   const verifyCode = useCallback(async () => {
     if (loading) return;
@@ -139,7 +146,7 @@ export default function useForgotPassword() {
     const value = code.join("");
 
     if (!new RegExp(`^\\d{${CODE_LENGTH}}$`).test(value)) {
-      setError(`Enter the ${CODE_LENGTH}-digit code from your email.`);
+      setError(t("auth.forgot.codePrompt", { count: CODE_LENGTH }));
       return;
     }
 
@@ -155,9 +162,7 @@ export default function useForgotPassword() {
       if (verifyError) throw verifyError;
 
       if (signIn.status !== "needs_new_password") {
-        throw new Error(
-          "That code is invalid or has expired. Request a new one.",
-        );
+        throw new Error(t("auth.forgot.invalidCode"));
       }
 
       setStage(3);
@@ -166,13 +171,14 @@ export default function useForgotPassword() {
       setError(
         getErrorMessage(
           err,
-          "That code is invalid or has expired. Request a new one.",
+          t("auth.forgot.invalidCode"),
+          t("auth.forgot.notFound"),
         ),
       );
     } finally {
       setLoading(false);
     }
-  }, [code, loading, signIn]);
+  }, [code, loading, signIn, t]);
 
   const resendCode = useCallback(async () => {
     if (loading || resendTimer > 0 || !signIn) return;
@@ -190,28 +196,34 @@ export default function useForgotPassword() {
       setResendTimer(RESEND_SECONDS);
       showToast(
         "success",
-        "Code sent",
-        "A new reset code is on its way to your email.",
+        t("auth.forgot.codeSentTitle"),
+        t("auth.forgot.codeSentBody"),
       );
     } catch (err) {
       setError(
-        getErrorMessage(err, "Couldn't resend the code. Please try again."),
+        getErrorMessage(
+          err,
+          t("auth.forgot.resendFailed"),
+          t("auth.forgot.notFound"),
+        ),
       );
     } finally {
       setLoading(false);
     }
-  }, [loading, resendTimer, signIn]);
+  }, [loading, resendTimer, signIn, t]);
 
   const submitNewPassword = useCallback(async () => {
     if (loading) return;
 
     if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      setError(`Use at least ${MIN_PASSWORD_LENGTH} characters.`);
+      setError(
+        t("auth.forgot.helper", { count: MIN_PASSWORD_LENGTH }),
+      );
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setError("The passwords don't match.");
+      setError(t("auth.forgot.mismatch"));
       return;
     }
 
@@ -230,16 +242,12 @@ export default function useForgotPassword() {
       if (submitError) throw submitError;
 
       if (signIn.status === "needs_second_factor") {
-        setError(
-          "Two-step verification is required. Sign in to finish securing your account.",
-        );
+        setError(t("auth.forgot.twoStep"));
         return;
       }
 
       if (signIn.status !== "complete") {
-        throw new Error(
-          "The password couldn't be updated. Please restart the reset flow.",
-        );
+        throw new Error(t("auth.forgot.restart"));
       }
 
       // submitPassword creates a session. Activate it so the root navigator
@@ -253,14 +261,15 @@ export default function useForgotPassword() {
 
       showToast(
         "success",
-        "Password updated",
-        "You're now signed in with your new password.",
+        t("auth.forgot.passwordUpdatedTitle"),
+        t("auth.forgot.passwordUpdatedBody"),
       );
     } catch (err) {
       setError(
         getErrorMessage(
           err,
-          "The password couldn't be updated. Please try again.",
+          t("auth.forgot.updateFailed"),
+          t("auth.forgot.notFound"),
         ),
       );
     } finally {
@@ -271,6 +280,7 @@ export default function useForgotPassword() {
     loading,
     newPassword,
     signIn,
+    t,
   ]);
 
   const changeEmail = useCallback(async () => {

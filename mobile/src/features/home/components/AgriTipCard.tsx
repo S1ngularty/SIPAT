@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { Lightbulb } from "lucide-react-native";
 import { colors, radii, spacing } from "../../../theme";
 import type { AgriTip } from "../utils/agriTips";
+import { useTranslation } from "../../../i18n";
 
 type Props = {
   tip: AgriTip;
@@ -18,23 +19,27 @@ const formatCategory = (category: string): string => {
  * One farm tip for the session. Soft tinted panel with a green edge so it
  * reads as a gentle nudge rather than another content card.
  */
-export const AgriTipCard: React.FC<Props> = ({ tip }) => (
-  <View style={styles.card}>
-    <View style={styles.accent} />
+export const AgriTipCard: React.FC<Props> = ({ tip }) => {
+  const { t } = useTranslation();
 
-    <View style={styles.icon}>
-      <Lightbulb size={18} color={colors.green} strokeWidth={2} />
-    </View>
+  return (
+    <View style={styles.card}>
+      <View style={styles.accent} />
 
-    <View style={styles.body}>
-      <Text style={styles.eyebrow} numberOfLines={1}>
-        Agri tip · {formatCategory(tip.category)}
-      </Text>
-      <Text style={styles.title}>{tip.title}</Text>
-      <Text style={styles.description}>{tip.description}</Text>
+      <View style={styles.icon}>
+        <Lightbulb size={18} color={colors.green} strokeWidth={2} />
+      </View>
+
+      <View style={styles.body}>
+        <Text style={styles.eyebrow} numberOfLines={1}>
+          {t("home.agriTip")} · {formatCategory(tip.category)}
+        </Text>
+        <Text style={styles.title}>{tip.title}</Text>
+        <Text style={styles.description}>{tip.description}</Text>
+      </View>
     </View>
-  </View>
-);
+  );
+};
 
 const styles = StyleSheet.create({
   card: {

@@ -21,6 +21,7 @@ import {
   isProcessing,
   type StatusTone,
 } from "../utils/diagnosis";
+import { useTranslation } from "../../../i18n";
 
 const PLACEHOLDER_IMAGE = require("../../../../assets/images/crop-placeholder.png");
 
@@ -47,9 +48,10 @@ export const DiagnosisCard: React.FC<Props> = ({
   variant = "card",
 }) => {
   const [imageFailed, setImageFailed] = useState(false);
+  const { t, language } = useTranslation();
 
-  const title = getDiagnosisTitle(item);
-  const subtitle = getDiagnosisSubtitle(item);
+  const title = getDiagnosisTitle(item, language);
+  const subtitle = getDiagnosisSubtitle(item, language);
   const tone = getStatusTone(item);
   const topFinding = getTopFinding(item);
   const processing = isProcessing(item);
@@ -63,17 +65,17 @@ export const DiagnosisCard: React.FC<Props> = ({
   const imageSource: ImageSourcePropType =
     imageUri && !imageFailed ? { uri: imageUri } : PLACEHOLDER_IMAGE;
 
-  const metaParts = [formatRelativeTime(item.createdAt)].filter(Boolean);
+  const metaParts = [formatRelativeTime(item.createdAt, language)].filter(
+    Boolean,
+  );
 
   if (topFinding && item.status === "completed") {
     metaParts.push(
-      `${Math.round(topFinding.confidence * 100)}% confidence`,
+      `${Math.round(topFinding.confidence * 100)}% ${t("common.confidence").toLowerCase()}`,
     );
   } else if (item.diagnosis?.results?.length) {
     metaParts.push(
-      `${item.diagnosis.results.length} finding${
-        item.diagnosis.results.length > 1 ? "s" : ""
-      }`,
+      t("common.findingCount", { count: item.diagnosis.results.length }),
     );
   }
 
@@ -82,7 +84,7 @@ export const DiagnosisCard: React.FC<Props> = ({
       <Pressable
         onPress={() => onPress(item)}
         accessibilityRole="button"
-        accessibilityLabel={`Open diagnosis ${title}`}
+        accessibilityLabel={t("diag.openA11y", { title })}
         style={({ pressed }) => [
           styles.row,
           pressed && styles.pressed,
@@ -148,7 +150,7 @@ export const DiagnosisCard: React.FC<Props> = ({
     <Pressable
       onPress={() => onPress(item)}
       accessibilityRole="button"
-      accessibilityLabel={`Open diagnosis ${title}`}
+      accessibilityLabel={t("diag.openA11y", { title })}
       style={({ pressed }) => [
         styles.card,
         { width },
@@ -172,7 +174,7 @@ export const DiagnosisCard: React.FC<Props> = ({
         {processing ? (
           <View style={styles.statusPill}>
             <ActivityIndicator size="small" color={colors.forest} />
-            <Text style={styles.statusPillText}>Analyzing</Text>
+            <Text style={styles.statusPillText}>{t("diag.analyzing")}</Text>
           </View>
         ) : null}
       </View>

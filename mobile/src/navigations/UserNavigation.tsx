@@ -10,6 +10,7 @@ import { ChatMessagesScreen } from "../features/chat/screens/ChatMessagesScreen"
 import { ChatProvider } from "../features/chat/ChatProvider";
 import EditProfileScreen from "../features/profile/screen/EditProfileScreen";
 import ChangePasswordScreen from "../features/profile/screen/ChangePasswordScreen";
+import LanguageSettingsScreen from "../features/profile/screen/LanguageSettingsScreen";
 import { NavigatorScreenParams } from "@react-navigation/native";
 
 export type UserStackParamList = {
@@ -35,6 +36,7 @@ export type UserStackParamList = {
   };
   EditProfile: undefined;
   ChangePassword: undefined;
+  Language: undefined;
   EvidencePreview: {
     crop: string;
     condition: string;
@@ -101,6 +103,13 @@ export default function UserNavigation() {
         <UserStack.Screen
           component={ChangePasswordScreen}
           name="ChangePassword"
+          options={{
+            animation: "slide_from_right",
+          }}
+        />
+        <UserStack.Screen
+          component={LanguageSettingsScreen}
+          name="Language"
           options={{
             animation: "slide_from_right",
           }}

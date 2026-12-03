@@ -3,6 +3,7 @@ import { Animated, Easing, StyleSheet, Text } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import LottieView from "lottie-react-native";
+import { useTranslation } from "../i18n";
 
 /**
  * Matches the native splash screen background in app.json so the hand-off from
@@ -34,6 +35,7 @@ export default function AnimatedSplashScreen({
   isAppReady,
   onFinish,
 }: AnimatedSplashScreenProps) {
+  const { t } = useTranslation();
   const logoOpacity = useRef(new Animated.Value(0.25)).current;
   const logoScale = useRef(new Animated.Value(0.92)).current;
   const copyOpacity = useRef(new Animated.Value(0)).current;
@@ -206,7 +208,7 @@ export default function AnimatedSplashScreen({
       >
         <Text style={styles.name}>SIPAT</Text>
         <Text style={styles.tagline}>
-          Crop disease &amp; pest identification
+          {t("splash.tagline")}
         </Text>
       </Animated.View>
     </Animated.View>

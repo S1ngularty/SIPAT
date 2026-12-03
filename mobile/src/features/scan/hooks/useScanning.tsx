@@ -10,10 +10,12 @@ import {
 
 import showToast from "../../../helper/toast";
 import { NavigationProp } from "../types/navigationTypes";
+import { useTranslation } from "../../../i18n";
 
 const MAX_DURATION = 15;
 
 export default function useScanning() {
+  const { t } = useTranslation();
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
@@ -132,11 +134,7 @@ export default function useScanning() {
       console.error("Recording error:", error);
 
       if (isMountedRef.current) {
-        showToast(
-          "error",
-          "",
-          "Failed to record video"
-        );
+        showToast("error", "", t("scan.recordFailed"));
       }
     } finally {
       resetRecordingUi();

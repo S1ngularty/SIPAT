@@ -20,6 +20,7 @@ import Animated, {
 import { ChevronLeft, Eye, EyeOff } from "lucide-react-native";
 import { colors, radii, spacing } from "../../../theme";
 import useForgotPassword from "../hooks/useForgotPassword";
+import { useTranslation } from "../../../i18n";
 
 const TOTAL_STAGES = 3;
 const CODE_LENGTH = 6;
@@ -51,44 +52,52 @@ const PasswordField = ({
   returnKeyType,
   onSubmitEditing,
   inputRef,
-}: PasswordFieldProps) => (
-  <View style={styles.field}>
-    <Text style={styles.fieldLabel}>{label}</Text>
-    <View style={[styles.inputShell, focused && styles.inputShellFocused]}>
-      <TextInput
-        ref={inputRef}
-        value={value}
-        onChangeText={onChangeText}
-        onFocus={onFocus}
-        onBlur={onBlur}
-        onSubmitEditing={onSubmitEditing}
-        placeholder={placeholder}
-        placeholderTextColor={colors.textMuted}
-        secureTextEntry={!visible}
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="new-password"
-        textContentType="newPassword"
-        returnKeyType={returnKeyType}
-        selectionColor={colors.green}
-        style={styles.input}
-      />
-      <Pressable
-        onPress={onToggleVisibility}
-        hitSlop={10}
-        accessibilityRole="button"
-        accessibilityLabel={visible ? "Itago ang password" : "Ipakita ang password"}
-        style={styles.eyeButton}
-      >
-        {visible ? (
-          <EyeOff size={22} color={colors.textMuted} strokeWidth={1.8} />
-        ) : (
-          <Eye size={22} color={colors.textMuted} strokeWidth={1.8} />
-        )}
-      </Pressable>
+}: PasswordFieldProps) => {
+  const { t } = useTranslation();
+
+  return (
+    <View style={styles.field}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <View style={[styles.inputShell, focused && styles.inputShellFocused]}>
+        <TextInput
+          ref={inputRef}
+          value={value}
+          onChangeText={onChangeText}
+          onFocus={onFocus}
+          onBlur={onBlur}
+          onSubmitEditing={onSubmitEditing}
+          placeholder={placeholder}
+          placeholderTextColor={colors.textMuted}
+          secureTextEntry={!visible}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="new-password"
+          textContentType="newPassword"
+          returnKeyType={returnKeyType}
+          selectionColor={colors.green}
+          style={styles.input}
+        />
+        <Pressable
+          onPress={onToggleVisibility}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={
+            visible
+              ? t("auth.forgot.hidePassword")
+              : t("auth.forgot.showPassword")
+          }
+          style={styles.eyeButton}
+        >
+          {visible ? (
+            <EyeOff size={22} color={colors.textMuted} strokeWidth={1.8} />
+          ) : (
+            <Eye size={22} color={colors.textMuted} strokeWidth={1.8} />
+          )}
+        </Pressable>
+      </View>
     </View>
-  </View>
-);
+  );
+};
 
 const ForgotPasswordScreen = () => {
   const {
@@ -116,6 +125,8 @@ const ForgotPasswordScreen = () => {
     changeEmail,
     navigation,
   } = useForgotPassword();
+
+  const { t } = useTranslation();
 
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [focusedCodeIndex, setFocusedCodeIndex] = useState<number | null>(null);
@@ -204,11 +215,11 @@ const ForgotPasswordScreen = () => {
             style={styles.backButton}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel="Bumalik"
+            accessibilityLabel={t("common.back")}
           >
             <ChevronLeft size={26} color={colors.text} strokeWidth={2} />
           </Pressable>
-          <Text style={styles.headerTitle}>Palitan ang Password</Text>
+          <Text style={styles.headerTitle}>{t("auth.forgot.header")}</Text>
         </View>
 
         <ScrollView
@@ -230,13 +241,15 @@ const ForgotPasswordScreen = () => {
           >
             {stage === 1 ? (
               <>
-                <Text style={styles.title}>Nakalimutan ang password?</Text>
+                <Text style={styles.title}>{t("auth.forgot.stage1Title")}</Text>
                 <Text style={styles.subtitle}>
-                  Ilagay ang email na gamit mo sa SIPAT.
+                  {t("auth.forgot.stage1Subtitle")}
                 </Text>
 
                 <View style={styles.field}>
-                  <Text style={styles.fieldLabel}>Email</Text>
+                  <Text style={styles.fieldLabel}>
+                    {t("auth.forgot.emailLabel")}
+                  </Text>
                   <View
                     style={[
                       styles.inputShell,
@@ -252,7 +265,7 @@ const ForgotPasswordScreen = () => {
                       onFocus={() => setFocusedField("email")}
                       onBlur={() => setFocusedField(null)}
                       onSubmitEditing={() => void sendResetCode()}
-                      placeholder="Ilagay ang email mo"
+                      placeholder={t("auth.forgot.emailPlaceholder")}
                       placeholderTextColor={colors.textMuted}
                       keyboardType="email-address"
                       autoCapitalize="none"
@@ -277,12 +290,14 @@ const ForgotPasswordScreen = () => {
                     loading && styles.primaryButtonDisabled,
                   ]}
                   accessibilityRole="button"
-                  accessibilityLabel="Ipadala ang code"
+                  accessibilityLabel={t("auth.forgot.sendCode")}
                 >
                   {loading ? (
                     <ActivityIndicator color={colors.forest} size="small" />
                   ) : (
-                    <Text style={styles.primaryButtonText}>I-send ang Code</Text>
+                    <Text style={styles.primaryButtonText}>
+                      {t("auth.forgot.sendCode")}
+                    </Text>
                   )}
                 </Pressable>
 
@@ -291,9 +306,9 @@ const ForgotPasswordScreen = () => {
 
             {stage === 2 ? (
               <>
-                <Text style={styles.title}>Ilagay ang Code</Text>
+                <Text style={styles.title}>{t("auth.forgot.stage2Title")}</Text>
                 <Text style={styles.subtitle}>
-                  Ilagay ang 6-digit na code na ipinadala sa{" "}
+                  {t("auth.forgot.stage2Subtitle")}{" "}
                   <Text style={styles.emailText}>{email}</Text>.
                 </Text>
 
@@ -336,24 +351,30 @@ const ForgotPasswordScreen = () => {
                     loading && styles.primaryButtonDisabled,
                   ]}
                   accessibilityRole="button"
-                  accessibilityLabel="Kumpirmahin ang code"
+                  accessibilityLabel={t("auth.forgot.verifyCode")}
                 >
                   {loading ? (
                     <ActivityIndicator color={colors.forest} size="small" />
                   ) : (
-                    <Text style={styles.primaryButtonText}>Kumpirmahin ang Code</Text>
+                    <Text style={styles.primaryButtonText}>
+                      {t("auth.forgot.verifyCode")}
+                    </Text>
                   )}
                 </Pressable>
 
                 <View style={styles.resendRow}>
-                  <Text style={styles.resendText}>Walang natanggap?</Text>
+                  <Text style={styles.resendText}>
+                    {t("auth.forgot.noReceive")}
+                  </Text>
                   {resendTimer > 0 ? (
                     <Text style={styles.resendMuted}>
-                      Ipadala ulit sa {resendTimer}s
+                      {t("auth.forgot.resendIn", { seconds: resendTimer })}
                     </Text>
                   ) : (
                     <Pressable onPress={() => void resendCode()} hitSlop={8}>
-                      <Text style={styles.footerLink}>Ipadala Ulit</Text>
+                      <Text style={styles.footerLink}>
+                        {t("auth.forgot.resend")}
+                      </Text>
                     </Pressable>
                   )}
                 </View>
@@ -364,8 +385,10 @@ const ForgotPasswordScreen = () => {
                   hitSlop={8}
                 >
                   <Text style={styles.footerText}>
-                    Maling email?{" "}
-                    <Text style={styles.footerLink}>Palitan ang Email</Text>
+                    {t("auth.forgot.wrongEmail")}{" "}
+                    <Text style={styles.footerLink}>
+                      {t("auth.forgot.changeEmail")}
+                    </Text>
                   </Text>
                 </Pressable>
               </>
@@ -373,19 +396,19 @@ const ForgotPasswordScreen = () => {
 
             {stage === 3 ? (
               <>
-                <Text style={styles.title}>Gumawa ng Bagong Password</Text>
+                <Text style={styles.title}>{t("auth.forgot.stage3Title")}</Text>
                 <Text style={styles.subtitle}>
-                  Gumawa ng bagong password para sa account mo.
+                  {t("auth.forgot.stage3Subtitle")}
                 </Text>
 
                 <PasswordField
-                  label="Bagong Password"
+                  label={t("auth.forgot.newPassword")}
                   value={newPassword}
                   onChangeText={(value) => {
                     setNewPassword(value);
                     clearError();
                   }}
-                  placeholder="Ilagay ang bagong password"
+                  placeholder={t("auth.forgot.newPasswordPlaceholder")}
                   visible={showPassword}
                   onToggleVisibility={() => setShowPassword(!showPassword)}
                   focused={focusedField === "newPassword"}
@@ -396,13 +419,13 @@ const ForgotPasswordScreen = () => {
                 />
 
                 <PasswordField
-                  label="Ulitin ang Password"
+                  label={t("auth.forgot.confirmPassword")}
                   value={confirmPassword}
                   onChangeText={(value) => {
                     setConfirmPassword(value);
                     clearError();
                   }}
-                  placeholder="Ilagay muli ang password"
+                  placeholder={t("auth.forgot.confirmPlaceholder")}
                   visible={showConfirmPassword}
                   onToggleVisibility={() =>
                     setShowConfirmPassword(!showConfirmPassword)
@@ -416,7 +439,7 @@ const ForgotPasswordScreen = () => {
                 />
 
                 <Text style={styles.helper}>
-                  Gumamit ng hindi bababa sa 8 character.
+                  {t("auth.forgot.helper", { count: 8 })}
                 </Text>
 
                 {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -430,12 +453,14 @@ const ForgotPasswordScreen = () => {
                     loading && styles.primaryButtonDisabled,
                   ]}
                   accessibilityRole="button"
-                  accessibilityLabel="Palitan ang password"
+                  accessibilityLabel={t("auth.forgot.submit")}
                 >
                   {loading ? (
                     <ActivityIndicator color={colors.forest} size="small" />
                   ) : (
-                    <Text style={styles.primaryButtonText}>Palitan ang Password</Text>
+                    <Text style={styles.primaryButtonText}>
+                      {t("auth.forgot.submit")}
+                    </Text>
                   )}
                 </Pressable>
               </>

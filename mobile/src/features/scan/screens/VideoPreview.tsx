@@ -23,12 +23,14 @@ import { formatTime } from "../../../utils/formatTime";
 import usePreview from "../hooks/usePreview";
 import { CircularIconButton } from "../../../components/ui/CircularIconButton";
 import { colors, radii, spacing } from "../../../theme";
+import { useTranslation } from "../../../i18n";
 
 /** Slim outline strokes, per DESIGN.md §11.1. */
 const ICON_STROKE = 1.5;
 const CONTROL_SIZE = 40;
 
 const VideoPreviewScreen = () => {
+  const { t } = useTranslation();
   const {
     isPlaying,
     isLoading,
@@ -55,12 +57,12 @@ const VideoPreviewScreen = () => {
   const isBusy = isAnalyzing || isSaving;
   const analyzeLabel =
     uploadState === "uploaded"
-      ? "View Diagnoses"
+      ? t("preview.viewDiagnoses")
       : uploadState === "queued"
-        ? "Saved for Upload"
+        ? t("preview.savedForUpload")
         : isOnline
-          ? "Suriin ang halaman"
-          : "I-save at Suriin Mamaya";
+          ? t("preview.analyzePlant")
+          : t("preview.saveAndAnalyzeLater");
 
   const handleBack = () => {
     if (player) {
@@ -75,18 +77,20 @@ const VideoPreviewScreen = () => {
         <View style={styles.errorIcon}>
           <Leaf size={28} color={colors.green} strokeWidth={ICON_STROKE} />
         </View>
-        <Text style={styles.errorTitle}>No video found</Text>
+        <Text style={styles.errorTitle}>
+          {t("preview.noVideoFoundTitle")}
+        </Text>
         <Text style={styles.errorText}>
-          Record a clip before opening the preview.
+          {t("preview.noVideoFoundBody")}
         </Text>
         <TouchableOpacity
           style={styles.primaryButton}
           onPress={() => navigation.goBack()}
           activeOpacity={0.8}
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t("preview.goBack")}
         >
-          <Text style={styles.primaryButtonText}>Go Back</Text>
+          <Text style={styles.primaryButtonText}>{t("preview.goBack")}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -98,14 +102,14 @@ const VideoPreviewScreen = () => {
       <Animated.View entering={FadeInDown.duration(400)} style={styles.header}>
         <CircularIconButton
           onPress={handleBack}
-          accessibilityLabel="Close video preview"
+          accessibilityLabel={t("preview.closePreview")}
           variant="neutral"
           size={CONTROL_SIZE}
         >
           <ArrowLeft size={20} color={colors.text} strokeWidth={ICON_STROKE} />
         </CircularIconButton>
 
-        <Text style={styles.headerTitle}>Video Preview</Text>
+        <Text style={styles.headerTitle}>{t("preview.headerTitle")}</Text>
 
         <View style={styles.headerPlaceholder} />
       </Animated.View>
@@ -146,7 +150,9 @@ const VideoPreviewScreen = () => {
             onPress={handlePlayPause}
             activeOpacity={0.7}
             accessibilityRole="button"
-            accessibilityLabel={isPlaying ? "Pause video" : "Play video"}
+            accessibilityLabel={
+              isPlaying ? t("preview.pauseVideo") : t("preview.playVideo")
+            }
           >
             {hasEnded ? (
               <View style={styles.replayButton}>
@@ -155,7 +161,7 @@ const VideoPreviewScreen = () => {
                   color={colors.textOnDark}
                   strokeWidth={ICON_STROKE}
                 />
-                <Text style={styles.replayText}>Replay</Text>
+                <Text style={styles.replayText}>{t("preview.replay")}</Text>
               </View>
             ) : (
               <Animated.View
@@ -210,9 +216,7 @@ const VideoPreviewScreen = () => {
             disabled={isBusy}
             activeOpacity={0.8}
             accessibilityRole="button"
-            accessibilityLabel={
-              isOnline ? "Suriin Kapag Online" : "I-save at Suriin Mamaya"
-            }
+            accessibilityLabel={analyzeLabel}
           >
             {isAnalyzing ? (
               <Flow size={32} color={colors.white} />
@@ -228,8 +232,8 @@ const VideoPreviewScreen = () => {
         {uploadState ? (
           <Text style={styles.uploadStatusText}>
             {uploadState === "uploaded"
-              ? "Uploaded — your scan is being processed."
-              : "Saved on this device — it will upload automatically once the server is reachable."}
+              ? t("preview.uploadedProcessing")
+              : t("preview.savedOnDevice")}
           </Text>
         ) : null}
 
@@ -241,14 +245,16 @@ const VideoPreviewScreen = () => {
             disabled={isBusy}
             activeOpacity={0.8}
             accessibilityRole="button"
-            accessibilityLabel="Recapture video"
+            accessibilityLabel={t("preview.recaptureA11y")}
           >
             <RotateCcw
               size={18}
               color={colors.green}
               strokeWidth={ICON_STROKE}
             />
-            <Text style={styles.secondaryButtonText}>Recapture</Text>
+            <Text style={styles.secondaryButtonText}>
+              {t("preview.recapture")}
+            </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -257,7 +263,7 @@ const VideoPreviewScreen = () => {
             disabled={isBusy}
             activeOpacity={0.8}
             accessibilityRole="button"
-            accessibilityLabel="Save video to drafts"
+            accessibilityLabel={t("preview.saveDraftA11y")}
           >
             {isSaving ? (
               <ActivityIndicator color={colors.green} size="small" />
@@ -268,7 +274,9 @@ const VideoPreviewScreen = () => {
                   color={colors.green}
                   strokeWidth={ICON_STROKE}
                 />
-                <Text style={styles.secondaryButtonText}>Save to Draft</Text>
+                <Text style={styles.secondaryButtonText}>
+                  {t("preview.saveToDraft")}
+                </Text>
               </>
             )}
           </TouchableOpacity>
