@@ -15,7 +15,6 @@ import {
 } from "@react-navigation/bottom-tabs";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useUser } from "@clerk/expo";
 import { ArrowRight, ScanLine, Sprout } from "lucide-react-native";
 
 import { colors, radii, spacing } from "../../../theme";
@@ -39,6 +38,7 @@ import { useLanguage } from "../../../modules/language/LanguageProvider";
 import { getCropProblemsCopy } from "../../crop-problems/copy";
 import { getCropProblems } from "../../crop-problems/data";
 import type { CropProblem } from "../../crop-problems/types";
+import { HomeHeader } from "../components/HomeHeader";
 
 /** Home only previews the newest diagnoses; the rest live on the Diagnoses tab. */
 const MAX_HOME_DIAGNOSES = 3;
@@ -103,7 +103,6 @@ const EmptyDiagnoses: React.FC<{ onRecord: () => void }> = ({ onRecord }) => (
 const HomeScreen: React.FC = () => {
   const navigation = useNavigation<HomeNavigation>();
   const tabBarHeight = useBottomTabBarHeight();
-  const { user } = useUser();
   const { isOffline } = useNetwork();
   const { language } = useLanguage();
   const cropCopy = getCropProblemsCopy(language);
@@ -135,10 +134,7 @@ const HomeScreen: React.FC = () => {
     enabled: !isOffline,
   });
 
-  const {
-    isSending: isChatSending,
-    send: sendChatMessage,
-  } = useChatbot();
+  const { isSending: isChatSending, send: sendChatMessage } = useChatbot();
 
   const [refreshing, setRefreshing] = useState(false);
 
@@ -231,9 +227,6 @@ const HomeScreen: React.FC = () => {
     Alert.alert("Flora", "Voice questions are coming soon.");
   }, [isOffline]);
 
-  const displayName =
-    user?.firstName || user?.fullName || user?.username || "Farmer";
-
   /** The newest videos with their diagnosis, newest-first. */
   const latestDiagnoses = useMemo(
     () =>
@@ -271,12 +264,13 @@ const HomeScreen: React.FC = () => {
           )
         }
       >
-        <HomeHeroSheet
-          name={displayName}
-          avatarUrl={user?.imageUrl}
-          onPressAvatar={() => navigation.navigate("Profile")}
-          onPressNotifications={openDiagnoses}
+        <HomeHeader
           onPressChat={openChat}
+          onPressNotifications={openDiagnoses}
+          isOffline={isOffline}
+        />
+
+        <HomeHeroSheet
           location={location}
           weather={weather.state}
           onPressWeatherRetry={retryWeather}
@@ -286,11 +280,7 @@ const HomeScreen: React.FC = () => {
         {isOffline ? <OfflineNotice /> : null}
 
         {isOffline ? null : (
-          <ChatPromptBar
-            onSend={handleChatSend}
-            onPressMic={handleChatMic}
-            isSending={isChatSending}
-          />
+          <ChatPromptBar onSend={handleChatSend} isSending={isChatSending} />
         )}
 
         {/* <SectionHeader title="Agri Tips" />

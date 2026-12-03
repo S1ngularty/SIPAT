@@ -1,0 +1,127 @@
+
+import React from "react";
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { Bell, MessageCircle } from "lucide-react-native";
+import { colors, radii, spacing } from "../../../theme";
+
+type Props = {
+  onPressChat: () => void;
+  onPressNotifications: () => void;
+  isOffline?: boolean;
+};
+
+export const HomeHeader: React.FC<Props> = ({
+  onPressChat,
+  onPressNotifications,
+  isOffline = false,
+}) => {
+  return (
+    <View style={styles.container}>
+      <View style={styles.brand}>
+        <View style={styles.logoContainer}>
+          <Image
+            source={require("../../../../assets/splash-logo.png")}
+            style={styles.logo}
+            resizeMode="contain"
+          />
+        </View>
+
+        <Text style={styles.brandName}>SIPAT</Text>
+      </View>
+
+      {!isOffline ? (
+        <View style={styles.actions}>
+          <Pressable
+            onPress={onPressChat}
+            accessibilityRole="button"
+            accessibilityLabel="Open Flora chat"
+            hitSlop={6}
+            style={({ pressed }) => [
+              styles.iconButton,
+              pressed && styles.pressed,
+            ]}
+          >
+            <MessageCircle
+              size={21}
+              color={colors.forest}
+              strokeWidth={1.9}
+            />
+          </Pressable>
+
+          <Pressable
+            onPress={onPressNotifications}
+            accessibilityRole="button"
+            accessibilityLabel="View notifications"
+            hitSlop={6}
+            style={({ pressed }) => [
+              styles.iconButton,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Bell
+              size={21}
+              color={colors.forest}
+              strokeWidth={1.9}
+            />
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.white,
+  },
+  brand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  logoContainer: {
+    width: 38,
+    height: 38,
+    borderRadius: radii.md,
+    backgroundColor: colors.lime,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logo: {
+    width: 27,
+    height: 27,
+  },
+  brandName: {
+    fontSize: 19,
+    fontWeight: "800",
+    letterSpacing: 1.5,
+    color: colors.forest,
+  },
+  actions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  iconButton: {
+    width: 42,
+    height: 42,
+    borderRadius: radii.pill,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.surfaceMuted,
+  },
+  pressed: {
+    opacity: 0.65,
+  },
+});

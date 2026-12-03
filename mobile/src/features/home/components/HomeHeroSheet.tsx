@@ -1,109 +1,353 @@
+
 import React from "react";
 import {
-  ImageBackground,
+  ActivityIndicator,
+  Pressable,
   StyleSheet,
-  type ImageSourcePropType,
+  Text,
+  View,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import {
+  CloudOff,
+  CloudRain,
+  CloudSun,
+  Droplets,
+  MapPin,
+  RefreshCw,
+  Sun,
+  Wind,
+} from "lucide-react-native";
+
 import { colors, radii, spacing } from "../../../theme";
 import type { WeatherState } from "../weather";
 import type { CurrentLocation } from "../hooks/useCurrentLocation";
-import { GreetingHeader } from "./GreetingHeader";
-import { LocationBadge } from "./LocationBadge";
-import { WeatherBlock } from "./WeatherBlock";
-
-/**
- * Shared background for the upper sheet. Drop your own photo at this path (or
- * change the `require` below) to swap it — one image backs the whole sheet.
- */
-const SHEET_BACKGROUND: ImageSourcePropType = require("../../../../assets/images/tomato-farm.jpg");
-
-/**
- * Forest-tinted top fading into charcoal, so the white text and the slim
- * outlines stay readable over any part of the photo.
- */
-const SHEET_OVERLAY = [
-  "rgba(24, 53, 29, 0.72)",
-  "rgba(20, 24, 26, 0.90)",
-] as const;
 
 type Props = {
-  name: string;
-  avatarUrl?: string | null;
-  onPressAvatar: () => void;
-  onPressNotifications: () => void;
-  onPressChat: () => void;
   location: CurrentLocation;
   weather: WeatherState;
   onPressWeatherRetry?: () => void;
-  /** Hides the weather and account shortcuts while the device is offline. */
   isOffline?: boolean;
 };
 
-/**
- * Upper sheet on the home dashboard: profile, notifications and weather live
- * together on one photographic panel instead of separate cards.
- */
+const getConditionIcon = (condition: string) => {
+  const value = condition.toLowerCase();
+
+  if (value.includes("rain") || value.includes("shower")) {
+    return CloudRain;
+  }
+
+  if (value.includes("cloud") || value.includes("overcast")) {
+    return CloudSun;
+  }
+
+  return Sun;
+};
+
+const formatUpdatedAt = (value?: string) => {
+  if (!value) return null;
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+
+  const diffMins = Math.floor(
+    (Date.now() - date.getTime()) / 60000,
+  );
+
+  if (diffMins < 1) return "Updated just now";
+  if (diffMins < 60) return `Updated ${diffMins}m ago`;
+
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours < 24) return `Updated ${diffHours}h ago`;
+
+  return `Updated ${date.toLocaleDateString()}`;
+};
+
 export const HomeHeroSheet: React.FC<Props> = ({
-  name,
-  avatarUrl,
-  onPressAvatar,
-  onPressNotifications,
-  onPressChat,
   location,
   weather,
   onPressWeatherRetry,
   isOffline = false,
 }) => {
+  const isWeatherLoading = weather.status === "loading";
+  const isWeatherUnavailable = weather.status === "unavailable";
+
+  const locationLabel =
+    location.status === "ready" && location.place
+      ? location.place.label
+      : location.status === "loading"
+        ? "Finding your location..."
+        : location.message ?? "Location unavailable";
+
+  const weatherData =
+    !isWeatherLoading && !isWeatherUnavailable
+      ? weather.data
+      : null;
+
+  const ConditionIcon = weatherData
+    ? getConditionIcon(weatherData.condition)
+    : Sun;
+
+  const metrics = weatherData
+    ? [
+        weatherData.humidityPct !== undefined
+          ? {
+              label: "Humidity",
+              value: `${Math.round(weatherData.humidityPct)}%`,
+              Icon: Droplets,
+            }
+          : null,
+        weatherData.precipitationPct !== undefined
+          ? {
+              label: "Rain",
+              value: `${Math.round(weatherData.precipitationPct)}%`,
+              Icon: CloudRain,
+            }
+          : null,
+        weatherData.windKph !== undefined
+          ? {
+              label: "Wind",
+              value: `${Math.round(weatherData.windKph)} km/h`,
+              Icon: Wind,
+            }
+          : null,
+      ].filter((item): item is NonNullable<typeof item> => item !== null)
+    : [];
+
   return (
-    <ImageBackground
-      source={SHEET_BACKGROUND}
-      resizeMode="cover"
-      style={styles.sheet}
-      imageStyle={styles.sheetImage}
-      accessibilityIgnoresInvertColors
+    <LinearGradient
+      colors={[colors.forest, colors.charcoal]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={styles.card}
     >
-      <LinearGradient
-        colors={SHEET_OVERLAY}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0, y: 1 }}
-        style={styles.overlay}
-      >
-        <GreetingHeader
-          name={name}
-          avatarUrl={avatarUrl}
-          onPressAvatar={isOffline ? undefined : onPressAvatar}
-          onPressNotifications={isOffline ? undefined : onPressNotifications}
-          onPressChat={isOffline ? undefined : onPressChat}
-          tone="light"
-        />
+      <View style={styles.topRow}>
+        <View style={styles.locationContainer}>
+          <MapPin
+            size={16}
+            color={colors.lime}
+            strokeWidth={2}
+          />
+          <Text style={styles.locationText} numberOfLines={1}>
+            {locationLabel}
+          </Text>
+        </View>
 
-        {/* <LocationBadge location={location} /> */}
+        {!isOffline && onPressWeatherRetry ? (
+          <Pressable
+            onPress={onPressWeatherRetry}
+            accessibilityRole="button"
+            accessibilityLabel="Refresh weather and location"
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.refreshButton,
+              pressed && styles.pressed,
+            ]}
+          >
+            <RefreshCw
+              size={16}
+              color={colors.textOnDark}
+              strokeWidth={1.8}
+            />
+          </Pressable>
+        ) : null}
+      </View>
 
-        {isOffline ? null : (
-          <WeatherBlock state={weather} onRetry={onPressWeatherRetry} />
-        )}
-      </LinearGradient>
-    </ImageBackground>
+      <View style={styles.weatherContent}>
+        {isOffline ? (
+          <View style={styles.messageRow}>
+            <CloudOff size={22} color={colors.lime} />
+            <View style={styles.messageContent}>
+              <Text style={styles.messageTitle}>You're offline</Text>
+              <Text style={styles.messageDescription}>
+                Weather information is unavailable without an internet connection.
+              </Text>
+            </View>
+          </View>
+        ) : isWeatherLoading ? (
+          <View style={styles.messageRow}>
+            <ActivityIndicator color={colors.lime} size="small" />
+            <Text style={styles.messageDescription}>
+              Loading local weather...
+            </Text>
+          </View>
+        ) : isWeatherUnavailable ? (
+          <View style={styles.messageRow}>
+            <CloudOff size={22} color={colors.lime} />
+            <View style={styles.messageContent}>
+              <Text style={styles.messageTitle}>
+                Weather unavailable
+              </Text>
+              <Text style={styles.messageDescription}>
+                {weather.message ??
+                  "Local weather information cannot be displayed right now."}
+              </Text>
+            </View>
+          </View>
+        ) : weatherData ? (
+          <>
+            <View style={styles.mainWeather}>
+              <View>
+                <Text style={styles.temperature}>
+                  {Math.round(weatherData.temperatureC)}°
+                </Text>
+                <Text style={styles.condition}>
+                  {weatherData.condition}
+                </Text>
+              </View>
+
+              <View style={styles.weatherIcon}>
+                <ConditionIcon
+                  size={42}
+                  color={colors.lime}
+                  strokeWidth={1.5}
+                />
+              </View>
+            </View>
+
+            {metrics.length > 0 ? (
+              <View style={styles.metrics}>
+                {metrics.map(({ label, value, Icon }) => (
+                  <View key={label} style={styles.metric}>
+                    <Icon
+                      size={15}
+                      color={colors.lime}
+                      strokeWidth={1.8}
+                    />
+                    <View>
+                      <Text style={styles.metricValue}>{value}</Text>
+                      <Text style={styles.metricLabel}>{label}</Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
+            {formatUpdatedAt(weatherData.observedAt) ? (
+              <Text style={styles.updated}>
+                {formatUpdatedAt(weatherData.observedAt)}
+              </Text>
+            ) : null}
+          </>
+        ) : null}
+      </View>
+    </LinearGradient>
   );
 };
 
 const styles = StyleSheet.create({
-  sheet: {
-    borderBottomLeftRadius: radii.xl,
-    borderBottomRightRadius: radii.xl,
+  card: {
+    marginHorizontal: spacing.sm,
+    marginTop: spacing.sm,
+    padding: spacing.xl,
+    borderRadius: radii.xl,
     overflow: "hidden",
-    /* Fallback tone while the photo decodes. */
-    backgroundColor: colors.charcoal,
   },
-  sheetImage: {
-    borderBottomLeftRadius: radii.xl,
-    borderBottomRightRadius: radii.xl,
+  topRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.md,
   },
-  overlay: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xxxl,
+  locationContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    flex: 1,
+  },
+  locationText: {
+    flex: 1,
+    color: colors.textOnDark,
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  refreshButton: {
+    width: 34,
+    height: 34,
+    borderRadius: radii.pill,
+    backgroundColor: colors.capsuleOnDark,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  weatherContent: {
+    marginTop: spacing.xl,
+  },
+  mainWeather: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  temperature: {
+    fontSize: 42,
+    lineHeight: 48,
+    fontWeight: "600",
+    color: colors.textOnDark,
+    letterSpacing: -1.5,
+  },
+  condition: {
+    marginTop: spacing.xs,
+    fontSize: 14,
+    color: "rgba(255,255,255,0.8)",
+  },
+  weatherIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: radii.pill,
+    backgroundColor: colors.capsuleOnDark,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  metrics: {
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: spacing.lg,
+    marginTop: spacing.xl,
+    paddingTop: spacing.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.outlineOnDark,
+  },
+  metric: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  metricValue: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: colors.textOnDark,
+  },
+  metricLabel: {
+    fontSize: 11,
+    color: "rgba(255,255,255,0.65)",
+    marginTop: 2,
+  },
+  updated: {
+    marginTop: spacing.md,
+    fontSize: 10,
+    color: "rgba(255,255,255,0.55)",
+    textAlign: "right",
+  },
+  messageRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    minHeight: 52,
+  },
+  messageContent: {
+    flex: 1,
+  },
+  messageTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.textOnDark,
+  },
+  messageDescription: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 18,
+    color: "rgba(255,255,255,0.75)",
+  },
+  pressed: {
+    opacity: 0.7,
   },
 });

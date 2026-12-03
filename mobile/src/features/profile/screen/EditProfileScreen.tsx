@@ -1,42 +1,27 @@
+
 import React from "react";
 import {
   ActivityIndicator,
-  KeyboardTypeOptions,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
+  type KeyboardTypeOptions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeInDown } from "react-native-reanimated";
 import {
   Check,
   ChevronLeft,
-  ImagePlus,
   MapPin,
   Phone,
   Sprout,
-  UserRound,
 } from "lucide-react-native";
+
 import { useEditProfile } from "../hooks/useEditProfile";
 import { PREFERRED_CROPS } from "../profileTypes";
-import showToast from "../../../helper/toast";
-
-const COLORS = {
-  background: "#F5F5F0",
-  card: "#FFFFFF",
-  border: "#E0E0E0",
-  text: "#333333",
-  textMuted: "#8A8A8A",
-  green: "#2E7D32",
-  greenSoft: "#E8F5E9",
-  greenIcon: "#4CAF50",
-  lime: "#D8F3A3",
-  white: "#FFFFFF",
-};
+import { colors, radii, spacing } from "../../../theme";
 
 interface FieldProps {
   label: string;
@@ -59,16 +44,17 @@ const Field: React.FC<FieldProps> = ({
 }) => (
   <View style={styles.field}>
     <Text style={styles.fieldLabel}>{label}</Text>
+
     <TextInput
       value={value}
       onChangeText={onChangeText}
       placeholder={placeholder}
-      placeholderTextColor={COLORS.textMuted}
+      placeholderTextColor={colors.textMuted}
       keyboardType={keyboardType}
       autoCapitalize={autoCapitalize}
       maxLength={maxLength}
       style={styles.input}
-      selectionColor={COLORS.green}
+      selectionColor={colors.forest}
     />
   </View>
 );
@@ -83,6 +69,41 @@ const Section: React.FC<SectionProps> = ({ title, children }) => (
     <Text style={styles.sectionTitle}>{title}</Text>
     <View style={styles.card}>{children}</View>
   </View>
+);
+
+const CropChip: React.FC<{
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}> = ({ label, selected, onPress }) => (
+  <Pressable
+    onPress={onPress}
+    accessibilityRole="checkbox"
+    accessibilityState={{ checked: selected }}
+    accessibilityLabel={label}
+    style={({ pressed }) => [
+      styles.cropChip,
+      selected && styles.cropChipSelected,
+      pressed && styles.cropChipPressed,
+    ]}
+  >
+    {selected && (
+      <Check
+        size={14}
+        color={colors.forest}
+        strokeWidth={2.5}
+      />
+    )}
+
+    <Text
+      style={[
+        styles.cropChipLabel,
+        selected && styles.cropChipLabelSelected,
+      ]}
+    >
+      {label}
+    </Text>
+  </Pressable>
 );
 
 const EditProfileScreen: React.FC = () => {
@@ -101,15 +122,22 @@ const EditProfileScreen: React.FC = () => {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
-        <TouchableOpacity
+        <Pressable
           onPress={() => navigation.goBack()}
-          style={styles.backButton}
+          style={({ pressed }) => [
+            styles.backButton,
+            pressed && styles.pressed,
+          ]}
           accessibilityRole="button"
           accessibilityLabel="Go back"
           hitSlop={8}
         >
-          <ChevronLeft size={22} color={COLORS.text} strokeWidth={2} />
-        </TouchableOpacity>
+          <ChevronLeft
+            size={22}
+            color={colors.text}
+            strokeWidth={2}
+          />
+        </Pressable>
 
         <View style={styles.headerText}>
           <Text style={styles.headerTitle}>Edit Profile</Text>
@@ -121,19 +149,19 @@ const EditProfileScreen: React.FC = () => {
 
       {isLoading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={COLORS.green} />
+          <ActivityIndicator color={colors.forest} />
         </View>
       ) : error ? (
         <View style={styles.center}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity
+
+          <Pressable
             onPress={refresh}
             style={styles.retryButton}
             accessibilityRole="button"
-            accessibilityLabel="Retry loading profile"
           >
             <Text style={styles.retryText}>Try again</Text>
-          </TouchableOpacity>
+          </Pressable>
         </View>
       ) : (
         <ScrollView
@@ -141,186 +169,138 @@ const EditProfileScreen: React.FC = () => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Profile photo placeholder — optional and not uploaded yet. */}
-          <Animated.View
-            entering={FadeInDown.duration(400)}
-            style={styles.avatarSection}
-          >
-            <Pressable
-              style={styles.avatar}
-              onPress={() =>
-                showToast(
-                  "info",
-                  "Coming Soon",
-                  "Profile photo uploads are not available yet.",
-                )
+          {/* Personal Information */}
+          <Section title="Personal Information">
+            <Field
+              label="Full name"
+              value={form.name}
+              onChangeText={(value) => setField("name", value)}
+              placeholder="Enter your full name"
+              autoCapitalize="words"
+              maxLength={100}
+            />
+
+            <View style={styles.divider} />
+
+            <View style={styles.fieldRow}>
+              <View style={styles.fieldIcon}>
+                <Phone
+                  size={17}
+                  color={colors.forest}
+                  strokeWidth={1.8}
+                />
+              </View>
+
+              <View style={styles.fieldRowBody}>
+                <Field
+                  label="Phone number"
+                  value={form.phoneNumber}
+                  onChangeText={(value) =>
+                    setField("phoneNumber", value)
+                  }
+                  placeholder="e.g. 0917 123 4567"
+                  keyboardType="phone-pad"
+                  autoCapitalize="none"
+                  maxLength={20}
+                />
+              </View>
+            </View>
+          </Section>
+
+          {/* Farm Location */}
+          <Section title="Farm Location">
+            <View style={styles.sectionHintRow}>
+              <MapPin
+                size={15}
+                color={colors.forest}
+                strokeWidth={1.8}
+              />
+              <Text style={styles.sectionHint}>
+                All fields are optional. Add what applies to your farm.
+              </Text>
+            </View>
+
+            <Field
+              label="Province"
+              value={form.province}
+              onChangeText={(value) => setField("province", value)}
+              placeholder="e.g. Laguna"
+              autoCapitalize="words"
+              maxLength={100}
+            />
+
+            <Field
+              label="Municipality / City"
+              value={form.municipality}
+              onChangeText={(value) =>
+                setField("municipality", value)
               }
-              accessibilityRole="imagebutton"
-              accessibilityLabel="Profile photo placeholder"
-            >
-              <UserRound
-                size={34}
-                color={COLORS.greenIcon}
-                strokeWidth={1.6}
+              placeholder="e.g. Los Baños"
+              autoCapitalize="words"
+              maxLength={100}
+            />
+
+            <Field
+              label="Barangay"
+              value={form.barangay}
+              onChangeText={(value) => setField("barangay", value)}
+              placeholder="e.g. Batong Malake"
+              autoCapitalize="words"
+              maxLength={100}
+            />
+          </Section>
+
+          {/* Preferred Crops */}
+          <Section title="Preferred Crops">
+            <View style={styles.sectionHintRow}>
+              <Sprout
+                size={15}
+                color={colors.forest}
+                strokeWidth={1.8}
               />
-              <View style={styles.avatarBadge}>
-                <ImagePlus
-                  size={13}
-                  color={COLORS.white}
-                  strokeWidth={2}
-                />
-              </View>
-            </Pressable>
-            <Text style={styles.avatarTitle}>Profile photo (optional)</Text>
-            <Text style={styles.avatarSubtitle}>
-              Photo uploads are coming soon.
-            </Text>
-          </Animated.View>
+              <Text style={styles.sectionHint}>
+                Select the crops you grow most often.
+              </Text>
+            </View>
 
-          <Animated.View entering={FadeInDown.delay(80).duration(400)}>
-            <Section title="Personal Information">
-              <Field
-                label="Full name"
-                value={form.name}
-                onChangeText={(value) => setField("name", value)}
-                placeholder="Enter your full name"
-                autoCapitalize="words"
-                maxLength={100}
-              />
+            <View style={styles.cropChipContainer}>
+              {PREFERRED_CROPS.map((crop) => {
+                const selected = form.preferredCrops.includes(
+                  crop.value,
+                );
 
-              <View style={styles.divider} />
-
-              <View style={styles.fieldRow}>
-                <View style={styles.fieldIconWrap}>
-                  <Phone
-                    size={16}
-                    color={COLORS.greenIcon}
-                    strokeWidth={1.8}
+                return (
+                  <CropChip
+                    key={crop.value}
+                    label={crop.label}
+                    selected={selected}
+                    onPress={() => toggleCrop(crop.value)}
                   />
-                </View>
-                <View style={styles.fieldRowBody}>
-                  <Field
-                    label="Phone number"
-                    value={form.phoneNumber}
-                    onChangeText={(value) => setField("phoneNumber", value)}
-                    placeholder="e.g. 0917 123 4567"
-                    keyboardType="phone-pad"
-                    autoCapitalize="none"
-                    maxLength={20}
-                  />
-                </View>
-              </View>
-            </Section>
-          </Animated.View>
+                );
+              })}
+            </View>
+          </Section>
 
-          <Animated.View entering={FadeInDown.delay(160).duration(400)}>
-            <Section title="Farm Location">
-              <View style={styles.sectionHintRow}>
-                <MapPin
-                  size={15}
-                  color={COLORS.greenIcon}
-                  strokeWidth={1.8}
-                />
-                <Text style={styles.sectionHint}>
-                  All fields are optional. Add what applies to your farm.
-                </Text>
-              </View>
-
-              <Field
-                label="Province"
-                value={form.province}
-                onChangeText={(value) => setField("province", value)}
-                placeholder="e.g. Laguna"
-                autoCapitalize="words"
-                maxLength={100}
-              />
-              <Field
-                label="Municipality / City"
-                value={form.municipality}
-                onChangeText={(value) => setField("municipality", value)}
-                placeholder="e.g. Los Baños"
-                autoCapitalize="words"
-                maxLength={100}
-              />
-              <Field
-                label="Barangay"
-                value={form.barangay}
-                onChangeText={(value) => setField("barangay", value)}
-                placeholder="e.g. Batong Malake"
-                autoCapitalize="words"
-                maxLength={100}
-              />
-            </Section>
-          </Animated.View>
-
-          <Animated.View entering={FadeInDown.delay(240).duration(400)}>
-            <Section title="Preferred Crops">
-              <View style={styles.sectionHintRow}>
-                <Sprout
-                  size={15}
-                  color={COLORS.greenIcon}
-                  strokeWidth={1.8}
-                />
-                <Text style={styles.sectionHint}>
-                  Select the crops you grow most often.
-                </Text>
-              </View>
-
-              <View style={styles.chipRow}>
-                {PREFERRED_CROPS.map((crop) => {
-                  const selected = form.preferredCrops.includes(crop.value);
-
-                  return (
-                    <TouchableOpacity
-                      key={crop.value}
-                      onPress={() => toggleCrop(crop.value)}
-                      activeOpacity={0.75}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: selected }}
-                      accessibilityLabel={crop.label}
-                      style={[
-                        styles.chip,
-                        selected && styles.chipSelected,
-                      ]}
-                    >
-                      {selected ? (
-                        <Check
-                          size={13}
-                          color={COLORS.green}
-                          strokeWidth={2.6}
-                        />
-                      ) : null}
-                      <Text
-                        style={[
-                          styles.chipText,
-                          selected && styles.chipTextSelected,
-                        ]}
-                      >
-                        {crop.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </Section>
-          </Animated.View>
-
-          <Animated.View entering={FadeInDown.delay(320).duration(400)}>
-            <TouchableOpacity
-              onPress={submit}
-              activeOpacity={0.8}
-              disabled={isSaving}
-              accessibilityRole="button"
-              accessibilityLabel="Save profile"
-              style={[styles.saveButton, isSaving && styles.saveButtonDisabled]}
-            >
-              {isSaving ? (
-                <ActivityIndicator color={COLORS.green} />
-              ) : (
-                <Text style={styles.saveButtonText}>Save Changes</Text>
-              )}
-            </TouchableOpacity>
-          </Animated.View>
+          {/* Save */}
+          <Pressable
+            onPress={submit}
+            disabled={isSaving}
+            accessibilityRole="button"
+            accessibilityLabel="Save profile"
+            style={({ pressed }) => [
+              styles.saveButton,
+              isSaving && styles.saveButtonDisabled,
+              pressed && !isSaving && styles.saveButtonPressed,
+            ]}
+          >
+            {isSaving ? (
+              <ActivityIndicator color={colors.white} />
+            ) : (
+              <Text style={styles.saveButtonText}>
+                Save Changes
+              </Text>
+            )}
+          </Pressable>
         </ScrollView>
       )}
     </SafeAreaView>
@@ -330,24 +310,24 @@ const EditProfileScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.white,
   },
+
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+    gap: spacing.md,
   },
   backButton: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    backgroundColor: COLORS.card,
+    borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.borderStrong,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 12,
   },
   headerText: {
     flex: 1,
@@ -355,132 +335,100 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 22,
     fontWeight: "700",
-    color: COLORS.green,
+    color: colors.text,
+    letterSpacing: -0.4,
   },
   headerSubtitle: {
-    fontSize: 13,
-    color: COLORS.textMuted,
+    fontSize: 12,
+    color: colors.textMuted,
     marginTop: 2,
   },
+
   scrollContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 40,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xxxl,
   },
+
   center: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: 24,
-    gap: 14,
+    padding: spacing.xl,
+    gap: spacing.md,
   },
   errorText: {
     fontSize: 14,
-    color: COLORS.textMuted,
+    color: colors.textMuted,
     textAlign: "center",
   },
   retryButton: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 20,
-    backgroundColor: COLORS.greenSoft,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceMuted,
   },
   retryText: {
-    color: COLORS.green,
+    color: colors.forest,
     fontSize: 14,
     fontWeight: "600",
   },
-  avatarSection: {
-    alignItems: "center",
-    paddingVertical: 20,
-  },
-  avatar: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    backgroundColor: COLORS.greenSoft,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
-  },
-  avatarBadge: {
-    position: "absolute",
-    right: 2,
-    bottom: 2,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: COLORS.green,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 2,
-    borderColor: COLORS.card,
-  },
-  avatarTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: COLORS.text,
-  },
-  avatarSubtitle: {
-    fontSize: 12,
-    color: COLORS.textMuted,
-    marginTop: 2,
-  },
+
+  // Sections
   section: {
-    marginBottom: 20,
+    marginBottom: spacing.xl,
   },
   sectionTitle: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#666666",
-    marginBottom: 8,
-    marginLeft: 4,
+    fontSize: 12,
+    fontWeight: "700",
+    color: colors.textMuted,
+    marginBottom: spacing.sm,
+    marginLeft: 2,
     textTransform: "uppercase",
-    letterSpacing: 0.5,
+    letterSpacing: 0.7,
   },
   card: {
-    backgroundColor: COLORS.card,
-    borderRadius: 16,
+    backgroundColor: colors.white,
+    borderRadius: radii.lg,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: 16,
-    gap: 14,
+    borderColor: colors.borderStrong,
+    padding: spacing.md,
+    gap: spacing.md,
   },
+
+  // Form fields
   field: {
-    gap: 6,
+    gap: spacing.xs,
   },
   fieldLabel: {
     fontSize: 12,
     fontWeight: "600",
-    color: COLORS.textMuted,
+    color: colors.textMuted,
   },
   input: {
     borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
     paddingVertical: 12,
-    fontSize: 15,
-    color: COLORS.text,
-    backgroundColor: COLORS.background,
+    fontSize: 14,
+    color: colors.text,
+    backgroundColor: colors.white,
   },
   divider: {
-    height: 1,
-    backgroundColor: "#F0F0F0",
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.borderStrong,
   },
   fieldRow: {
     flexDirection: "row",
-    gap: 10,
+    alignItems: "flex-end",
+    gap: spacing.md,
   },
-  fieldIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: COLORS.greenSoft,
+  fieldIcon: {
+    width: 24,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 18,
+    marginBottom: 12,
   },
   fieldRowBody: {
     flex: 1,
@@ -488,57 +436,74 @@ const styles = StyleSheet.create({
   sectionHintRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: spacing.sm,
+    marginBottom: spacing.xs,
   },
   sectionHint: {
     flex: 1,
     fontSize: 12,
-    color: COLORS.textMuted,
+    color: colors.textMuted,
     lineHeight: 17,
   },
-  chipRow: {
+
+  // Preferred crop chips
+  cropChipContainer: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 10,
+    gap: spacing.sm,
   },
-  chip: {
+  cropChip: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 20,
-    backgroundColor: COLORS.background,
+    justifyContent: "center",
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.pill,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.white,
   },
-  chipSelected: {
-    backgroundColor: COLORS.lime,
-    borderColor: COLORS.green,
+  cropChipSelected: {
+    borderColor: colors.forest,
+    backgroundColor: "#F5F9F3",
   },
-  chipText: {
+  cropChipPressed: {
+    opacity: 0.65,
+  },
+  cropChipLabel: {
     fontSize: 13,
+    fontWeight: "500",
+    color: colors.textMuted,
+  },
+  cropChipLabelSelected: {
+    color: colors.forest,
     fontWeight: "600",
-    color: COLORS.textMuted,
   },
-  chipTextSelected: {
-    color: COLORS.green,
-  },
+
+  // Save
   saveButton: {
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: COLORS.lime,
+    height: 50,
+    borderRadius: radii.md,
+    backgroundColor: colors.forest,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 4,
+    marginTop: spacing.xs,
   },
   saveButtonDisabled: {
     opacity: 0.6,
   },
+  saveButtonPressed: {
+    opacity: 0.8,
+  },
   saveButtonText: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "700",
-    color: COLORS.green,
+    color: colors.white,
+  },
+
+  pressed: {
+    opacity: 0.7,
   },
 });
 
