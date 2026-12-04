@@ -124,11 +124,11 @@ export const translations: TranslationDictionary = {
   // Auth
   // ---------------------------------------------------------------------------
   "auth.signIn.title": {
-    tl: "Maligayang pagdating sa SIPAT",
+    tl: "Kamusta! Welcome sa SIPAT!",
     en: "Welcome to SIPAT",
   },
   "auth.signIn.subtitle": {
-    tl: "Mag-sign in para magpatuloy sa pag-aalaga ng iyong pananim.",
+    tl: "Mag-sign in para magpatuloy.  ",
     en: "Sign in to keep caring for your crops.",
   },
   "auth.signIn.emailLabel": { tl: "Email address", en: "Email address" },
@@ -175,7 +175,7 @@ export const translations: TranslationDictionary = {
 
   "auth.signUp.title": { tl: "Gumawa ng account", en: "Create your account" },
   "auth.signUp.subtitle": {
-    tl: "Sumali sa SIPAT para mas matulungan ka sa iyong pananim.",
+    tl: "Mag-sign up para makapagsimula.",
     en: "Join SIPAT to get help with your crops.",
   },
   "auth.signUp.passwordPlaceholder": {
