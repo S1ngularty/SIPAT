@@ -4,6 +4,7 @@ import { Lightbulb } from "lucide-react-native";
 import { colors, radii, spacing } from "../../../theme";
 import type { AgriTip } from "../utils/agriTips";
 import { useTranslation } from "../../../i18n";
+import type { TranslationKey } from "../../../i18n";
 
 type Props = {
   tip: AgriTip;
@@ -15,12 +16,29 @@ const formatCategory = (category: string): string => {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 };
 
+const CATEGORY_KEYS: Record<string, TranslationKey> = {
+  "pest-prevention": "tipCategory.pestPrevention",
+  watering: "tipCategory.watering",
+  sanitation: "tipCategory.sanitation",
+  "disease-monitoring": "tipCategory.diseaseMonitoring",
+  "plant-care": "tipCategory.plantCare",
+  monitoring: "tipCategory.monitoring",
+  "disease-prevention": "tipCategory.diseasePrevention",
+  "symptom-awareness": "tipCategory.symptomAwareness",
+  "safe-pest-management": "tipCategory.safePestManagement",
+  "weed-management": "tipCategory.weedManagement",
+};
+
 /**
  * One farm tip for the session. Soft tinted panel with a green edge so it
  * reads as a gentle nudge rather than another content card.
  */
 export const AgriTipCard: React.FC<Props> = ({ tip }) => {
   const { t } = useTranslation();
+  const categoryKey = CATEGORY_KEYS[tip.category];
+  const categoryLabel = categoryKey
+    ? t(categoryKey)
+    : formatCategory(tip.category);
 
   return (
     <View style={styles.card}>
@@ -32,7 +50,7 @@ export const AgriTipCard: React.FC<Props> = ({ tip }) => {
 
       <View style={styles.body}>
         <Text style={styles.eyebrow} numberOfLines={1}>
-          {t("home.agriTip")} · {formatCategory(tip.category)}
+          {t("home.agriTip")} · {categoryLabel}
         </Text>
         <Text style={styles.title}>{tip.title}</Text>
         <Text style={styles.description}>{tip.description}</Text>

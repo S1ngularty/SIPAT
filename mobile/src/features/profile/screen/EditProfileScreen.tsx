@@ -20,8 +20,9 @@ import {
 } from "lucide-react-native";
 
 import { useEditProfile } from "../hooks/useEditProfile";
-import { PREFERRED_CROPS } from "../profileTypes";
+import { PREFERRED_CROPS, formatCropLabel } from "../profileTypes";
 import { colors, radii, spacing } from "../../../theme";
+import { useTranslation } from "../../../i18n";
 
 interface FieldProps {
   label: string;
@@ -107,6 +108,7 @@ const CropChip: React.FC<{
 );
 
 const EditProfileScreen: React.FC = () => {
+  const { t, language } = useTranslation();
   const {
     form,
     setField,
@@ -129,7 +131,7 @@ const EditProfileScreen: React.FC = () => {
             pressed && styles.pressed,
           ]}
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t("profile.goBack")}
           hitSlop={8}
         >
           <ChevronLeft
@@ -140,9 +142,9 @@ const EditProfileScreen: React.FC = () => {
         </Pressable>
 
         <View style={styles.headerText}>
-          <Text style={styles.headerTitle}>Edit Profile</Text>
+          <Text style={styles.headerTitle}>{t("profile.editTitle")}</Text>
           <Text style={styles.headerSubtitle}>
-            Keep your farmer profile up to date
+            {t("profile.editSubtitle")}
           </Text>
         </View>
       </View>
@@ -160,7 +162,7 @@ const EditProfileScreen: React.FC = () => {
             style={styles.retryButton}
             accessibilityRole="button"
           >
-            <Text style={styles.retryText}>Try again</Text>
+            <Text style={styles.retryText}>{t("common.tryAgain")}</Text>
           </Pressable>
         </View>
       ) : (
@@ -170,12 +172,12 @@ const EditProfileScreen: React.FC = () => {
           showsVerticalScrollIndicator={false}
         >
           {/* Personal Information */}
-          <Section title="Personal Information">
+          <Section title={t("profile.personalInfo")}>
             <Field
-              label="Full name"
+              label={t("profile.fullName")}
               value={form.name}
               onChangeText={(value) => setField("name", value)}
-              placeholder="Enter your full name"
+              placeholder={t("profile.fullNamePlaceholder")}
               autoCapitalize="words"
               maxLength={100}
             />
@@ -193,12 +195,12 @@ const EditProfileScreen: React.FC = () => {
 
               <View style={styles.fieldRowBody}>
                 <Field
-                  label="Phone number"
+                  label={t("profile.phoneNumber")}
                   value={form.phoneNumber}
                   onChangeText={(value) =>
                     setField("phoneNumber", value)
                   }
-                  placeholder="e.g. 0917 123 4567"
+                  placeholder={t("profile.phonePlaceholder")}
                   keyboardType="phone-pad"
                   autoCapitalize="none"
                   maxLength={20}
@@ -208,7 +210,7 @@ const EditProfileScreen: React.FC = () => {
           </Section>
 
           {/* Farm Location */}
-          <Section title="Farm Location">
+          <Section title={t("profile.farmLocation")}>
             <View style={styles.sectionHintRow}>
               <MapPin
                 size={15}
@@ -216,42 +218,42 @@ const EditProfileScreen: React.FC = () => {
                 strokeWidth={1.8}
               />
               <Text style={styles.sectionHint}>
-                All fields are optional. Add what applies to your farm.
+                {t("profile.farmHint")}
               </Text>
             </View>
 
             <Field
-              label="Province"
+              label={t("profile.province")}
               value={form.province}
               onChangeText={(value) => setField("province", value)}
-              placeholder="e.g. Laguna"
+              placeholder={t("profile.provincePlaceholder")}
               autoCapitalize="words"
               maxLength={100}
             />
 
             <Field
-              label="Municipality / City"
+              label={t("profile.municipality")}
               value={form.municipality}
               onChangeText={(value) =>
                 setField("municipality", value)
               }
-              placeholder="e.g. Los Baños"
+              placeholder={t("profile.municipalityPlaceholder")}
               autoCapitalize="words"
               maxLength={100}
             />
 
             <Field
-              label="Barangay"
+              label={t("profile.barangay")}
               value={form.barangay}
               onChangeText={(value) => setField("barangay", value)}
-              placeholder="e.g. Batong Malake"
+              placeholder={t("profile.barangayPlaceholder")}
               autoCapitalize="words"
               maxLength={100}
             />
           </Section>
 
           {/* Preferred Crops */}
-          <Section title="Preferred Crops">
+          <Section title={t("profile.preferredCrops")}>
             <View style={styles.sectionHintRow}>
               <Sprout
                 size={15}
@@ -259,7 +261,7 @@ const EditProfileScreen: React.FC = () => {
                 strokeWidth={1.8}
               />
               <Text style={styles.sectionHint}>
-                Select the crops you grow most often.
+                {t("profile.preferredCropsHint")}
               </Text>
             </View>
 
@@ -272,7 +274,7 @@ const EditProfileScreen: React.FC = () => {
                 return (
                   <CropChip
                     key={crop.value}
-                    label={crop.label}
+                    label={formatCropLabel(crop.value, language)}
                     selected={selected}
                     onPress={() => toggleCrop(crop.value)}
                   />
@@ -286,7 +288,7 @@ const EditProfileScreen: React.FC = () => {
             onPress={submit}
             disabled={isSaving}
             accessibilityRole="button"
-            accessibilityLabel="Save profile"
+            accessibilityLabel={t("profile.saveA11y")}
             style={({ pressed }) => [
               styles.saveButton,
               isSaving && styles.saveButtonDisabled,
@@ -297,7 +299,7 @@ const EditProfileScreen: React.FC = () => {
               <ActivityIndicator color={colors.white} />
             ) : (
               <Text style={styles.saveButtonText}>
-                Save Changes
+                {t("profile.saveChanges")}
               </Text>
             )}
           </Pressable>

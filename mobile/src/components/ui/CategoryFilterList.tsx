@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { Check } from "lucide-react-native";
 import { colors, radii, spacing } from "../../theme";
+import { useTranslation } from "../../i18n";
 
 export interface CategoryFilter<T extends string = string> {
   value: T;
@@ -33,14 +34,16 @@ export function CategoryFilterList<T extends string>({
   categories,
   active,
   onChange,
-  accessibilityLabel = "Filters",
+  accessibilityLabel,
 }: Props<T>) {
+  const { t } = useTranslation();
+
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       accessibilityRole="tablist"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel ?? t("common.filters")}
       contentContainerStyle={styles.content}
     >
       {categories.map((category) => {

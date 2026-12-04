@@ -36,6 +36,6 @@ export const getLanguageLabel = (
 
 /** Tagalog or English label for a preferred-crop value (`tomato`, `pepper`, …). */
 export const getCropLabel = (language: Language, value: string): string => {
-  const key = `crop.${value}` as TranslationKey;
+  const key = `crop.${value.trim().toLowerCase()}` as TranslationKey;
   return translations[key] ? translate(language, key) : value;
 };

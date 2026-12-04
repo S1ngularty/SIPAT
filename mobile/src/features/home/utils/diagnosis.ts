@@ -3,6 +3,7 @@ import type {
   VideoListItem,
 } from "../../diagnosis/diagnosisTypes";
 import { translate } from "../../../i18n/translate";
+import { getCropLabel } from "../../../i18n/translate";
 import type { Language } from "../../../i18n/types";
 
 export type StatusTone = "success" | "warning" | "danger" | "neutral";
@@ -20,13 +21,13 @@ export const getTopFinding = (item: VideoListItem): TrackResult | null => {
 /** Human-readable title: the saved name, the detected crop, or the file name. */
 export const getDiagnosisTitle = (
   item: VideoListItem,
-  language: Language = "en",
+  language: Language = "tl",
 ): string => {
   const named = item.diagnosis?.diagnosisName?.trim();
   if (named) return named;
 
   const crop = getTopFinding(item)?.crop?.trim();
-  if (crop) return crop;
+  if (crop) return getCropLabel(language, crop);
 
   return item.originalFileName || translate(language, "diag.untitledVideo");
 };
@@ -34,7 +35,7 @@ export const getDiagnosisTitle = (
 /** Short condition/status line shown under the title. */
 export const getDiagnosisSubtitle = (
   item: VideoListItem,
-  language: Language = "en",
+  language: Language = "tl",
 ): string => {
   const status = item.status;
 
@@ -79,7 +80,7 @@ export const getStatusTone = (item: VideoListItem): StatusTone => {
 
 export const formatRelativeTime = (
   dateString?: string,
-  language: Language = "en",
+  language: Language = "tl",
 ): string => {
   if (!dateString) return "";
 
@@ -99,7 +100,7 @@ export const formatRelativeTime = (
   if (diffDays < 7)
     return translate(language, "common.daysAgo", { count: diffDays });
 
-  return date.toLocaleDateString();
+  return date.toLocaleDateString(language === "en" ? "en-US" : "fil-PH");
 };
 
 export type DateBucket = "today" | "yesterday" | "last7Days" | "older";

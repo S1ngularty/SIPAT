@@ -28,7 +28,7 @@ import shutil
 #
 
 SOURCE_DATASET = Path(
-    "/home/singularity/Downloads/pest_disease_datasets/set2/filtered_dataset"
+    "/home/singularity/Downloads/crop_identification_datasets/set2/filter_dataset"
 )
 
 
@@ -45,7 +45,7 @@ SOURCE_DATASET = Path(
 #
 
 MAIN_DATASET = Path(
-    "/home/singularity/Downloads/pest_disease_datasets/set2/main"
+    "/home/singularity/Downloads/crop_identification_datasets/set2/main"
 )
 
 
@@ -61,7 +61,7 @@ MAIN_DATASET = Path(
 #   Actually merge the dataset.
 #
 
-DRY_RUN = True
+DRY_RUN = False
 
 
 # ------------------------------------------------------------
@@ -103,12 +103,12 @@ AUTO_RENAME_DUPLICATES = False
 #
 
 SOURCE_CLASSES = {
-  0:  "Leaf Curl",
-# 1: "Spinach- Downy mildew",
-# 2: "anthracnose",
-# 3:"Powdery Mildew",
-# 4: "Melon_Thrips",
-# 5:"Wilt"
+  0:  "eggplant",
+1: "pepper",
+2: "potato",
+# 3:"Healthy fruit",
+# 4: "Insect effected",
+# 5:"Phomopsis"
 
 }
 
@@ -121,30 +121,41 @@ SOURCE_CLASSES = {
 #
 
 MAIN_CLASSES = {
- 0: "Early Blight",
-  1: "Healthy",
-  2: "Late Blight",
-  3: "Leaf Miner",
-  4: "Leaf Mold",
-  5: "Mosaic Virus",
-  6: "Septoria",
-  7: "Spider Mites",
-  8: "Yellow Leaf Curl Virus",
-  9: "Alternaria",
-  10: "Downy Mildew",
-  11: "Powdery Mildew",
-  12: "Fruit Rot",
-  13: "Melon Thrips",
-  14: "Fruit Borer",
-  15: "Aphids",
-  16: "Flea Beetles",
-  17: "Leaf Curl",
-  18: "Anthracnose",
-  19: "Bacterial Spot",
-  20: "Cercospora Leaf Spot",
-  21: "Bacterial Wilt",
-  22: "Leaf Rust",
-  23: "Looper"
+
+  0: "Chili Leaf",
+  1: "Potato Leaf",
+  2: "Tomato Leaf",
+  3: "Eggplant Leaf",
+  4: "Chili Fruit",
+  5: "Eggplant Fruit",
+   6: "Potato Fruit",
+  7: "Tomato Fruit"
+
+
+#  0: "Early Blight",
+#   1: "Healthy",
+#   2: "Late Blight",
+#   3: "Leaf Miner",
+#   4: "Leaf Mold",
+#   5: "Mosaic Virus",
+#   6: "Septoria",
+#   7: "Spider Mites",
+#   8: "Yellow Leaf Curl Virus",
+#   9: "Alternaria",
+#   10: "Downy Mildew",
+#   11: "Powdery Mildew",
+#   12: "Fruit Rot",
+#   13: "Melon Thrips",
+#   14: "Fruit Borer",
+#   15: "Aphids",
+#   16: "Flea Beetles",
+#   17: "Leaf Curl",
+#   18: "Anthracnose",
+#   19: "Bacterial Spot",
+#   20: "Cercospora Leaf Spot",
+#   21: "Bacterial Wilt",
+#   22: "Leaf Rust",
+#   23: "Looper"
 }
 
 
@@ -180,9 +191,9 @@ MAIN_CLASSES = {
 #
 
 CLASS_MAPPING = {
-    0:17,
-    # 1:10,
-    # 2:18,
+    0:5,
+    1:4,
+    2:6,
     # 3:11,
     # 4:13,
     # 5:21

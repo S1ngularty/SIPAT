@@ -3,6 +3,7 @@ import { useAuth } from "@clerk/expo";
 import { diagnosisApi } from "../diagnosisApi";
 import type { GroqTerm, VideoAnalysis } from "../diagnosisTypes";
 import { normalizeTerms } from "../utils/termHighlight";
+import { useTranslation } from "../../../i18n";
 
 interface UseDiagnosisDetailResult {
   analysis: VideoAnalysis | null;
@@ -17,6 +18,7 @@ interface UseDiagnosisDetailResult {
 export const useDiagnosisDetail = (
   videoId: string,
 ): UseDiagnosisDetailResult => {
+  const { t } = useTranslation();
   const [analysis, setAnalysis] = useState<VideoAnalysis | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -44,13 +46,13 @@ export const useDiagnosisDetail = (
         const data = await diagnosisApi.diagnosisDetail(videoId, token);
         setAnalysis(data);
       } catch (err: any) {
-        setError(err?.message ?? "Failed to load diagnosis");
+        setError(err?.message ?? t("diag.detail.loadError"));
       } finally {
         setIsLoading(false);
         setIsRefreshing(false);
       }
     },
-    [videoId],
+    [videoId, t],
   );
 
   useEffect(() => {

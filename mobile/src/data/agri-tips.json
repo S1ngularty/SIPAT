@@ -2,84 +2,108 @@
   {
     "id": "tip-001",
     "title": "Suriin ang ilalim ng dahon",
+    "titleEn": "Check under the leaves",
     "description": "Tingnan ang ilalim ng mga dahon dahil dito maaaring makita ang maliliit na peste, itlog, o unang palatandaan ng pinsala.",
+    "descriptionEn": "Look under the leaves because small pests, eggs, or the first signs of damage may be hiding there.",
     "category": "pest-prevention",
     "crops": ["tomato", "eggplant", "chili", "potato"]
   },
   {
     "id": "tip-002",
     "title": "Iwasan ang sobrang pagdidilig",
+    "titleEn": "Avoid overwatering",
     "description": "Diligan ang mga halaman ayon sa pangangailangan ng lupa at pananim. Ang sobrang basa ay maaaring magpataas ng panganib ng ilang sakit.",
+    "descriptionEn": "Water plants according to the needs of the soil and the crop. Too much moisture can raise the risk of some diseases.",
     "category": "watering",
     "crops": ["tomato", "eggplant", "chili", "potato"]
   },
   {
     "id": "tip-003",
     "title": "Panatilihing malinis ang taniman",
+    "titleEn": "Keep the garden clean",
     "description": "Alisin ang mga nalaglag at may sakit na bahagi ng halaman kung ligtas gawin upang mabawasan ang posibleng pinagmumulan ng impeksiyon.",
+    "descriptionEn": "Remove fallen and diseased plant parts when it is safe to do so to reduce possible sources of infection.",
     "category": "sanitation",
     "crops": ["tomato", "eggplant", "chili", "potato"]
   },
   {
     "id": "tip-004",
     "title": "Huwag balewalain ang mga batik",
+    "titleEn": "Don't ignore spots",
     "description": "Obserbahan kung lumalaki o dumarami ang mga batik sa dahon. Kunan ng malinaw na video o larawan ang mga sintomas para masuri nang maayos.",
+    "descriptionEn": "Watch whether the spots on the leaves are growing or multiplying. Take a clear video or photo of the symptoms so they can be checked properly.",
     "category": "disease-monitoring",
     "crops": ["tomato", "eggplant", "chili", "potato"]
   },
   {
     "id": "tip-005",
     "title": "Bigyan ng sapat na espasyo ang halaman",
+    "titleEn": "Give plants enough space",
     "description": "Ang wastong pagitan ng mga halaman ay nakatutulong sa pagdaloy ng hangin at pagkatuyo ng mga dahon.",
+    "descriptionEn": "Proper spacing between plants helps air flow and helps the leaves dry.",
     "category": "plant-care",
     "crops": ["tomato", "eggplant", "chili", "potato"]
   },
   {
     "id": "tip-006",
     "title": "Regular na obserbahan ang mga pananim",
+    "titleEn": "Observe your crops regularly",
     "description": "Suriin ang mga dahon, tangkay, at bunga nang regular upang mapansin agad ang mga pagbabago sa kondisyon ng halaman.",
+    "descriptionEn": "Check the leaves, stems, and fruits regularly so you notice changes in plant condition right away.",
     "category": "monitoring",
     "crops": ["tomato", "eggplant", "chili", "potato"]
   },
   {
     "id": "tip-007",
     "title": "Iwasang hawakan ang mga halaman kapag basa",
+    "titleEn": "Avoid touching plants when wet",
     "description": "Kung maaari, iwasang humawak o magtrabaho sa mga basang halaman upang mabawasan ang pagkalat ng ilang sakit sa pamamagitan ng kamay o kagamitan.",
+    "descriptionEn": "If possible, avoid handling or working with wet plants to reduce the spread of some diseases through hands or tools.",
     "category": "disease-prevention",
     "crops": ["tomato", "eggplant", "chili", "potato"]
   },
   {
     "id": "tip-008",
     "title": "Linisin ang mga kagamitang pangbukid",
+    "titleEn": "Clean your farm tools",
     "description": "Linisin ang mga gunting at iba pang kagamitan pagkatapos gamitin, lalo na kung may hinawakang halaman na may sintomas ng sakit.",
+    "descriptionEn": "Clean pruners and other tools after use, especially if you handled a plant showing disease symptoms.",
     "category": "sanitation",
     "crops": ["tomato", "eggplant", "chili", "potato"]
   },
   {
     "id": "tip-009",
     "title": "Obserbahan ang pagkulot ng dahon",
+    "titleEn": "Watch for curling leaves",
     "description": "Ang pagkulot ng dahon ay maaaring dulot ng peste, sakit, init, o kakulangan sa tubig. Suriin ang iba pang sintomas bago magpasya sa lunas.",
+    "descriptionEn": "Leaf curling can be caused by pests, disease, heat, or lack of water. Check for other symptoms before deciding on a treatment.",
     "category": "symptom-awareness",
     "crops": ["tomato", "eggplant", "chili", "potato"]
   },
   {
     "id": "tip-010",
     "title": "Huwag agad gumamit ng pestisidyo",
+    "titleEn": "Don't reach for pesticide right away",
     "description": "Kilalanin muna ang posibleng sanhi ng problema at sundin ang label ng anumang rehistradong produktong gagamitin.",
+    "descriptionEn": "First identify the likely cause of the problem and follow the label of any registered product you use.",
     "category": "safe-pest-management",
     "crops": ["tomato", "eggplant", "chili", "potato"]
   },
   {
     "id": "tip-011",
     "title": "Alisin ang mga damong nakikipag-agawan sa sustansiya",
+    "titleEn": "Remove weeds that compete for nutrients",
     "description": "Kontrolin ang mga damo sa paligid ng pananim upang mabawasan ang kompetisyon sa tubig, liwanag, at sustansiya.",
+    "descriptionEn": "Control weeds around the crops to reduce competition for water, light, and nutrients.",
     "category": "weed-management",
     "crops": ["tomato", "eggplant", "chili", "potato"]
   },
   {
     "id": "tip-012",
     "title": "Itala ang mga pagbabago sa pananim",
+    "titleEn": "Record changes in your crops",
     "description": "Tandaan kung kailan nagsimula ang sintomas at kung aling mga halaman ang apektado. Makakatulong ito sa pagsubaybay sa paglala ng problema.",
+    "descriptionEn": "Note when the symptoms started and which plants are affected. This helps you track whether the problem is getting worse.",
     "category": "monitoring",
     "crops": ["tomato", "eggplant", "chili", "potato"]
   }

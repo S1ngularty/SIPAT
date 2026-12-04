@@ -335,7 +335,9 @@ const ForgotPasswordScreen = () => {
                         focusedCodeIndex === index && styles.codeInputFocused,
                         error ? styles.codeInputError : null,
                       ]}
-                      accessibilityLabel={`Digit ${index + 1}`}
+                      accessibilityLabel={t("auth.forgot.digitA11y", {
+                        index: index + 1,
+                      })}
                     />
                   ))}
                 </View>

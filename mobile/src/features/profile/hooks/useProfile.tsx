@@ -3,6 +3,7 @@ import { useAuth } from "@clerk/expo";
 import { useFocusEffect } from "@react-navigation/native";
 import { profileApi } from "../profileApi";
 import type { UpdateProfileInput, UserProfile } from "../profileTypes";
+import { useTranslation } from "../../../i18n";
 
 /**
  * Loads and updates the signed-in user's profile from `/api/v1/users/me`.
@@ -10,6 +11,7 @@ import type { UpdateProfileInput, UserProfile } from "../profileTypes";
  * another screen are reflected without a manual pull-to-refresh.
  */
 export const useProfile = () => {
+  const { t } = useTranslation();
   const { getToken } = useAuth();
 
   // Clerk's `getToken` changes identity between renders; read it from a ref so
@@ -33,11 +35,11 @@ export const useProfile = () => {
       const data = await profileApi.getMe(token);
       setProfile(data);
     } catch (err: any) {
-      setError(err?.message ?? "Failed to load your profile");
+      setError(err?.message ?? t("profile.loadError"));
     } finally {
       if (showLoading) setIsLoading(false);
     }
-  }, []);
+  }, [t]);
 
   // The first focus shows the loading state; later focuses refresh silently.
   const didLoadRef = useRef(false);

@@ -44,7 +44,7 @@ import { CategoryFilterList } from "../../../components/ui/CategoryFilterList";
 import { colors, radii, spacing } from "../../../theme";
 import { scheduleOnRN } from "react-native-worklets";
 import { useNetwork } from "../../../network/NetworkProvider";
-import { useTranslation, translate, type TranslationKey } from "../../../i18n";
+import { useTranslation, translate, getCropLabel, type TranslationKey } from "../../../i18n";
 import type { Language } from "../../../i18n/types";
 
 // ==========================================
@@ -477,7 +477,7 @@ const DiagnosisItem: React.FC<DiagnosisItemProps> = ({
 
   const getStatusLabel = (): string => {
     if (diagnosis && topFinding) {
-      return `${topFinding.crop} · ${topFinding.condition}`;
+      return `${getCropLabel(language, topFinding.crop)} · ${topFinding.condition}`;
     }
 
     switch (status) {

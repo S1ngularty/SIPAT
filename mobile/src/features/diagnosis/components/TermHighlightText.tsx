@@ -3,6 +3,7 @@ import { StyleSheet, Text, TextStyle, StyleProp } from "react-native";
 
 import type { GroqTerm } from "../diagnosisTypes";
 import type { TermSegment } from "../utils/termHighlight";
+import { useTranslation } from "../../../i18n";
 
 const COLORS = {
   text: "#171717",
@@ -34,6 +35,8 @@ export const TermHighlightText: React.FC<TermHighlightTextProps> = ({
   termStyle,
   numberOfLines,
 }) => {
+  const { t } = useTranslation();
+
   if (!segments.length) {
     return (
       <Text style={style} numberOfLines={numberOfLines}>
@@ -58,8 +61,8 @@ export const TermHighlightText: React.FC<TermHighlightTextProps> = ({
             onPress={() => onPressTerm(term)}
             suppressHighlighting={false}
             accessibilityRole="link"
-            accessibilityLabel={`${term.term}. Tap to see its definition.`}
-            accessibilityHint="Opens a short explanation of this term"
+            accessibilityLabel={t("a11y.termLabel", { term: term.term })}
+            accessibilityHint={t("a11y.termHint")}
           >
             {segment.text}
           </Text>

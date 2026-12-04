@@ -38,7 +38,8 @@ import type { TrackResult } from "../diagnosisTypes";
 import showToast from "../../../helper/toast";
 import { TextToSpeechProvider } from "../../../module/text-to-speech/context/TextToSpeechProvider";
 import { SpeakButton } from "../../../module/text-to-speech/components/SpeakButton";
-import { useTranslation } from "../../../i18n";
+import { useTranslation, getCropLabel } from "../../../i18n";
+import type { Language } from "../../../i18n/types";
 
 // ============================================================
 // THEME
@@ -260,11 +261,12 @@ const buildHeading = (
   crop: string | undefined,
   condition: string | undefined,
   t: Translate,
+  language: Language,
 ): string => {
   const custom = diagnosisName?.trim();
   if (custom) return custom;
 
-  const cropLabel = prettifyLabel(crop);
+  const cropLabel = crop ? getCropLabel(language, crop) : "";
   if (cropLabel) return t("diag.detail.leafCondition", { crop: cropLabel });
 
   return prettifyLabel(condition) || t("diag.detail.diagnosisFallback");
@@ -288,6 +290,7 @@ const buildObservedSummary = (
   primary: EvidenceGroup | null,
   summary: string | null,
   t: Translate,
+  language: Language,
 ): string => {
   const clean = summary?.trim();
   if (clean) return clean;
@@ -298,7 +301,7 @@ const buildObservedSummary = (
 
   const regions = primary.detections.length;
   const seconds = Math.max(Math.round(primary.totalDuration), 1);
-  const crop = prettifyLabel(primary.crop).toLowerCase() || "plant";
+  const crop = getCropLabel(language, primary.crop).toLowerCase() || "plant";
 
   return t("diag.detail.observedSummary", {
     regions,
@@ -788,11 +791,13 @@ interface FindingRowProps {
 }
 
 const FindingRow: React.FC<FindingRowProps> = ({ group, isLast, onPress }) => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const thumbnail = group.imageUrls[0] ?? null;
   const disease =
     prettifyLabel(group.condition) || t("diag.detail.unknownCondition");
-  const crop = prettifyLabel(group.crop) || t("diag.detail.cropNotIdentified");
+  const crop =
+    (group.crop ? getCropLabel(language, group.crop) : "") ||
+    t("diag.detail.cropNotIdentified");
 
   return (
     <TouchableOpacity
@@ -848,7 +853,7 @@ const DiagnosisDetailContent: React.FC = () => {
   const { videoId } = route.params;
   const insets = useSafeAreaInsets();
   const { getToken } = useAuth();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
 
   const { analysis, terms, isLoading, isRefreshing, error, refresh } =
     useDiagnosisDetail(videoId);
@@ -885,6 +890,7 @@ const DiagnosisDetailContent: React.FC = () => {
     primary?.crop,
     primary?.condition,
     t,
+    language,
   );
 
   const reference = buildReference(analysis?._id ?? videoId);
@@ -898,7 +904,8 @@ const DiagnosisDetailContent: React.FC = () => {
     : t("diag.detail.noConditions");
 
   const cropName = primary
-    ? prettifyLabel(primary.crop) || t("diag.detail.cropNotIdentified")
+    ? (primary.crop ? getCropLabel(language, primary.crop) : "") ||
+      t("diag.detail.cropNotIdentified")
     : t("diag.detail.cropNotIdentified");
 
   /** Optimistic local value takes precedence until the next fetch. */
@@ -910,8 +917,9 @@ const DiagnosisDetailContent: React.FC = () => {
         primary,
         analysis?.analysis?.summary ?? null,
         t,
+        language,
       ),
-    [primary, analysis?.analysis?.summary, t],
+    [primary, analysis?.analysis?.summary, t, language],
   );
 
   const observedSegments = useMemo(

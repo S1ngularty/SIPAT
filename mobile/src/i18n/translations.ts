@@ -30,6 +30,57 @@ export const translations: TranslationDictionary = {
   "common.optional": { tl: "Opsyonal", en: "Optional" },
   "common.selected": { tl: "Napili", en: "Selected" },
   "common.guest": { tl: "Kaibigan", en: "Guest" },
+  "common.appLogo": { tl: "Logo ng SIPAT", en: "SIPAT logo" },
+  "common.filters": { tl: "Mga filter", en: "Filters" },
+  "a11y.termLabel": {
+    tl: (p) => `${p.term}. Pindutin para makita ang kahulugan.`,
+    en: (p) => `${p.term}. Tap to see its definition.`,
+  },
+  "a11y.termHint": {
+    tl: "Magbukas ng maikling paliwanag sa term na ito",
+    en: "Opens a short explanation of this term",
+  },
+  "a11y.highlightHint": {
+    tl: "Pumili kung kokopyahin o itatanong kay Flora",
+    en: "Choose to copy or ask Flora about it",
+  },
+  "avatar.withName": {
+    tl: (p) => `Avatar ni ${p.name}`,
+    en: (p) => `${p.name} avatar`,
+  },
+  "avatar.profile": { tl: "Avatar ng profile", en: "Profile avatar" },
+  "tts.readAloud": {
+    tl: (p) => `Basahin nang malakas ang ${p.label}`,
+    en: (p) => `Read ${p.label} aloud`,
+  },
+  "tts.stopReading": {
+    tl: (p) => `Itigil ang pagbasa ng ${p.label}`,
+    en: (p) => `Stop reading ${p.label}`,
+  },
+  "speech.permissionDenied": {
+    tl: "Hindi pinayagan ang microphone.",
+    en: "Microphone permission was denied.",
+  },
+  "speech.startFailed": {
+    tl: "Hindi masimulan ang speech recognition.",
+    en: "Unable to start speech recognition.",
+  },
+  "tts.loadVoicesFailed": {
+    tl: "Hindi ma-load ang mga boses.",
+    en: "Unable to load voices.",
+  },
+  "tts.playbackFailed": {
+    tl: "Hindi napatugtog ang boses.",
+    en: "Speech playback failed.",
+  },
+  "tts.speakFailed": {
+    tl: "Hindi mabasa ang text.",
+    en: "Unable to speak the text.",
+  },
+  "tts.preview": {
+    tl: "Kumusta! Handa na akong makinig sa iyo.",
+    en: "Hello! I'm ready to listen to you.",
+  },
   "common.offlineTitle": { tl: "Wala kang internet", en: "You're offline" },
   "common.offlineMessage": {
     tl: "Pwede ka pa ring magbasa ng gabay sa pag-aalaga at mag-record ng scan offline. Awtomatikong mau-upload ang mga na-save na recording. Babalik ang diagnosis, Flora, at profile kapag online ka na.",
@@ -297,6 +348,10 @@ export const translations: TranslationDictionary = {
     tl: "Hindi magkatugma ang mga password.",
     en: "The passwords don't match.",
   },
+  "auth.forgot.digitA11y": {
+    tl: (p) => `Numero ${p.index}`,
+    en: (p) => `Digit ${p.index}`,
+  },
   "auth.forgot.invalidEmail": {
     tl: "Ilagay ang tamang email address.",
     en: "Enter a valid email address.",
@@ -506,6 +561,57 @@ export const translations: TranslationDictionary = {
   "home.openChat": { tl: "Kausapin si Flora", en: "Chat with Flora" },
   "home.offlineBadge": { tl: "Offline mode", en: "Offline mode" },
   "home.agriTip": { tl: "Agri tip", en: "Agri tip" },
+  "tipCategory.pestPrevention": {
+    tl: "Pag-iwas sa peste",
+    en: "Pest prevention",
+  },
+  "tipCategory.watering": { tl: "Pagdidilig", en: "Watering" },
+  "tipCategory.sanitation": { tl: "Kalinisan", en: "Sanitation" },
+  "tipCategory.diseaseMonitoring": {
+    tl: "Pagsubaybay sa sakit",
+    en: "Disease monitoring",
+  },
+  "tipCategory.plantCare": {
+    tl: "Pag-aalaga ng halaman",
+    en: "Plant care",
+  },
+  "tipCategory.monitoring": { tl: "Pagsubaybay", en: "Monitoring" },
+  "tipCategory.diseasePrevention": {
+    tl: "Pag-iwas sa sakit",
+    en: "Disease prevention",
+  },
+  "tipCategory.symptomAwareness": {
+    tl: "Pagkilala sa sintomas",
+    en: "Symptom awareness",
+  },
+  "tipCategory.safePestManagement": {
+    tl: "Ligtas na pest control",
+    en: "Safe pest management",
+  },
+  "tipCategory.weedManagement": {
+    tl: "Pagkontrol ng damo",
+    en: "Weed management",
+  },
+  "location.turnOnToSee": {
+    tl: "I-on ang location para makita kung nasaan ka.",
+    en: "Turn on location to see where you are.",
+  },
+  "location.offInSettings": {
+    tl: "Naka-off ang location para sa SIPAT. I-enable ito sa Settings.",
+    en: "Location is off for SIPAT. Enable it in Settings.",
+  },
+  "location.deviceOff": {
+    tl: "Naka-off ang location ng device. I-on ito para makita ang lugar mo.",
+    en: "Device location is off. Turn it on to see your place.",
+  },
+  "location.noFix": {
+    tl: "Hindi makuha ang lokasyon. Pindutin para subukan ulit.",
+    en: "Couldn't get a location fix. Tap to try again.",
+  },
+  "location.readFailed": {
+    tl: "Hindi mabasa ang lokasyon mo. Pindutin para subukan ulit.",
+    en: "Couldn't read your location. Tap to try again.",
+  },
 
   // ---------------------------------------------------------------------------
   // Weather
@@ -556,6 +662,7 @@ export const translations: TranslationDictionary = {
     en: "Local weather information cannot be displayed right now.",
   },
   "weather.unavailable": { tl: "Hindi available", en: "Unavailable" },
+  "weather.yourArea": { tl: "Lugar mo", en: "Your area" },
   "weather.noData": { tl: "Walang data", en: "No data" },
   "weather.unavailableBody": {
     tl: "Hindi maipakita ang local conditions ngayon. Hindi ito makakaapekto sa diagnosis ng pananim mo.",
@@ -964,6 +1071,10 @@ export const translations: TranslationDictionary = {
   // Evidence preview
   // ---------------------------------------------------------------------------
   "evidence.title": { tl: "Ebidensya", en: "Evidence" },
+  "evidence.loadError": {
+    tl: "Hindi ma-load ang impormasyon ng sakit",
+    en: "Failed to load disease info",
+  },
   "evidence.subtitle": {
     tl: "Mga na-detect na bahagi ng halaman",
     en: "Detected plant areas",
@@ -1173,7 +1284,109 @@ export const translations: TranslationDictionary = {
     tl: "Hindi na-record ang video. Subukan ulit.",
     en: "Failed to record video. Please try again.",
   },
+  "scan.uploadsSyncedTitle": {
+    tl: "Na-upload ang mga scan",
+    en: "Scans uploaded",
+  },
+  "scan.uploadsSyncedBody": {
+    tl: (p) =>
+      `Matagumpay na na-upload ang ${p.count} naka-save na video.`,
+    en: (p) =>
+      `${p.count} saved ${Number(p.count) === 1 ? "video was" : "videos were"} uploaded successfully.`,
+  },
 
+  "chat.title": { tl: "Flora", en: "Flora" },
+  "chat.subtitle": {
+    tl: "AI na katulong sa pananim",
+    en: "AI crop assistant",
+  },
+  "chat.emptyTitle": {
+    tl: "Magtanong kahit ano kay Flora",
+    en: "Ask Flora anything",
+  },
+  "chat.emptyBody": {
+    tl: "Problema sa pananim, peste, pagdidilig, pataba — magpadala ng tanong sa ibaba para magsimula.",
+    en: "Crop problems, pests, watering, fertilizer — send a question below to start.",
+  },
+  "chat.thinking": { tl: "Nag-iisip si Flora...", en: "Flora is thinking..." },
+  "chat.listen": { tl: "Pakinggan", en: "Listen" },
+  "chat.stop": { tl: "Itigil", en: "Stop" },
+  "chat.readAloudA11y": {
+    tl: "Basahin nang malakas ang sagot na ito",
+    en: "Read this reply aloud",
+  },
+  "chat.stopReadingA11y": {
+    tl: "Itigil ang pagbasa ng sagot na ito",
+    en: "Stop reading this reply",
+  },
+  "chat.goBack": { tl: "Bumalik", en: "Go back" },
+  "chat.voiceComingSoon": {
+    tl: "Malapit na ang voice questions.",
+    en: "Voice questions are coming soon.",
+  },
+  "chat.ttsErrorTitle": { tl: "Text to speech", en: "Text to speech" },
+  "chat.copied": { tl: "Nakopya", en: "Copied" },
+  "chat.copyFailedTitle": { tl: "Hindi nakopya", en: "Copy failed" },
+  "chat.copyFailedBody": {
+    tl: "Hindi nakopya ang text.",
+    en: "The text could not be copied.",
+  },
+  "chat.askAbout": {
+    tl: (p) => `Ano ang ${p.term}?`,
+    en: (p) => `What is ${p.term}?`,
+  },
+  "chat.composerListening": { tl: "Nakikinig...", en: "Listening..." },
+  "chat.composerPlaceholder": {
+    tl: "Mag-message kay Flora...",
+    en: "Message Flora...",
+  },
+  "chat.messageFloraA11y": {
+    tl: "Mag-message kay Flora",
+    en: "Message Flora",
+  },
+  "chat.startVoiceA11y": {
+    tl: "Simulan ang voice recognition",
+    en: "Start voice recognition",
+  },
+  "chat.stopVoiceA11y": {
+    tl: "Itigil ang voice recognition",
+    en: "Stop voice recognition",
+  },
+  "chat.sendA11y": { tl: "Ipadala ang message", en: "Send message" },
+  "chat.genericError": {
+    tl: "Hindi maabot si Flora ngayon. Subukan ulit.",
+    en: "Couldn't reach Flora right now. Please try again.",
+  },
+  "highlight.dismiss": {
+    tl: "Isara ang mga opsyon",
+    en: "Dismiss options",
+  },
+  "highlight.close": { tl: "Isara", en: "Close" },
+  "highlight.eyebrow": {
+    tl: "NAKA-HIGHLIGHT NA TERM",
+    en: "HIGHLIGHTED TERM",
+  },
+  "highlight.copyA11y": {
+    tl: (p) => `Kopyahin ang ${p.term}`,
+    en: (p) => `Copy ${p.term}`,
+  },
+  "highlight.copy": { tl: "Kopyahin", en: "Copy" },
+  "highlight.copyHint": {
+    tl: "I-save ang term sa clipboard",
+    en: "Save the term to your clipboard",
+  },
+  "highlight.askA11y": {
+    tl: (p) => `Tanungin si Flora tungkol sa ${p.term}`,
+    en: (p) => `Ask Flora about ${p.term}`,
+  },
+  "highlight.askTitle": {
+    tl: "Itanong kay Flora ang tungkol dito",
+    en: "Ask Flora about this",
+  },
+  "highlight.askHint": {
+    tl: "Ipadala bilang bagong tanong",
+    en: "Send it as a new question",
+  },
   "preview.title": { tl: "Preview", en: "Preview" },
   "preview.noVideo": { tl: "Walang video", en: "No video" },
   "preview.noVideoBody": {
@@ -1328,19 +1541,6 @@ export const translations: TranslationDictionary = {
   // ---------------------------------------------------------------------------
   // Chat
   // ---------------------------------------------------------------------------
-  "chat.title": { tl: "Flora", en: "Flora" },
-  "chat.subtitle": {
-    tl: "Ang AI assistant mo sa pananim",
-    en: "Your AI crop assistant",
-  },
-  "chat.emptyTitle": {
-    tl: "Kumusta ang pananim mo?",
-    en: "How are your crops?",
-  },
-  "chat.emptyBody": {
-    tl: "Magtanong tungkol sa sakit, peste, o pag-aalaga ng pananim.",
-    en: "Ask about diseases, pests, or caring for your crops.",
-  },
   "chat.placeholder": {
     tl: "Magtanong tungkol sa iyong pananim...",
     en: "Ask something about your crops...",
@@ -1358,13 +1558,7 @@ export const translations: TranslationDictionary = {
     en: "Stop reading",
   },
   "chat.copy": { tl: "Kopyahin", en: "Copy" },
-  "chat.copied": { tl: "Nakopya", en: "Copied" },
   "chat.copyFailed": { tl: "Hindi makopya", en: "Couldn't copy" },
-  "chat.copyFailedBody": { tl: "Subukan ulit.", en: "Please try again." },
-  "chat.askAbout": {
-    tl: (p) => `Itanong tungkol sa "${p.term}"`,
-    en: (p) => `Ask about "${p.term}"`,
-  },
   "chat.highlightHint": {
     tl: "Pumili ng aksyon",
     en: "Choose an action",
@@ -1384,13 +1578,226 @@ export const translations: TranslationDictionary = {
     tl: "Nagta-type si Flora...",
     en: "Flora is typing...",
   },
-  "chat.voiceComingSoon": {
-    tl: "Malapit na ang voice input.",
-    en: "Voice input is coming soon.",
-  },
   "chat.listeningHint": {
     tl: "Magsalita ka lang, nakikinig si Flora.",
     en: "Go ahead and speak, Flora is listening.",
+  },
+
+  // ---------------------------------------------------------------------------
+  // Profile
+  // ---------------------------------------------------------------------------
+  "profile.loadError": {
+    tl: "Hindi ma-load ang profile mo",
+    en: "Failed to load your profile",
+  },
+  "profile.editTitle": {
+    tl: "I-edit ang profile",
+    en: "Edit Profile",
+  },
+  "profile.editSubtitle": {
+    tl: "Panatilihing updated ang profile ng magsasaka",
+    en: "Keep your farmer profile up to date",
+  },
+  "profile.goBack": { tl: "Bumalik", en: "Go back" },
+  "profile.personalInfo": {
+    tl: "Personal na impormasyon",
+    en: "Personal Information",
+  },
+  "profile.fullName": { tl: "Buong pangalan", en: "Full name" },
+  "profile.fullNamePlaceholder": {
+    tl: "Ilagay ang buong pangalan",
+    en: "Enter your full name",
+  },
+  "profile.phoneNumber": {
+    tl: "Numero ng telepono",
+    en: "Phone number",
+  },
+  "profile.phonePlaceholder": {
+    tl: "hal. 0917 123 4567",
+    en: "e.g. 0917 123 4567",
+  },
+  "profile.farmLocation": { tl: "Lokasyon ng bukid", en: "Farm Location" },
+  "profile.farmHint": {
+    tl: "Opsyonal ang lahat ng field. Ilagay ang naaangkop sa bukid mo.",
+    en: "All fields are optional. Add what applies to your farm.",
+  },
+  "profile.province": { tl: "Probinsya", en: "Province" },
+  "profile.provincePlaceholder": { tl: "hal. Laguna", en: "e.g. Laguna" },
+  "profile.municipality": {
+    tl: "Munisipalidad / Lungsod",
+    en: "Municipality / City",
+  },
+  "profile.municipalityPlaceholder": {
+    tl: "hal. Los Baños",
+    en: "e.g. Los Baños",
+  },
+  "profile.barangay": { tl: "Barangay", en: "Barangay" },
+  "profile.barangayPlaceholder": {
+    tl: "hal. Batong Malake",
+    en: "e.g. Batong Malake",
+  },
+  "profile.preferredCrops": {
+    tl: "Mga gustong pananim",
+    en: "Preferred Crops",
+  },
+  "profile.preferredCropsHint": {
+    tl: "Piliin ang mga pananim na madalas mong itanim.",
+    en: "Select the crops you grow most often.",
+  },
+  "profile.saveChanges": { tl: "I-save ang mga pagbabago", en: "Save Changes" },
+  "profile.saveA11y": {
+    tl: "I-save ang profile",
+    en: "Save profile",
+  },
+  "profile.nameTooShortTitle": {
+    tl: "Masyadong maikli ang pangalan",
+    en: "Name is too short",
+  },
+  "profile.nameTooShortBody": {
+    tl: "Maglagay ng hindi bababa sa 2 characters para sa pangalan mo.",
+    en: "Please enter at least 2 characters for your name.",
+  },
+  "profile.invalidPhoneTitle": {
+    tl: "Invalid na numero ng telepono",
+    en: "Invalid phone number",
+  },
+  "profile.invalidPhoneBody": {
+    tl: "Gumamit lang ng numero, space, plus, dash o parentheses.",
+    en: "Use digits, spaces, plus, dash or parentheses only.",
+  },
+  "profile.updatedTitle": {
+    tl: "Na-update ang profile",
+    en: "Profile updated",
+  },
+  "profile.updatedBody": {
+    tl: "Naka-save na ang mga pagbabago sa profile mo.",
+    en: "Your profile changes have been saved.",
+  },
+  "profile.saveErrorTitle": {
+    tl: "Hindi ma-save ang profile",
+    en: "Couldn't save profile",
+  },
+  "profile.saveErrorBody": {
+    tl: "Tingnan ang koneksyon at subukan ulit.",
+    en: "Please check your connection and try again.",
+  },
+  "password.title": {
+    tl: "Palitan ang password",
+    en: "Change Password",
+  },
+  "password.subtitle": {
+    tl: "Panatilihing secure ang account mo",
+    en: "Keep your account secure",
+  },
+  "password.goBack": { tl: "Bumalik", en: "Go back" },
+  "password.heroTitle": {
+    tl: "Password at seguridad",
+    en: "Password & Security",
+  },
+  "password.heroText": {
+    tl: "Ligtas na pinamamahalaan ng Clerk ang password mo. Hindi ito iniimbak o naa-access ng SIPAT.",
+    en: "Your password is securely managed by Clerk. SIPAT does not store or have access to your password.",
+  },
+  "password.sectionUpdate": {
+    tl: "I-UPDATE ANG PASSWORD",
+    en: "UPDATE PASSWORD",
+  },
+  "password.current": {
+    tl: "Kasalukuyang password",
+    en: "Current password",
+  },
+  "password.currentPlaceholder": {
+    tl: "Ilagay ang kasalukuyang password",
+    en: "Enter your current password",
+  },
+  "password.new": { tl: "Bagong password", en: "New password" },
+  "password.newPlaceholder": {
+    tl: "Hindi bababa sa 8 characters",
+    en: "At least 8 characters",
+  },
+  "password.confirm": {
+    tl: "Kumpirmahin ang bagong password",
+    en: "Confirm new password",
+  },
+  "password.confirmPlaceholder": {
+    tl: "Ulitin ang bagong password",
+    en: "Re-enter your new password",
+  },
+  "password.tip": {
+    tl: "Gumamit ng hindi bababa sa 8 characters na may halo ng letra, numero at simbolo.",
+    en: "Use at least 8 characters with a mix of letters, numbers and symbols.",
+  },
+  "password.sectionSecurity": {
+    tl: "SEGURIDAD NG ACCOUNT",
+    en: "ACCOUNT SECURITY",
+  },
+  "password.noPasswordTitle": {
+    tl: "Walang password na magagamit",
+    en: "No password available",
+  },
+  "password.noPasswordBody": {
+    tl: "Gumagamit ang account na ito ng social provider para mag-sign in, kaya walang password na mababago dito.",
+    en: "This account signs in with a social provider, so there is no password to change here.",
+  },
+  "password.updateButton": {
+    tl: "I-update ang password",
+    en: "Update Password",
+  },
+  "password.notSignedInTitle": {
+    tl: "Hindi naka-sign in",
+    en: "Not signed in",
+  },
+  "password.notSignedInBody": {
+    tl: "Mag-sign in ulit.",
+    en: "Please sign in again.",
+  },
+  "password.currentRequiredTitle": {
+    tl: "Kailangan ang kasalukuyang password",
+    en: "Current password required",
+  },
+  "password.currentRequiredBody": {
+    tl: "Ilagay ang kasalukuyang password para magpatuloy.",
+    en: "Enter your current password to continue.",
+  },
+  "password.tooShortTitle": {
+    tl: "Masyadong maikli ang password",
+    en: "Password is too short",
+  },
+  "password.tooShortBody": {
+    tl: (p) => `Gumamit ng hindi bababa sa ${p.count} characters.`,
+    en: (p) => `Use at least ${p.count} characters.`,
+  },
+  "password.mismatchTitle": {
+    tl: "Hindi magkatugma ang password",
+    en: "Passwords don't match",
+  },
+  "password.mismatchBody": {
+    tl: "Siguraduhing magkatugma ang dalawang bagong password.",
+    en: "Make sure both new password fields match.",
+  },
+  "password.sameTitle": {
+    tl: "Pumili ng bagong password",
+    en: "Choose a new password",
+  },
+  "password.sameBody": {
+    tl: "Dapat iba ang bagong password sa kasalukuyan.",
+    en: "Your new password must be different from the current one.",
+  },
+  "password.updatedTitle": {
+    tl: "Na-update ang password",
+    en: "Password updated",
+  },
+  "password.updatedBody": {
+    tl: "Matagumpay na napalitan ang password mo.",
+    en: "Your password has been changed successfully.",
+  },
+  "password.changeFailedTitle": {
+    tl: "Hindi ma-change ang password",
+    en: "Couldn't change password",
+  },
+  "password.checkCurrentBody": {
+    tl: "Tingnan ang kasalukuyang password at subukan ulit.",
+    en: "Please check your current password and try again.",
   },
 
   // ---------------------------------------------------------------------------

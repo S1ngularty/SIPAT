@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { diagnosisApi } from "../diagnosisApi";
 import type { DiseaseInfo } from "../diagnosisTypes";
+import { useTranslation } from "../../../i18n";
 
 interface UseEvidencePreviewResult {
   diseaseInfo: DiseaseInfo | null;
@@ -13,6 +14,7 @@ export const useEvidencePreview = (
   crop: string,
   condition: string,
 ): UseEvidencePreviewResult => {
+  const { t } = useTranslation();
   const [diseaseInfo, setDiseaseInfo] = useState<DiseaseInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -28,11 +30,11 @@ export const useEvidencePreview = (
 
       setDiseaseInfo(info);
     } catch (err: any) {
-      setError(err?.message ?? "Failed to load disease info");
+      setError(err?.message ?? t("evidence.loadError"));
     } finally {
       setIsLoading(false);
     }
-  }, [crop, condition]);
+  }, [crop, condition, t]);
 
   useEffect(() => {
     load();

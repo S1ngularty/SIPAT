@@ -173,7 +173,7 @@ export default function AnimatedSplashScreen({
       <Animated.View
         accessible
         accessibilityRole="image"
-        accessibilityLabel="SIPAT logo"
+        accessibilityLabel={t("common.appLogo")}
         style={[
           styles.logo,
           {

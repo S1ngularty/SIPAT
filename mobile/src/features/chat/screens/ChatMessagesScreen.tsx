@@ -27,6 +27,7 @@ import type { ChatMessage } from "../chatTypes";
 import type { UserStackParamList } from "../../../navigations/UserNavigation";
 import { Wave } from "react-native-animated-spinkit";
 import { useTextToSpeech } from "../../../module/text-to-speech/hook/useTextToSpeech";
+import { useTranslation } from "../../../i18n";
 
 const BORDER = "#E3E8E0";
 const SUGGESTION_FILL = "#F6FAF1";
@@ -50,6 +51,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
   messageId,
   isSpeaking,
 }) => {
+  const { t } = useTranslation();
   const isUser = message.role === "user";
   const entrance = useRef(new Animated.Value(isUser ? 1 : 0)).current;
 
@@ -114,7 +116,9 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
             onPress={handleSpeakPress}
             accessibilityRole="button"
             accessibilityLabel={
-              isSpeaking ? "Stop reading this reply" : "Read this reply aloud"
+              isSpeaking
+                ? t("chat.stopReadingA11y")
+                : t("chat.readAloudA11y")
             }
             accessibilityState={{ selected: isSpeaking }}
             hitSlop={8}
@@ -135,7 +139,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
             <Text
               style={[styles.speakLabel, isSpeaking && styles.speakLabelActive]}
             >
-              {isSpeaking ? "Stop" : "Listen"}
+              {isSpeaking ? t("chat.stop") : t("chat.listen")}
             </Text>
           </Pressable>
         )}
@@ -144,33 +148,39 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
   );
 };
 
-const TypingBubble: React.FC = () => (
-  <View style={[styles.row, styles.rowAssistant]}>
-    <View style={[styles.bubble, styles.assistantBubble, styles.typingBubble]}>
-      <Wave size={22} color={colors.textMuted} />
-      <Text style={styles.typingText}>Flora is thinking...</Text>
-    </View>
-  </View>
-);
+const TypingBubble: React.FC = () => {
+  const { t } = useTranslation();
 
-const EmptyChat: React.FC = () => (
-  <View style={styles.empty}>
-    <View style={styles.emptyIcon}>
-      <Sparkles size={26} color={colors.green} strokeWidth={1.9} />
+  return (
+    <View style={[styles.row, styles.rowAssistant]}>
+      <View style={[styles.bubble, styles.assistantBubble, styles.typingBubble]}>
+        <Wave size={22} color={colors.textMuted} />
+        <Text style={styles.typingText}>{t("chat.thinking")}</Text>
+      </View>
     </View>
-    <Text style={styles.emptyTitle}>Ask Flora anything</Text>
-    <Text style={styles.emptyBody}>
-      Crop problems, pests, watering, fertilizer — send a question below to
-      start.
-    </Text>
-  </View>
-);
+  );
+};
+
+const EmptyChat: React.FC = () => {
+  const { t } = useTranslation();
+
+  return (
+    <View style={styles.empty}>
+      <View style={styles.emptyIcon}>
+        <Sparkles size={26} color={colors.green} strokeWidth={1.9} />
+      </View>
+      <Text style={styles.emptyTitle}>{t("chat.emptyTitle")}</Text>
+      <Text style={styles.emptyBody}>{t("chat.emptyBody")}</Text>
+    </View>
+  );
+};
 
 /**
  * Full conversation screen. The history lives in `ChatProvider`, so going back
  * to Home and reopening the chat keeps every previous turn.
  */
 export const ChatMessagesScreen: React.FC<Props> = ({ navigation }) => {
+  const { t, language } = useTranslation();
   const { messages, isSending, error, send, retry } = useChatbot();
   const listRef = useRef<FlatList<ChatMessage>>(null);
   const suggestionsFade = useRef(new Animated.Value(1)).current;
@@ -206,14 +216,15 @@ export const ChatMessagesScreen: React.FC<Props> = ({ navigation }) => {
   }, [isSpeaking]);
 
   useEffect(() => {
-    if (speechError) showToast("error", "Text to speech", speechError);
-  }, [speechError]);
+    if (speechError)
+      showToast("error", t("chat.ttsErrorTitle"), speechError);
+  }, [speechError, t]);
 
   /**
    * Quick prompts docked above the composer — same rotating pool as the Home
    * bar: a shuffled 2–4 questions, replaced every 15 s.
    */
-  const questions = useRotatingQuestions(chatQuestions, {
+  const questions = useRotatingQuestions(chatQuestions[language], {
     intervalMs: 15_000,
     minCount: 2,
     maxCount: 4,
@@ -246,18 +257,25 @@ export const ChatMessagesScreen: React.FC<Props> = ({ navigation }) => {
   }, [retry]);
 
   const handleMicPress = useCallback(() => {
-    Alert.alert("Flora", "Voice questions are coming soon.");
-  }, []);
+    Alert.alert(t("chat.title"), t("chat.voiceComingSoon"));
+  }, [t]);
 
-  const copyTerm = useCallback(async (term: string) => {
-    try {
-      await Clipboard.setStringAsync(term);
-      showToast("success", "Copied", term);
-    } catch (error) {
-      console.error("Copy highlighted term failed:", error);
-      showToast("error", "Copy failed", "Hindi nakopya ang text.");
-    }
-  }, []);
+  const copyTerm = useCallback(
+    async (term: string) => {
+      try {
+        await Clipboard.setStringAsync(term);
+        showToast("success", t("chat.copied"), term);
+      } catch (error) {
+        console.error("Copy highlighted term failed:", error);
+        showToast(
+          "error",
+          t("chat.copyFailedTitle"),
+          t("chat.copyFailedBody"),
+        );
+      }
+    },
+    [t],
+  );
 
   /** Opens the custom sheet for a tapped highlighted term. */
   const handleHighlightPress = useCallback((term: string) => {
@@ -279,9 +297,9 @@ export const ChatMessagesScreen: React.FC<Props> = ({ navigation }) => {
   const handleAskHighlight = useCallback(
     (term: string) => {
       setHighlightTerm(null);
-      void send(`Ano ang ${term}?`);
+      void send(t("chat.askAbout", { term }));
     },
-    [send],
+    [send, t],
   );
 
   /** Keep the latest message visible when the keyboard opens. */
@@ -299,7 +317,7 @@ export const ChatMessagesScreen: React.FC<Props> = ({ navigation }) => {
         <Pressable
           onPress={navigation.goBack}
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t("chat.goBack")}
           hitSlop={8}
           style={({ pressed }) => [
             styles.backButton,
@@ -312,9 +330,9 @@ export const ChatMessagesScreen: React.FC<Props> = ({ navigation }) => {
         <View style={styles.headerText}>
           <View style={styles.titleRow}>
             <Sparkles size={16} color={colors.green} strokeWidth={2.2} />
-            <Text style={styles.title}>Flora</Text>
+            <Text style={styles.title}>{t("chat.title")}</Text>
           </View>
-          <Text style={styles.subtitle}>AI crop assistant</Text>
+          <Text style={styles.subtitle}>{t("chat.subtitle")}</Text>
         </View>
       </View>
 
@@ -361,13 +379,15 @@ export const ChatMessagesScreen: React.FC<Props> = ({ navigation }) => {
                   <Pressable
                     onPress={handleRetry}
                     accessibilityRole="button"
-                    accessibilityLabel="Try again"
+                    accessibilityLabel={t("common.tryAgain")}
                     style={({ pressed }) => [
                       styles.retryButton,
                       pressed && styles.pressed,
                     ]}
                   >
-                    <Text style={styles.retryText}>Try again</Text>
+                    <Text style={styles.retryText}>
+                      {t("common.tryAgain")}
+                    </Text>
                   </Pressable>
                 </View>
               </View>

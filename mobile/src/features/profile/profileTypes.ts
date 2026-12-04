@@ -52,7 +52,7 @@ export const PREFERRED_CROPS: PreferredCropOption[] = [
 /** `tomato` → `Tomato`/`Kamatis`; falls back to the raw value for unknown crops. */
 export const formatCropLabel = (
   value: string,
-  language: Language = "en",
+  language: Language = "tl",
 ): string => {
   const crop = PREFERRED_CROPS.find((option) => option.value === value);
   return crop ? getCropLabel(language, crop.value) : value;
@@ -61,7 +61,7 @@ export const formatCropLabel = (
 /** `["tomato", "pepper"]` → `Tomato, Pepper`. */
 export const formatPreferredCrops = (
   crops?: string[],
-  language: Language = "en",
+  language: Language = "tl",
 ): string =>
   crops?.length
     ? crops.map((crop) => formatCropLabel(crop, language)).join(", ")
@@ -70,7 +70,7 @@ export const formatPreferredCrops = (
 /** Provinces are broad; the app only needs a readable single-line label. */
 export const formatFarmLocation = (
   location?: FarmLocation,
-  language: Language = "en",
+  language: Language = "tl",
 ): string =>
   [location?.barangay, location?.municipality, location?.province]
     .filter((part): part is string => Boolean(part?.trim()))

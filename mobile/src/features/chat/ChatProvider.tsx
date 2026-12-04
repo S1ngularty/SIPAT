@@ -10,8 +10,7 @@ import React, {
 import { useAuth } from "@clerk/expo";
 import { chatbotApi } from "./chatApi";
 import type { ChatbotContext, ChatMessage } from "./chatTypes";
-
-const GENERIC_ERROR = "Couldn't reach Flora right now. Please try again.";
+import { useTranslation } from "../../i18n";
 
 export type ChatContextValue = {
   messages: ChatMessage[];
@@ -32,6 +31,7 @@ const ChatContext = createContext<ChatContextValue | null>(null);
 export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
+  const { t } = useTranslation();
   const { getToken } = useAuth();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -71,13 +71,13 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({
         setMessages(next);
       } catch (requestError) {
         console.error("Chatbot request failed:", requestError);
-        setError(GENERIC_ERROR);
+        setError(t("chat.genericError"));
       } finally {
         inFlightRef.current = false;
         setIsSending(false);
       }
     },
-    [],
+    [t],
   );
 
   const send = useCallback(

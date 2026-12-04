@@ -248,7 +248,7 @@ const HomeScreen: React.FC = () => {
   const homeProblems = useMemo(() => getCropProblems().slice(0, 3), []);
 
   /** Picked once per app session (module-level), so it's stable while open. */
-  const tip = getSessionTip();
+  const tip = getSessionTip(language);
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>

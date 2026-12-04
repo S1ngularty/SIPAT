@@ -36,7 +36,7 @@ export const ChatPromptBar: React.FC<Props> = ({
   suggestions,
   isSending = false,
 }) => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const resolvedLabel = label ?? t("home.flora");
   const resolvedHint = hint ?? t("home.floraHint");
   const resolvedPlaceholder = placeholder ?? t("home.floraPlaceholder");
@@ -56,7 +56,7 @@ export const ChatPromptBar: React.FC<Props> = ({
   const previousDraft = useRef("");
   const voiceSessionActive = useRef(false);
 
-  const pool = suggestions ?? chatQuestions;
+  const pool = suggestions ?? chatQuestions[language];
 
   const questions = useRotatingQuestions(pool, {
     enabled: suggestions === undefined,
