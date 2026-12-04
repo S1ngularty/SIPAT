@@ -3,6 +3,7 @@ import {
   ExpoSpeechRecognitionModule,
   useSpeechRecognitionEvent,
 } from "expo-speech-recognition";
+import { useTranslation } from "../../../i18n";
 
 /** Collapses the extra whitespace native engines sometimes emit. */
 const normalize = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -44,6 +45,7 @@ const mergeTranscript = (existing: string, incoming: string): string => {
 };
 
 export function useSpeechRecognition() {
+  const { t, language } = useTranslation();
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -126,23 +128,21 @@ export function useSpeechRecognition() {
         await ExpoSpeechRecognitionModule.requestMicrophonePermissionsAsync();
 
       if (!permission.granted) {
-        setError("Microphone permission was denied.");
+        setError(t("speech.permissionDenied"));
         return;
       }
 
       ExpoSpeechRecognitionModule.start({
-        lang: "fil-PH",
+        lang: language === "en" ? "en-US" : "fil-PH",
         interimResults: true,
         continuous: true,
       });
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to start speech recognition."
+        err instanceof Error ? err.message : t("speech.startFailed")
       );
     }
-  }, []);
+  }, [language, t]);
 
   const stopListening = useCallback(() => {
     ExpoSpeechRecognitionModule.stop();

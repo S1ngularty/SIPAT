@@ -11,6 +11,7 @@ import { Bell, MessageCircle } from "lucide-react-native";
 import { ProfileAvatar } from "../../../components/common/ProfileAvatar";
 import { CircularIconButton } from "../../../components/ui/CircularIconButton";
 import { colors, spacing } from "../../../theme";
+import { useTranslation } from "../../../i18n";
 
 type Props = {
   name: string;
@@ -26,11 +27,11 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-const getGreeting = (): string => {
+const getGreetingKey = () => {
   const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
+  if (hour < 12) return "home.greetingMorning" as const;
+  if (hour < 18) return "home.greetingAfternoon" as const;
+  return "home.greetingEvening" as const;
 };
 
 /**
@@ -48,6 +49,7 @@ export const GreetingHeader: React.FC<Props> = ({
   style,
 }) => {
   const onDark = tone === "light";
+  const { t } = useTranslation();
 
   const identity = (
     <>
@@ -60,7 +62,7 @@ export const GreetingHeader: React.FC<Props> = ({
           style={[styles.greeting, onDark && styles.greetingOnDark]}
           numberOfLines={1}
         >
-          {getGreeting()}
+          {t(getGreetingKey())}
         </Text>
         <Text
           style={[styles.name, onDark && styles.nameOnDark]}
@@ -80,7 +82,7 @@ export const GreetingHeader: React.FC<Props> = ({
         <Pressable
           onPress={onPressAvatar}
           accessibilityRole="button"
-          accessibilityLabel="Open profile"
+          accessibilityLabel={t("home.openProfile")}
           hitSlop={6}
           style={({ pressed }) => [styles.identity, pressed && styles.pressed]}
         >
@@ -95,7 +97,7 @@ export const GreetingHeader: React.FC<Props> = ({
           {onPressChat ? (
             <CircularIconButton
               onPress={onPressChat}
-              accessibilityLabel="Open the Flora chat"
+              accessibilityLabel={t("home.openChat")}
               variant={onDark ? "outline" : "solid"}
             >
               <MessageCircle
@@ -109,7 +111,7 @@ export const GreetingHeader: React.FC<Props> = ({
           {onPressNotifications ? (
             <CircularIconButton
               onPress={onPressNotifications}
-              accessibilityLabel="View recent activity"
+              accessibilityLabel={t("home.openNotifications")}
               variant={onDark ? "outline" : "solid"}
             >
               <Bell size={20} color={colors.textOnDark} strokeWidth={1.8} />

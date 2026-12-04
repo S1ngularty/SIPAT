@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Speech from "expo-speech";
+import { useTranslation } from "../../../i18n";
+import type { Language } from "../../../i18n/types";
 
 const DEFAULT_VOICE_ID = "fil-ph-x-fie-local";
-const SPEECH_LANGUAGE = "fil-PH";
 
 /** Highest chunk size we will send to the platform engine at once. */
 const MAX_CHUNK_LENGTH = 3000;
@@ -26,19 +27,24 @@ export type LabeledVoice = Speech.Voice & {
  * Voice identifiers differ per platform (Android exposes the `fil-ph-x-*` ids
  * above, iOS uses Apple's own bundles), so fall back to the voice language.
  */
-const isFilipinoVoice = (voice: Speech.Voice) =>
-  voice.identifier in VOICE_LABELS ||
-  (voice.language ?? "").toLowerCase().startsWith("fil");
+const isVoiceForLanguage = (voice: Speech.Voice, language: Language) =>
+  language === "en"
+    ? (voice.language ?? "").toLowerCase().startsWith("en")
+    : voice.identifier in VOICE_LABELS ||
+      (voice.language ?? "").toLowerCase().startsWith("fil");
 
 const isOfflineVoice = (voice: Speech.Voice) =>
   voice.identifier.endsWith("-local");
 
-const labelForVoice = (voice: Speech.Voice): string => {
-  const known = VOICE_LABELS[voice.identifier];
+const labelForVoice = (voice: Speech.Voice, language: Language): string => {
+  if (language !== "en") {
+    const known = VOICE_LABELS[voice.identifier];
 
-  if (known) return known;
+    if (known) return known;
+  }
 
-  const name = voice.name?.trim() || "Filipino";
+  const name =
+    voice.name?.trim() || (language === "en" ? "English" : "Filipino");
 
   return `${name} (${isOfflineVoice(voice) ? "Offline" : "HD"})`;
 };
@@ -75,6 +81,8 @@ const splitForSpeech = (text: string, maxLength: number): string[] => {
 };
 
 export function useTextToSpeech() {
+  const { t, language } = useTranslation();
+  const speechLanguage = language === "en" ? "en-US" : "fil-PH";
   const [voices, setVoices] = useState<LabeledVoice[]>([]);
   const [selectedVoice, setSelectedVoice] = useState<string | null>(
     DEFAULT_VOICE_ID
@@ -98,7 +106,7 @@ export function useTextToSpeech() {
     };
   }, []);
 
-  // Load the Filipino voices once when the hook is mounted.
+  // Load voices for the active language whenever the language changes.
   useEffect(() => {
     let isMounted = true;
 
@@ -108,11 +116,11 @@ export function useTextToSpeech() {
 
         const availableVoices = await Speech.getAvailableVoicesAsync();
 
-        const filipinoVoices = availableVoices
-          .filter(isFilipinoVoice)
+        const matchingVoices = availableVoices
+          .filter((voice) => isVoiceForLanguage(voice, language))
           .map((voice) => ({
             ...voice,
-            label: labelForVoice(voice),
+            label: labelForVoice(voice, language),
           }))
           .sort((a, b) => {
             // Show offline voices before network voices.
@@ -128,22 +136,25 @@ export function useTextToSpeech() {
 
         if (!isMounted) return;
 
-        setVoices(filipinoVoices);
+        setVoices(matchingVoices);
 
-        // Prefer Lalaki 2 (Offline), then use the first available voice.
-        const preferredVoice = filipinoVoices.find(
-          (voice) => voice.identifier === DEFAULT_VOICE_ID
-        );
+        // Prefer Lalaki 2 (Offline) for Filipino, then use the first voice.
+        const preferredVoice =
+          language === "en"
+            ? undefined
+            : matchingVoices.find(
+                (voice) => voice.identifier === DEFAULT_VOICE_ID
+              );
 
         setSelectedVoice(
-          preferredVoice?.identifier ?? filipinoVoices[0]?.identifier ?? null
+          preferredVoice?.identifier ?? matchingVoices[0]?.identifier ?? null
         );
       } catch (err) {
         if (isMounted) {
           setError(
             err instanceof Error
               ? err.message
-              : "Unable to load Filipino voices."
+              : t("tts.loadVoicesFailed")
           );
         }
       } finally {
@@ -156,7 +167,7 @@ export function useTextToSpeech() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [language, t]);
 
   const stop = useCallback(async () => {
     generationRef.current += 1;
@@ -207,7 +218,7 @@ export function useTextToSpeech() {
           const isLastChunk = index === chunks.length - 1;
 
           Speech.speak(chunk, {
-            language: SPEECH_LANGUAGE,
+            language: speechLanguage,
             voice: voiceId ?? selectedVoice ?? undefined,
             pitch: 1.0,
             rate: 0.95,
@@ -225,7 +236,7 @@ export function useTextToSpeech() {
               if (!isMountedRef.current) return;
 
               setIsSpeaking(false);
-              setError(speechError.message || "Speech playback failed.");
+              setError(speechError.message || t("tts.playbackFailed"));
             },
           });
         });
@@ -235,12 +246,12 @@ export function useTextToSpeech() {
         if (isMountedRef.current) {
           setIsSpeaking(false);
           setError(
-            err instanceof Error ? err.message : "Unable to speak the text."
+            err instanceof Error ? err.message : t("tts.speakFailed")
           );
         }
       }
     },
-    [selectedVoice]
+    [selectedVoice, speechLanguage, t]
   );
 
   const selectVoice = useCallback(
@@ -256,9 +267,9 @@ export function useTextToSpeech() {
 
   const previewVoice = useCallback(
     (voiceId: string) => {
-      void speak("Kumusta! Handa na akong makinig sa iyo.", voiceId);
+      void speak(t("tts.preview"), voiceId);
     },
-    [speak]
+    [speak, t]
   );
 
   return {

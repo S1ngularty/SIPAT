@@ -22,6 +22,7 @@ import {
 
 import { useChangePassword } from "../hooks/useChangePassword";
 import { colors, radii, spacing } from "../../../theme";
+import { useTranslation } from "../../../i18n";
 
 interface PasswordFieldProps {
   label: string;
@@ -39,52 +40,61 @@ const PasswordField: React.FC<PasswordFieldProps> = ({
   placeholder,
   visible,
   onToggleVisibility,
-}) => (
-  <View style={styles.field}>
-    <Text style={styles.fieldLabel}>{label}</Text>
+}) => {
+  const { t } = useTranslation();
 
-    <View style={styles.inputRow}>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.textMuted}
-        secureTextEntry={!visible}
-        autoCapitalize="none"
-        autoCorrect={false}
-        style={styles.input}
-        selectionColor={colors.forest}
-      />
+  return (
+    <View style={styles.field}>
+      <Text style={styles.fieldLabel}>{label}</Text>
 
-      <Pressable
-        onPress={onToggleVisibility}
-        style={({ pressed }) => [
-          styles.eyeButton,
-          pressed && styles.pressed,
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel={visible ? "Hide password" : "Show password"}
-        hitSlop={8}
-      >
-        {visible ? (
-          <EyeOff
-            size={18}
-            color={colors.textMuted}
-            strokeWidth={1.8}
-          />
-        ) : (
-          <Eye
-            size={18}
-            color={colors.textMuted}
-            strokeWidth={1.8}
-          />
-        )}
-      </Pressable>
+      <View style={styles.inputRow}>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={colors.textMuted}
+          secureTextEntry={!visible}
+          autoCapitalize="none"
+          autoCorrect={false}
+          style={styles.input}
+          selectionColor={colors.forest}
+        />
+
+        <Pressable
+          onPress={onToggleVisibility}
+          style={({ pressed }) => [
+            styles.eyeButton,
+            pressed && styles.pressed,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel={
+            visible
+              ? t("auth.signIn.hidePassword")
+              : t("auth.signIn.showPassword")
+          }
+          hitSlop={8}
+        >
+          {visible ? (
+            <EyeOff
+              size={18}
+              color={colors.textMuted}
+              strokeWidth={1.8}
+            />
+          ) : (
+            <Eye
+              size={18}
+              color={colors.textMuted}
+              strokeWidth={1.8}
+            />
+          )}
+        </Pressable>
+      </View>
     </View>
-  </View>
-);
+  );
+};
 
 const ChangePasswordScreen: React.FC = () => {
+  const { t } = useTranslation();
   const {
     user,
     currentPassword,
@@ -112,7 +122,7 @@ const ChangePasswordScreen: React.FC = () => {
             pressed && styles.pressed,
           ]}
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t("password.goBack")}
           hitSlop={8}
         >
           <ChevronLeft
@@ -123,9 +133,9 @@ const ChangePasswordScreen: React.FC = () => {
         </Pressable>
 
         <View style={styles.headerText}>
-          <Text style={styles.headerTitle}>Change Password</Text>
+          <Text style={styles.headerTitle}>{t("password.title")}</Text>
           <Text style={styles.headerSubtitle}>
-            Keep your account secure
+            {t("password.subtitle")}
           </Text>
         </View>
       </View>
@@ -153,12 +163,11 @@ const ChangePasswordScreen: React.FC = () => {
 
               <View style={styles.heroContent}>
                 <Text style={styles.heroTitle}>
-                  Password & Security
+                  {t("password.heroTitle")}
                 </Text>
 
                 <Text style={styles.heroText}>
-                  Your password is securely managed by Clerk.
-                  SIPAT does not store or have access to your password.
+                  {t("password.heroText")}
                 </Text>
               </View>
             </View>
@@ -171,15 +180,15 @@ const ChangePasswordScreen: React.FC = () => {
             >
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>
-                  UPDATE PASSWORD
+                  {t("password.sectionUpdate")}
                 </Text>
 
                 <View style={styles.card}>
                   <PasswordField
-                    label="Current password"
+                    label={t("password.current")}
                     value={currentPassword}
                     onChangeText={setCurrentPassword}
-                    placeholder="Enter your current password"
+                    placeholder={t("password.currentPlaceholder")}
                     visible={showPasswords}
                     onToggleVisibility={toggleShowPasswords}
                   />
@@ -187,19 +196,19 @@ const ChangePasswordScreen: React.FC = () => {
                   <View style={styles.divider} />
 
                   <PasswordField
-                    label="New password"
+                    label={t("password.new")}
                     value={newPassword}
                     onChangeText={setNewPassword}
-                    placeholder="At least 8 characters"
+                    placeholder={t("password.newPlaceholder")}
                     visible={showPasswords}
                     onToggleVisibility={toggleShowPasswords}
                   />
 
                   <PasswordField
-                    label="Confirm new password"
+                    label={t("password.confirm")}
                     value={confirmPassword}
                     onChangeText={setConfirmPassword}
-                    placeholder="Re-enter your new password"
+                    placeholder={t("password.confirmPlaceholder")}
                     visible={showPasswords}
                     onToggleVisibility={toggleShowPasswords}
                   />
@@ -213,8 +222,7 @@ const ChangePasswordScreen: React.FC = () => {
                     />
 
                     <Text style={styles.tipText}>
-                      Use at least 8 characters with a mix of letters,
-                      numbers and symbols.
+                      {t("password.tip")}
                     </Text>
                   </View>
                 </View>
@@ -227,7 +235,7 @@ const ChangePasswordScreen: React.FC = () => {
             >
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>
-                  ACCOUNT SECURITY
+                  {t("password.sectionSecurity")}
                 </Text>
 
                 <View style={styles.noticeCard}>
@@ -241,12 +249,11 @@ const ChangePasswordScreen: React.FC = () => {
 
                   <View style={styles.noticeContent}>
                     <Text style={styles.noticeTitle}>
-                      No password available
+                      {t("password.noPasswordTitle")}
                     </Text>
 
                     <Text style={styles.noticeText}>
-                      This account signs in with a social provider,
-                      so there is no password to change here.
+                      {t("password.noPasswordBody")}
                     </Text>
                   </View>
                 </View>
@@ -263,7 +270,7 @@ const ChangePasswordScreen: React.FC = () => {
                 onPress={submit}
                 disabled={isSaving}
                 accessibilityRole="button"
-                accessibilityLabel="Update password"
+                accessibilityLabel={t("password.updateButton")}
                 style={({ pressed }) => [
                   styles.saveButton,
                   isSaving && styles.saveButtonDisabled,
@@ -274,7 +281,7 @@ const ChangePasswordScreen: React.FC = () => {
                   <ActivityIndicator color={colors.white} />
                 ) : (
                   <Text style={styles.saveButtonText}>
-                    Update Password
+                    {t("password.updateButton")}
                   </Text>
                 )}
               </Pressable>

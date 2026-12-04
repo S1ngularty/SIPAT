@@ -28,6 +28,7 @@ import {
   Leaf,
 } from "lucide-react-native";
 import useSignUpHook from "../hooks/useSignUp";
+import { useTranslation } from "../../../i18n";
 
 const EmailVerificationScreen = () => {
   const {
@@ -40,6 +41,8 @@ const EmailVerificationScreen = () => {
     handleResendCode,
     setVerificationCode,
   } = useSignUpHook();
+
+  const { t } = useTranslation();
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [resendTimer, setResendTimer] = useState(30);
@@ -166,7 +169,7 @@ const EmailVerificationScreen = () => {
 
   const handleVerify = async () => {
     if (verificationCode.length !== 6) {
-      setError("Please enter the complete 6-digit code");
+      setError(t("auth.verify.invalidCode"));
       triggerShakeAnimation();
       return;
     }
@@ -177,7 +180,7 @@ const EmailVerificationScreen = () => {
       // The verificationStatus flag will be set by the hook
       // and the useEffect will handle the success animation and navigation
     } catch (error) {
-      setError("Invalid code. Please try again.");
+      setError(t("auth.verify.invalidCode"));
       triggerShakeAnimation();
       // Clear the code inputs on error
       setVerificationCode("");
@@ -197,11 +200,14 @@ const EmailVerificationScreen = () => {
       try {
         await handleResendCode();
         Alert.alert(
-          "Code Sent",
-          "A new verification code has been sent to your email.",
+          t("auth.verify.codeSentTitle"),
+          t("auth.verify.codeSentBody"),
         );
       } catch (error) {
-        Alert.alert("Error", "Failed to resend code. Please try again.");
+        Alert.alert(
+          t("auth.verify.resendFailedTitle"),
+          t("auth.verify.resendFailedBody"),
+        );
       }
     }
   };
@@ -241,8 +247,8 @@ const EmailVerificationScreen = () => {
             <View style={styles.iconContainer}>
               <Mail size={32} color="#4CAF50" strokeWidth={1.5} />
             </View>
-            <Text style={styles.title}>Verify Your Email</Text>
-            <Text style={styles.subtitle}>We sent a verification code to</Text>
+            <Text style={styles.title}>{t("auth.verify.title")}</Text>
+            <Text style={styles.subtitle}>{t("auth.verify.sentTo")}</Text>
             <Text style={styles.emailText}>{credentials.email}</Text>
           </Animated.View>
 
@@ -292,7 +298,7 @@ const EmailVerificationScreen = () => {
             >
               <CheckCircle size={24} color="#4CAF50" strokeWidth={1.5} />
               <Text style={styles.successText}>
-                Email Verified Successfully!
+                {t("auth.verify.verified")}
               </Text>
             </Animated.View>
           )}
@@ -316,7 +322,9 @@ const EmailVerificationScreen = () => {
                 <ActivityIndicator color="#fff" size="small" />
               ) : (
                 <Text style={styles.verifyButtonText}>
-                  {verificationStatus ? "Verified" : "Verify Code"}
+                  {verificationStatus
+                    ? t("auth.verify.successTitle")
+                    : t("auth.verify.verifyCode")}
                 </Text>
               )}
             </Pressable>
@@ -327,7 +335,7 @@ const EmailVerificationScreen = () => {
             entering={FadeInUp.delay(400).duration(600)}
             style={styles.resendContainer}
           >
-            <Text style={styles.resendText}>Didn't receive the code?</Text>
+            <Text style={styles.resendText}>{t("auth.verify.noCode")}</Text>
             <TouchableOpacity
               onPress={handleResend}
               disabled={resendTimer > 0 || verificationStatus}
@@ -335,12 +343,14 @@ const EmailVerificationScreen = () => {
             >
               {resendTimer > 0 ? (
                 <Text style={styles.resendTimer}>
-                  Resend code in {resendTimer}s
+                  {t("auth.verify.resendIn", { seconds: resendTimer })}
                 </Text>
               ) : (
                 <View style={styles.resendButtonContent}>
                   <RefreshCw size={16} color="#4CAF50" strokeWidth={1.5} />
-                  <Text style={styles.resendLink}>Resend Code</Text>
+                  <Text style={styles.resendLink}>
+                    {t("auth.verify.resend")}
+                  </Text>
                 </View>
               )}
             </TouchableOpacity>
@@ -353,7 +363,7 @@ const EmailVerificationScreen = () => {
           >
             <Leaf size={16} color="#999" strokeWidth={1.5} />
             <Text style={styles.helpText}>
-              Check your spam folder if you don't see the email
+              {t("auth.verify.help")}
             </Text>
           </Animated.View>
         </View>

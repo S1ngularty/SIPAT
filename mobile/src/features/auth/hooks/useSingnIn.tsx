@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { isClerkAPIResponseError, useSignIn } from "@clerk/expo";
 import { useNavigation } from "@react-navigation/native";
 import showToast from "../../../helper/toast";
+import { useTranslation } from "../../../i18n";
 
 interface SignInCredentials {
   email: string;
@@ -11,6 +12,7 @@ interface SignInCredentials {
 export default function SignInHook() {
   const { signIn, fetchStatus, errors } = useSignIn();
   const navigation = useNavigation();
+  const { t } = useTranslation();
   const [credentials, setCredentials] = useState<SignInCredentials>({
     email: "",
     password: "",
@@ -24,8 +26,8 @@ export default function SignInHook() {
       if (!credentials.email || !credentials.password) {
         showToast(
           "error",
-          "Sign up error",
-          "Please fill out the fields first.",
+          t("auth.signIn.errorTitle"),
+          t("auth.signIn.emptyFields"),
         );
         return;
       }
@@ -76,10 +78,10 @@ export default function SignInHook() {
       // }
       showToast(
         "error",
-        "Sign in Error",
+        t("auth.signIn.errorTitle"),
         error instanceof Error
           ? error.message
-          : "Unable to sign in, Please try again later",
+          : t("auth.signIn.unable"),
       );
       return;
     } finally {

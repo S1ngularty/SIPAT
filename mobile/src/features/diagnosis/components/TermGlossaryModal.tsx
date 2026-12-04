@@ -10,6 +10,7 @@ import {
 import Svg, { Path } from "react-native-svg";
 
 import type { GroqTerm } from "../diagnosisTypes";
+import { useTranslation } from "../../../i18n";
 
 const COLORS = {
   text: "#171717",
@@ -50,55 +51,61 @@ interface TermGlossaryModalProps {
 export const TermGlossaryModal: React.FC<TermGlossaryModalProps> = ({
   term,
   onClose,
-}) => (
-  <Modal
-    visible={!!term}
-    transparent
-    animationType="fade"
-    statusBarTranslucent
-    onRequestClose={onClose}
-  >
-    <Pressable
-      style={styles.backdrop}
-      onPress={onClose}
-      accessibilityRole="button"
-      accessibilityLabel="Close definition"
-    >
-      <Pressable style={styles.sheet} onPress={() => {}}>
-        <View style={styles.sheetHandle} />
+}) => {
+  const { t } = useTranslation();
 
-        <View style={styles.headerRow}>
-          <Text style={styles.eyebrow}>Term definition</Text>
+  return (
+    <Modal
+      visible={!!term}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
+      <Pressable
+        style={styles.backdrop}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={t("glossary.closeDefinition")}
+      >
+        <Pressable style={styles.sheet} onPress={() => {}}>
+          <View style={styles.sheetHandle} />
+
+          <View style={styles.headerRow}>
+            <Text style={styles.eyebrow}>
+              {t("glossary.termDefinition")}
+            </Text>
+
+            <TouchableOpacity
+              onPress={onClose}
+              style={styles.closeButton}
+              activeOpacity={0.6}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={t("glossary.closeDefinition")}
+            >
+              <CloseIcon size={18} color={COLORS.textSecondary} />
+            </TouchableOpacity>
+          </View>
+
+          <Text style={styles.termName}>{term?.term ?? ""}</Text>
+
+          <Text style={styles.definition}>{term?.definition ?? ""}</Text>
 
           <TouchableOpacity
+            style={styles.doneButton}
             onPress={onClose}
-            style={styles.closeButton}
-            activeOpacity={0.6}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            activeOpacity={0.85}
             accessibilityRole="button"
-            accessibilityLabel="Close definition"
+            accessibilityLabel={t("glossary.gotIt")}
           >
-            <CloseIcon size={18} color={COLORS.textSecondary} />
+            <Text style={styles.doneButtonText}>{t("glossary.gotIt")}</Text>
           </TouchableOpacity>
-        </View>
-
-        <Text style={styles.termName}>{term?.term ?? ""}</Text>
-
-        <Text style={styles.definition}>{term?.definition ?? ""}</Text>
-
-        <TouchableOpacity
-          style={styles.doneButton}
-          onPress={onClose}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityLabel="Got it"
-        >
-          <Text style={styles.doneButtonText}>Got it</Text>
-        </TouchableOpacity>
+        </Pressable>
       </Pressable>
-    </Pressable>
-  </Modal>
-);
+    </Modal>
+  );
+};
 
 const styles = StyleSheet.create({
   backdrop: {

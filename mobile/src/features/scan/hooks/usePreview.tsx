@@ -20,12 +20,14 @@ import {
   handleVideoForUpload,
 } from "../services/videoQueue";
 import type { VideoLocation } from "../../../types/video";
+import { useTranslation } from "../../../i18n";
 
 type VideoScanningRouteProp = RouteProp<UserStackParamList, "VideoPreview">;
 
 const THUMBNAIL_QUALITY = 0.7;
 
 export default function usePreview() {
+  const { t } = useTranslation();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<VideoScanningRouteProp>();
   const videoUri = route.params?.videoUri;
@@ -107,7 +109,7 @@ export default function usePreview() {
         setVideoDuration(player.duration);
       } else if (event.status === "error") {
         setIsLoading(false);
-        showToast("error", "", "Failed to load video");
+        showToast("error", "", t("preview.loadVideoFailed"));
       }
     });
 
@@ -226,8 +228,8 @@ export default function usePreview() {
       navigation.navigate("HomeTabs", { screen: "Diagnoses" });
       showToast(
         "info",
-        "Already Uploaded",
-        "This video is already being processed.",
+        t("preview.alreadyUploaded"),
+        t("preview.alreadyUploadedBody"),
       );
       return;
     }
@@ -235,8 +237,8 @@ export default function usePreview() {
     navigation.navigate("HomeTabs", { screen: "Home" });
     showToast(
       "info",
-      "Saved for Upload",
-      "It will upload automatically when the server is reachable.",
+      t("preview.savedForUpload"),
+      t("preview.savedForUploadToastBody"),
     );
   };
 
@@ -322,8 +324,8 @@ export default function usePreview() {
       if (outcome.status === "uploaded") {
         showToast(
           "success",
-          "Uploaded Successfully",
-          "Video is now being processed",
+          t("preview.uploadedSuccessTitle"),
+          t("preview.uploadedSuccessBody"),
         );
 
         navigation.navigate("HomeTabs", {
@@ -332,8 +334,8 @@ export default function usePreview() {
       } else {
         showToast(
           "info",
-          "Saved for Upload",
-          "Your video will be uploaded automatically when the server is reachable.",
+          t("preview.savedForUpload"),
+          t("preview.savedForUploadToastBody"),
         );
 
         navigation.navigate("HomeTabs", {
@@ -346,8 +348,8 @@ export default function usePreview() {
       if (isMounted.current) {
         showToast(
           "error",
-          "Upload Failed",
-          "Something went wrong, please try again.",
+          t("preview.uploadFailedTitle"),
+          t("preview.uploadFailedToastBody"),
         );
       }
     } finally {
@@ -361,13 +363,13 @@ export default function usePreview() {
   const handleRecapture = () => {
     const message =
       uploadState === "uploaded"
-        ? "This scan has already been uploaded and will stay in your diagnoses. Record a new one?"
-        : "Are you sure you want to discard this video and record a new one?";
+        ? t("preview.recaptureUploadedBody")
+        : t("preview.recaptureBody");
 
-    Alert.alert("Recapture Video", message, [
-      { text: "Cancel", style: "cancel" },
+    Alert.alert(t("preview.recaptureVideoTitle"), message, [
+      { text: t("common.cancel"), style: "cancel" },
       {
-        text: "Recapture",
+        text: t("preview.recaptureConfirm"),
         style: "destructive",
         onPress: () => {
           // The scanner already auto-queued this clip. Recapturing means the
@@ -406,8 +408,8 @@ export default function usePreview() {
       buttonScale.value = withTiming(1, { duration: 100 });
       showToast(
         "success",
-        "Draft Saved",
-        "Your video has been saved to drafts.",
+        t("preview.draftSavedTitle"),
+        t("preview.draftSavedBody"),
       );
       navigation.navigate("HomeTabs", {
         screen: "Home",

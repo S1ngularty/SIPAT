@@ -31,8 +31,9 @@ export type WeatherState =
 export const toWeatherData = (
   snapshot: WeatherSnapshot,
   locationLabel?: string,
+  fallbackLocation = "Your area",
 ): WeatherData => ({
-  location: locationLabel?.trim() || "Your area",
+  location: locationLabel?.trim() || fallbackLocation,
   temperatureC: snapshot.temperatureC,
   condition: snapshot.condition,
   observedAt: snapshot.observedAt,

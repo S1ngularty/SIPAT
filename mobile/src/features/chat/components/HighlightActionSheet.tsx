@@ -10,6 +10,7 @@ import {
 import { Copy, Sparkles, X } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, radii, spacing } from "../../../theme";
+import { useTranslation } from "../../../i18n";
 
 const BORDER = "#E3E8E0";
 const BACKDROP = "rgba(20, 24, 26, 0.45)";
@@ -38,6 +39,7 @@ export const HighlightActionSheet: React.FC<Props> = ({
   onCopy,
   onAsk,
 }) => {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [mounted, setMounted] = useState(visible);
   const [shownTerm, setShownTerm] = useState(term ?? "");
@@ -121,7 +123,7 @@ export const HighlightActionSheet: React.FC<Props> = ({
           style={StyleSheet.absoluteFill}
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Dismiss options"
+          accessibilityLabel={t("highlight.dismiss")}
         />
 
         <Animated.View
@@ -144,7 +146,7 @@ export const HighlightActionSheet: React.FC<Props> = ({
 
           <View style={styles.header}>
             <View style={styles.headerText}>
-              <Text style={styles.eyebrow}>HIGHLIGHTED TERM</Text>
+              <Text style={styles.eyebrow}>{t("highlight.eyebrow")}</Text>
               <Text style={styles.term} numberOfLines={3}>
                 {shownTerm}
               </Text>
@@ -153,7 +155,7 @@ export const HighlightActionSheet: React.FC<Props> = ({
             <Pressable
               onPress={onClose}
               accessibilityRole="button"
-              accessibilityLabel="Close"
+              accessibilityLabel={t("highlight.close")}
               hitSlop={8}
               style={({ pressed }) => [
                 styles.closeButton,
@@ -168,7 +170,7 @@ export const HighlightActionSheet: React.FC<Props> = ({
             <Pressable
               onPress={handleCopy}
               accessibilityRole="button"
-              accessibilityLabel={`Copy ${shownTerm}`}
+              accessibilityLabel={t("highlight.copyA11y", { term: shownTerm })}
               style={({ pressed }) => [
                 styles.action,
                 pressed && styles.pressed,
@@ -178,9 +180,9 @@ export const HighlightActionSheet: React.FC<Props> = ({
                 <Copy size={18} color={colors.text} strokeWidth={1.9} />
               </View>
               <View style={styles.actionText}>
-                <Text style={styles.actionTitle}>Copy</Text>
+                <Text style={styles.actionTitle}>{t("highlight.copy")}</Text>
                 <Text style={styles.actionHint}>
-                  Save the term to your clipboard
+                  {t("highlight.copyHint")}
                 </Text>
               </View>
             </Pressable>
@@ -188,7 +190,7 @@ export const HighlightActionSheet: React.FC<Props> = ({
             <Pressable
               onPress={handleAsk}
               accessibilityRole="button"
-              accessibilityLabel={`Ask Flora about ${shownTerm}`}
+              accessibilityLabel={t("highlight.askA11y", { term: shownTerm })}
               style={({ pressed }) => [
                 styles.action,
                 styles.askAction,
@@ -200,9 +202,11 @@ export const HighlightActionSheet: React.FC<Props> = ({
               </View>
               <View style={styles.actionText}>
                 <Text style={[styles.actionTitle, styles.askTitle]}>
-                  Ask Flora about this
+                  {t("highlight.askTitle")}
                 </Text>
-                <Text style={styles.actionHint}>Send it as a new question</Text>
+                <Text style={styles.actionHint}>
+                  {t("highlight.askHint")}
+                </Text>
               </View>
             </Pressable>
           </View>
@@ -210,13 +214,13 @@ export const HighlightActionSheet: React.FC<Props> = ({
           <Pressable
             onPress={onClose}
             accessibilityRole="button"
-            accessibilityLabel="Cancel"
+            accessibilityLabel={t("common.cancel")}
             style={({ pressed }) => [
               styles.cancel,
               pressed && styles.pressed,
             ]}
           >
-            <Text style={styles.cancelText}>Cancel</Text>
+            <Text style={styles.cancelText}>{t("common.cancel")}</Text>
           </Pressable>
         </Animated.View>
       </View>

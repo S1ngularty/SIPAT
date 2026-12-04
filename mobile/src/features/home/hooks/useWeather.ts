@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toWeatherData, type WeatherState } from "../weather";
 import { weatherApi, type WeatherSnapshot } from "../weatherApi";
+import { useTranslation } from "../../../i18n";
 
 /** Open-Meteo refreshes its current block roughly every 15 minutes. */
 const REFRESH_INTERVAL_MS = 15 * 60 * 1000;
-
-const DEFAULT_UNAVAILABLE_MESSAGE =
-  "Local conditions can't be shown right now. This won't affect your crop diagnosis.";
 
 export type WeatherCoordinates = {
   latitude: number;
@@ -54,10 +52,13 @@ export const useWeather = ({
   coordinates,
   locationLabel,
   pending = false,
-  unavailableMessage = DEFAULT_UNAVAILABLE_MESSAGE,
+  unavailableMessage: unavailableMessageOption,
   refreshIntervalMs = REFRESH_INTERVAL_MS,
   enabled = true,
 }: UseWeatherOptions): UseWeatherResult => {
+  const { t } = useTranslation();
+  const unavailableMessage =
+    unavailableMessageOption ?? t("weather.cannotDisplay");
   const [raw, setRaw] = useState<RawWeatherState>({ status: "loading" });
 
   // Primitive deps: a fresh `coordinates` object each render must not restart
@@ -137,7 +138,11 @@ export const useWeather = ({
     if (raw.status === "ready") {
       return {
         status: "ready",
-        data: toWeatherData(raw.snapshot, locationLabel),
+        data: toWeatherData(
+          raw.snapshot,
+          locationLabel,
+          t("weather.yourArea"),
+        ),
       };
     }
 
@@ -146,7 +151,7 @@ export const useWeather = ({
     }
 
     return { status: "loading" };
-  }, [raw, locationLabel]);
+  }, [raw, locationLabel, t]);
 
   const refresh = useCallback(() => {
     void load(true);

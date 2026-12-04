@@ -25,6 +25,7 @@ import { colors, spacing } from "../theme";
 import AccountSettingsScreen from "../features/profile/screen/AccountSettingsScreen";
 import { useNetwork } from "../network/NetworkProvider";
 import { OFFLINE_ROUTE_NAMES } from "./offlineRoutes";
+import { useTranslation } from "../i18n";
 
 // Define types for navigation
 export type TabParamList = {
@@ -50,32 +51,33 @@ interface PlaceholderScreenProps {
 // Placeholder Screens
 const PlaceholderScreen: React.FC<PlaceholderScreenProps> = ({ route }) => {
   const tabBarHeight = useBottomTabBarHeight();
+  const { t } = useTranslation();
 
   const screenContent: Record<keyof TabParamList, ScreenContent> = {
     Home: {
       icon: BookOpen,
-      title: "Home",
-      subtitle: "Welcome to your agricultural dashboard",
+      title: t("nav.home"),
+      subtitle: t("nav.placeholder.homeSubtitle"),
     },
     History: {
       icon: History,
-      title: "History",
-      subtitle: "Your recent activities and scans",
+      title: t("nav.history"),
+      subtitle: t("nav.placeholder.historySubtitle"),
     },
     Scan: {
       icon: ScanLine,
-      title: "Scan",
-      subtitle: "Scan your crops for health analysis",
+      title: t("nav.scan"),
+      subtitle: t("nav.placeholder.scanSubtitle"),
     },
     Diagnoses: {
       icon: BookOpen,
-      title: "Diagnosis",
-      subtitle: "Crop Diagnosis",
+      title: t("nav.placeholder.diagnosesTitle"),
+      subtitle: t("nav.placeholder.diagnosesSubtitle"),
     },
     Profile: {
       icon: User,
-      title: "Profile",
-      subtitle: "Manage your account settings",
+      title: t("nav.profile"),
+      subtitle: t("nav.placeholder.profileSubtitle"),
     },
   };
 
@@ -93,7 +95,9 @@ const PlaceholderScreen: React.FC<PlaceholderScreenProps> = ({ route }) => {
       <Text style={styles.placeholderTitle}>{content.title}</Text>
       <Text style={styles.placeholderSubtitle}>{content.subtitle}</Text>
       <View style={styles.placeholderBadge}>
-        <Text style={styles.placeholderBadgeText}>Coming Soon</Text>
+        <Text style={styles.placeholderBadgeText}>
+          {t("nav.comingSoon")}
+        </Text>
       </View>
     </View>
   );
@@ -104,6 +108,7 @@ const ScanPlaceholderScreen: React.FC = () => {
   const navigation =
     useNavigation<NativeStackNavigationProp<UserStackParamList>>();
   const tabBarHeight = useBottomTabBarHeight();
+  const { t } = useTranslation();
 
   return (
     <View
@@ -112,18 +117,20 @@ const ScanPlaceholderScreen: React.FC = () => {
       <View style={styles.placeholderIconContainer}>
         <ScanLine size={48} color={colors.green} strokeWidth={1.5} />
       </View>
-      <Text style={styles.placeholderTitle}>Scan</Text>
+      <Text style={styles.placeholderTitle}>{t("nav.scan")}</Text>
       <Text style={styles.placeholderSubtitle}>
-        Scan your crops for health analysis
+        {t("nav.placeholder.scanSubtitle")}
       </Text>
       <TouchableOpacity
         style={styles.scanActionButton}
         onPress={() => navigation.navigate("VideoScanning")}
         accessibilityRole="button"
-        accessibilityLabel="Start scanning"
+        accessibilityLabel={t("nav.startScan")}
       >
         <ScanLine size={20} color={colors.forest} strokeWidth={2} />
-        <Text style={styles.scanActionButtonText}>Start Scanning</Text>
+        <Text style={styles.scanActionButtonText}>
+          {t("nav.startScan")}
+        </Text>
       </TouchableOpacity>
     </View>
   );
@@ -135,6 +142,7 @@ const renderTabBar = (props: BottomTabBarProps) => <BottomTabBar {...props} />;
 
 const HomeTabNavigator: React.FC = () => {
   const { isOffline } = useNetwork();
+  const { t } = useTranslation();
 
   return (
     <Tab.Navigator
@@ -156,27 +164,27 @@ const HomeTabNavigator: React.FC = () => {
       <Tab.Screen
         name="Home"
         component={HomeScreen}
-        options={{ tabBarLabel: "Home", animation: "shift" }}
+        options={{ tabBarLabel: t("nav.home"), animation: "shift" }}
       />
       <Tab.Screen
         name="Diagnoses"
         component={DiagnosisListScreen}
-        options={{ tabBarLabel: "Diagnosis", animation: "shift" }}
+        options={{ tabBarLabel: t("nav.diagnoses"), animation: "shift" }}
       />
       <Tab.Screen
         name="Scan"
         component={ScanPlaceholderScreen}
-        options={{ tabBarLabel: "Scan", animation: "shift" }}
+        options={{ tabBarLabel: t("nav.scan"), animation: "shift" }}
       />
       <Tab.Screen
         name="History"
         component={PlaceholderScreen}
-        options={{ tabBarLabel: "History", animation: "shift" }}
+        options={{ tabBarLabel: t("nav.history"), animation: "shift" }}
       />
       <Tab.Screen
         name="Profile"
         component={AccountSettingsScreen}
-        options={{ tabBarLabel: "Profile", animation: "shift" }}
+        options={{ tabBarLabel: t("nav.profile"), animation: "shift" }}
       />
     </Tab.Navigator>
   );

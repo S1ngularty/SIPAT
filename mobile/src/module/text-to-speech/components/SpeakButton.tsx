@@ -1,6 +1,7 @@
 import React, { useCallback } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Volume2, VolumeX } from "lucide-react-native";
+import { useTranslation } from "../../../i18n";
 import { colors, radii } from "../../../theme";
 import { useTextToSpeechControls } from "../context/TextToSpeechProvider";
 
@@ -26,6 +27,7 @@ export const SpeakButton: React.FC<Props> = ({
   variant = "pill",
   disabled = false,
 }) => {
+  const { t } = useTranslation();
   const { activeId, speakSection, stop } = useTextToSpeechControls();
   const isActive = activeId === id;
   const canSpeak = !disabled && text.trim().length > 0;
@@ -42,8 +44,8 @@ export const SpeakButton: React.FC<Props> = ({
   }, [canSpeak, id, isActive, speakSection, stop, text]);
 
   const accessibilityLabel = isActive
-    ? `Stop reading ${label}`
-    : `Read ${label} aloud`;
+    ? t("tts.stopReading", { label })
+    : t("tts.readAloud", { label });
 
   const icon = isActive ? (
     <VolumeX size={14} color={colors.green} strokeWidth={2.2} />
@@ -90,7 +92,7 @@ export const SpeakButton: React.FC<Props> = ({
       <View style={styles.pillIcon}>{icon}</View>
 
       <Text style={[styles.pillLabel, isActive && styles.pillLabelActive]}>
-        {isActive ? "Stop" : "Listen"}
+        {isActive ? t("chat.stop") : t("chat.listen")}
       </Text>
     </Pressable>
   );

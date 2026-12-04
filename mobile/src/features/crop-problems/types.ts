@@ -6,7 +6,7 @@
  * `en`, so the app reads one dataset and only switches which value it renders.
  */
 
-export type Language = "tl" | "en";
+export type { Language } from "../../i18n/types";
 
 /** A string that exists in both Tagalog and English. */
 export interface Bilingual {

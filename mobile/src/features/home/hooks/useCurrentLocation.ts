@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking } from "react-native";
 import * as Location from "expo-location";
+import { useTranslation } from "../../../i18n";
 
 /** How long a fresh GPS fix may take before we settle for a cached one. */
 const POSITION_TIMEOUT_MS = 12_000;
@@ -110,6 +111,7 @@ export type UseCurrentLocationOptions = {
 export const useCurrentLocation = ({
   enabled = true,
 }: UseCurrentLocationOptions = {}): CurrentLocation => {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<LocationStatus>("loading");
   const [place, setPlace] = useState<LocatedPlace | null>(null);
   const [canAskAgain, setCanAskAgain] = useState(true);
@@ -137,8 +139,8 @@ export const useCurrentLocation = ({
           setPlace(null);
           setMessage(
             permission.canAskAgain
-              ? "Turn on location to see where you are."
-              : "Location is off for SIPAT. Enable it in Settings.",
+              ? t("location.turnOnToSee")
+              : t("location.offInSettings"),
           );
 
           if (options.openSettings && !permission.canAskAgain) {
@@ -152,7 +154,7 @@ export const useCurrentLocation = ({
 
         if (!(await Location.hasServicesEnabledAsync())) {
           setStatus("unavailable");
-          setMessage("Device location is off. Turn it on to see your place.");
+          setMessage(t("location.deviceOff"));
           return;
         }
 
@@ -164,7 +166,7 @@ export const useCurrentLocation = ({
         if (!position) {
           setStatus("unavailable");
           setPlace(null);
-          setMessage("Couldn't get a location fix. Tap to try again.");
+          setMessage(t("location.noFix"));
           return;
         }
 
@@ -191,12 +193,12 @@ export const useCurrentLocation = ({
         setMessage(null);
       } catch {
         setStatus("unavailable");
-        setMessage("Couldn't read your location. Tap to try again.");
+        setMessage(t("location.readFailed"));
       } finally {
         busy.current = false;
       }
     },
-    [],
+    [t],
   );
 
   /** Ask on first mount; already-granted users just see the place name. */

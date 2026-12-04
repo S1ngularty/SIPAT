@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import { useUser } from "@clerk/expo";
 import showToast from "../../../helper/toast";
+import { useTranslation } from "../../../i18n";
 
 /** Clerk's default minimum password length. */
 export const MIN_PASSWORD_LENGTH = 8;
@@ -11,6 +12,7 @@ export const MIN_PASSWORD_LENGTH = 8;
  * the SIPAT API or database — Clerk owns credentials.
  */
 export const useChangePassword = () => {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const { user } = useUser();
 
@@ -27,15 +29,19 @@ export const useChangePassword = () => {
 
   const submit = useCallback(async () => {
     if (!user) {
-      showToast("error", "Not signed in", "Please sign in again.");
+      showToast(
+        "error",
+        t("password.notSignedInTitle"),
+        t("password.notSignedInBody"),
+      );
       return;
     }
 
     if (!currentPassword) {
       showToast(
         "error",
-        "Current password required",
-        "Enter your current password to continue.",
+        t("password.currentRequiredTitle"),
+        t("password.currentRequiredBody"),
       );
       return;
     }
@@ -43,8 +49,8 @@ export const useChangePassword = () => {
     if (newPassword.length < MIN_PASSWORD_LENGTH) {
       showToast(
         "error",
-        "Password is too short",
-        `Use at least ${MIN_PASSWORD_LENGTH} characters.`,
+        t("password.tooShortTitle"),
+        t("password.tooShortBody", { count: MIN_PASSWORD_LENGTH }),
       );
       return;
     }
@@ -52,8 +58,8 @@ export const useChangePassword = () => {
     if (newPassword !== confirmPassword) {
       showToast(
         "error",
-        "Passwords don't match",
-        "Make sure both new password fields match.",
+        t("password.mismatchTitle"),
+        t("password.mismatchBody"),
       );
       return;
     }
@@ -61,8 +67,8 @@ export const useChangePassword = () => {
     if (newPassword === currentPassword) {
       showToast(
         "error",
-        "Choose a new password",
-        "Your new password must be different from the current one.",
+        t("password.sameTitle"),
+        t("password.sameBody"),
       );
       return;
     }
@@ -78,8 +84,8 @@ export const useChangePassword = () => {
 
       showToast(
         "success",
-        "Password updated",
-        "Your password has been changed successfully.",
+        t("password.updatedTitle"),
+        t("password.updatedBody"),
       );
       navigation.goBack();
     } catch (err: any) {
@@ -88,13 +94,13 @@ export const useChangePassword = () => {
         err?.errors?.[0]?.longMessage ??
         err?.errors?.[0]?.message ??
         err?.message ??
-        "Please check your current password and try again.";
+        t("password.checkCurrentBody");
 
-      showToast("error", "Couldn't change password", message);
+      showToast("error", t("password.changeFailedTitle"), message);
     } finally {
       setIsSaving(false);
     }
-  }, [user, currentPassword, newPassword, confirmPassword, navigation]);
+  }, [user, currentPassword, newPassword, confirmPassword, navigation, t]);
 
   return {
     user,

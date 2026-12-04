@@ -14,6 +14,7 @@ import { colors, radii, spacing } from "../../../theme";
 import chatQuestions from "../../../data/chat-questions.json";
 import { useRotatingQuestions } from "../hooks/useRotatingQuestions";
 import { useSpeechRecognition } from "../../../module/speech-recognition/hooks/useSpeechRecognition";
+import { useTranslation } from "../../../i18n";
 
 const MIN_TEXT_HEIGHT = 20;
 const MAX_TEXT_HEIGHT = 100;
@@ -29,12 +30,17 @@ type Props = {
 
 export const ChatPromptBar: React.FC<Props> = ({
   onSend,
-  label = "Flora",
-  hint = "Your AI crop assistant",
-  placeholder = "Ask something about your crops...",
+  label,
+  hint,
+  placeholder,
   suggestions,
   isSending = false,
 }) => {
+  const { t, language } = useTranslation();
+  const resolvedLabel = label ?? t("home.flora");
+  const resolvedHint = hint ?? t("home.floraHint");
+  const resolvedPlaceholder = placeholder ?? t("home.floraPlaceholder");
+
   const [value, setValue] = useState("");
   const [textHeight, setTextHeight] = useState(MIN_TEXT_HEIGHT);
 
@@ -50,7 +56,7 @@ export const ChatPromptBar: React.FC<Props> = ({
   const previousDraft = useRef("");
   const voiceSessionActive = useRef(false);
 
-  const pool = suggestions ?? chatQuestions;
+  const pool = suggestions ?? chatQuestions[language];
 
   const questions = useRotatingQuestions(pool, {
     enabled: suggestions === undefined,
@@ -140,9 +146,9 @@ export const ChatPromptBar: React.FC<Props> = ({
   return (
     <View style={styles.wrapper}>
       <View style={styles.labelRow}>
-        <Text style={styles.label}>{label}</Text>
+        <Text style={styles.label}>{resolvedLabel}</Text>
         <Text style={styles.hint} numberOfLines={1}>
-          {hint}
+          {resolvedHint}
         </Text>
       </View>
 
@@ -153,7 +159,7 @@ export const ChatPromptBar: React.FC<Props> = ({
             value={value}
             onChangeText={setValue}
             placeholder={
-              isListening ? "Listening..." : placeholder
+              isListening ? t("home.voiceListening") : resolvedPlaceholder
             }
             placeholderTextColor={colors.textMuted}
             style={[styles.input, { height: textHeight }]}
@@ -168,7 +174,7 @@ export const ChatPromptBar: React.FC<Props> = ({
             }
             editable={!isSending}
             autoCapitalize="sentences"
-            accessibilityLabel="Ask the AI assistant"
+            accessibilityLabel={t("home.floraPlaceholder")}
           />
         </View>
 
@@ -178,8 +184,8 @@ export const ChatPromptBar: React.FC<Props> = ({
           accessibilityRole="button"
           accessibilityLabel={
             isListening
-              ? "Stop voice recognition"
-              : "Start voice recognition"
+              ? t("home.voiceStop")
+              : t("home.voiceStart")
           }
           accessibilityState={{ disabled: isSending }}
           hitSlop={6}
@@ -208,7 +214,7 @@ export const ChatPromptBar: React.FC<Props> = ({
           onPress={handleSend}
           disabled={!canSend}
           accessibilityRole="button"
-          accessibilityLabel="Send message"
+          accessibilityLabel={t("chat.send")}
           accessibilityState={{ disabled: !canSend }}
           hitSlop={6}
           style={({ pressed }) => [
@@ -236,7 +242,7 @@ export const ChatPromptBar: React.FC<Props> = ({
 
       {isListening && (
         <Text style={styles.speechStatus}>
-          Listening to your voice...
+          {t("chat.listeningHint")}
         </Text>
       )}
 
@@ -250,7 +256,7 @@ export const ChatPromptBar: React.FC<Props> = ({
       {questions.length > 0 && (
         <View
           style={styles.suggestions}
-          accessibilityLabel="Suggested questions"
+          accessibilityLabel={t("chat.suggestionsLabel")}
         >
           {questions.map((question) => (
             <Pressable

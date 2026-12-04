@@ -29,6 +29,7 @@ import {
 
 import { colors, radii, spacing } from "../../../theme";
 import useAccountSettings from "../hooks/useAccountSettings";
+import { useTranslation } from "../../../i18n";
 
 interface SettingsItemProps {
   icon: LucideIcon;
@@ -111,6 +112,8 @@ const AccountSettingsScreen: React.FC = () => {
     handleAbout,
   } = useAccountSettings();
 
+  const { t, language } = useTranslation();
+
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <StatusBar barStyle="dark-content" />
@@ -121,9 +124,9 @@ const AccountSettingsScreen: React.FC = () => {
       >
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>Account</Text>
+          <Text style={styles.headerTitle}>{t("settings.title")}</Text>
           <Text style={styles.headerSubtitle}>
-            Manage your profile and preferences
+            {t("settings.subtitle")}
           </Text>
         </View>
 
@@ -142,7 +145,8 @@ const AccountSettingsScreen: React.FC = () => {
               {userEmail}
             </Text>
 
-            {!isProfileLoading && userFarmLocation !== "Not set" ? (
+            {!isProfileLoading &&
+            userFarmLocation !== t("common.notSet") ? (
               <View style={styles.profileLocationRow}>
                 <MapPin
                   size={12}
@@ -164,85 +168,89 @@ const AccountSettingsScreen: React.FC = () => {
             onPress={handleEditProfile}
             accessibilityRole="button"
           >
-            <Text style={styles.editButtonText}>Edit</Text>
+            <Text style={styles.editButtonText}>{t("settings.edit")}</Text>
           </Pressable>
         </View>
 
         {/* Account */}
-        <Text style={styles.sectionTitle}>Account</Text>
+        <Text style={styles.sectionTitle}>{t("settings.accountSection")}</Text>
         <View style={styles.card}>
           <SettingsItem
             icon={User}
-            label="Edit Profile"
+            label={t("settings.editProfile")}
             onPress={handleEditProfile}
           />
           <SettingsItem
             icon={Mail}
-            label="Email Address"
+            label={t("settings.email")}
             value={userEmail}
           />
           <SettingsItem
             icon={Lock}
-            label="Change Password"
+            label={t("settings.changePassword")}
             onPress={handleChangePassword}
             isLast
           />
         </View>
 
         {/* Farm Profile */}
-        <Text style={styles.sectionTitle}>Farm Profile</Text>
+        <Text style={styles.sectionTitle}>{t("settings.farmSection")}</Text>
         <View style={styles.card}>
           <SettingsItem
             icon={Phone}
-            label="Phone Number"
+            label={t("settings.phone")}
             value={isProfileLoading ? "…" : userPhoneNumber}
           />
           <SettingsItem
             icon={MapPin}
-            label="Farm Location"
+            label={t("settings.farmLocation")}
             value={isProfileLoading ? "…" : userFarmLocation}
           />
           <SettingsItem
             icon={Sprout}
-            label="Preferred Crops"
+            label={t("settings.preferredCrops")}
             value={isProfileLoading ? "…" : userPreferredCrops}
             isLast
           />
         </View>
 
         {/* Preferences */}
-        <Text style={styles.sectionTitle}>Preferences</Text>
+        <Text style={styles.sectionTitle}>
+          {t("settings.preferencesSection")}
+        </Text>
         <View style={styles.card}>
           <SettingsItem
             icon={Bell}
-            label="Notifications"
+            label={t("settings.notifications")}
             onPress={handleNotifications}
           />
           <SettingsItem
             icon={Globe}
-            label="Language"
-            value="English"
+            label={t("settings.language")}
+            value={t(
+              language === "tl" ? "common.tagalog" : "common.english",
+            )}
             onPress={handleLanguage}
           />
           <SettingsItem
             icon={Shield}
-            label="Privacy & Security"
+            label={t("settings.privacy")}
             onPress={handlePrivacy}
             isLast
           />
         </View>
 
         {/* Support */}
-        <Text style={styles.sectionTitle}>Support</Text>
+        <Text style={styles.sectionTitle}>{t("settings.supportSection")}</Text>
         <View style={styles.card}>
           <SettingsItem
             icon={HelpCircle}
-            label="Help Center"
+            label={t("settings.help")}
             onPress={handleHelp}
           />
           <SettingsItem
             icon={Info}
-            label="About"
+            label={t("settings.about")}
             value="v1.0.0"
             onPress={handleAbout}
             isLast
@@ -253,7 +261,11 @@ const AccountSettingsScreen: React.FC = () => {
         <View style={styles.logoutCard}>
           <SettingsItem
             icon={LogOut}
-            label={isLoggingOut ? "Logging out..." : "Log Out"}
+            label={
+              isLoggingOut
+                ? t("settings.loggingOut")
+                : t("settings.logout")
+            }
             onPress={isLoggingOut ? undefined : handleLogout}
             danger
             isLast
@@ -275,7 +287,9 @@ const AccountSettingsScreen: React.FC = () => {
             color={colors.textMuted}
             strokeWidth={1.6}
           />
-          <Text style={styles.footerText}>Grow with us</Text>
+          <Text style={styles.footerText}>
+            {t("settings.footerTagline")}
+          </Text>
         </View>
       </ScrollView>
     </SafeAreaView>

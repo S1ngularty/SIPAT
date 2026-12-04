@@ -10,11 +10,13 @@ import {
   formatPreferredCrops,
 } from "../profileTypes";
 import type { UserStackParamList } from "../../../navigations/UserNavigation";
+import { useTranslation } from "../../../i18n";
 
 export default function useAccountSettings() {
   const { signOut } = useAuth();
   const { user } = useUser();
   const navigation = useNavigation();
+  const { t, language } = useTranslation();
 
   const { profile, isLoading: isProfileLoading } = useProfile();
 
@@ -29,27 +31,26 @@ export default function useAccountSettings() {
     profile?.name?.trim() ||
     [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
     user?.username ||
-    "Guest";
+    t("common.guest");
 
   const userInitial = (userName[0] ?? "?").toUpperCase();
 
-  const userPhoneNumber = profile?.phoneNumber?.trim() || "Not set";
-  const userFarmLocation = formatFarmLocation(profile?.farmLocation);
-  const userPreferredCrops = formatPreferredCrops(profile?.preferredCrops);
+  const userPhoneNumber = profile?.phoneNumber?.trim() || t("common.notSet");
+  const userFarmLocation = formatFarmLocation(profile?.farmLocation, language);
+  const userPreferredCrops = formatPreferredCrops(
+    profile?.preferredCrops,
+    language,
+  );
 
   const handleLogout = () => {
-    Alert.alert(
-      "Log Out",
-      "Are you sure you want to log out of your account?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Log Out",
-          style: "destructive",
-          onPress: performLogout,
-        },
-      ],
-    );
+    Alert.alert(t("settings.logoutTitle"), t("settings.logoutBody"), [
+      { text: t("settings.cancel"), style: "cancel" },
+      {
+        text: t("settings.logout"),
+        style: "destructive",
+        onPress: performLogout,
+      },
+    ]);
   };
 
   const performLogout = async () => {
@@ -61,7 +62,11 @@ export default function useAccountSettings() {
       // navigation.reset({ index: 0, routes: [{ name: "SignIn" }] });
     } catch (error) {
       console.error("Logout error:", error);
-      showToast("error", "Logout Failed", "Please try again.");
+      showToast(
+        "error",
+        t("changePw.failedTitle"),
+        t("changePw.failedBody"),
+      );
       setIsLoggingOut(false);
     }
   };
@@ -78,24 +83,34 @@ export default function useAccountSettings() {
       ?.navigate("ChangePassword");
   };
 
-  const handleNotifications = () => {
-    showToast("info", "Coming Soon", "Notification settings coming soon.");
+  const handleLanguage = () => {
+    navigation
+      .getParent<NativeStackNavigationProp<UserStackParamList>>()
+      ?.navigate("Language");
   };
 
-  const handleLanguage = () => {
-    showToast("info", "Coming Soon", "Language settings coming soon.");
+  const handleNotifications = () => {
+    showToast(
+      "info",
+      t("settings.comingSoonTitle"),
+      t("settings.notificationsSoon"),
+    );
   };
 
   const handlePrivacy = () => {
-    showToast("info", "Coming Soon", "Privacy settings coming soon.");
+    showToast(
+      "info",
+      t("settings.comingSoonTitle"),
+      t("settings.privacySoon"),
+    );
   };
 
   const handleHelp = () => {
-    showToast("info", "Coming Soon", "Help center coming soon.");
+    showToast("info", t("settings.comingSoonTitle"), t("settings.helpSoon"));
   };
 
   const handleAbout = () => {
-    showToast("info", "Coming Soon", "About page coming soon.");
+    showToast("info", t("settings.comingSoonTitle"), t("settings.aboutSoon"));
   };
 
   return {

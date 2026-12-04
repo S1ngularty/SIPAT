@@ -10,6 +10,7 @@ import {
 import { Mic, MicOff, Send } from "lucide-react-native";
 import { colors, radii, spacing } from "../../../theme";
 import { useSpeechRecognition } from "../../../module/speech-recognition/hooks/useSpeechRecognition";
+import { useTranslation } from "../../../i18n";
 
 const BORDER = "#E3E8E0";
 
@@ -26,6 +27,7 @@ export const ChatComposer: React.FC<Props> = ({
   onSend,
   isSending = false,
 }) => {
+  const { t } = useTranslation();
   const [value, setValue] = useState("");
   const [textHeight, setTextHeight] = useState(MIN_TEXT_HEIGHT);
 
@@ -103,7 +105,11 @@ export const ChatComposer: React.FC<Props> = ({
           <TextInput
             value={value}
             onChangeText={setValue}
-            placeholder={isListening ? "Listening..." : "Message Flora..."}
+            placeholder={
+              isListening
+                ? t("chat.composerListening")
+                : t("chat.composerPlaceholder")
+            }
             placeholderTextColor={colors.textMuted}
             style={[styles.input, { height: textHeight }]}
             multiline
@@ -125,7 +131,7 @@ export const ChatComposer: React.FC<Props> = ({
             }}
             selectionColor={colors.green}
             editable={!isSending}
-            accessibilityLabel="Message Flora"
+            accessibilityLabel={t("chat.messageFloraA11y")}
           />
         </View>
 
@@ -134,7 +140,7 @@ export const ChatComposer: React.FC<Props> = ({
           disabled={isSending}
           accessibilityRole="button"
           accessibilityLabel={
-            isListening ? "Stop voice recognition" : "Start voice recognition"
+            isListening ? t("chat.stopVoiceA11y") : t("chat.startVoiceA11y")
           }
           accessibilityState={{
             disabled: isSending,
@@ -158,7 +164,7 @@ export const ChatComposer: React.FC<Props> = ({
           onPress={handleSend}
           disabled={!canSend}
           accessibilityRole="button"
-          accessibilityLabel="Send message"
+          accessibilityLabel={t("chat.sendA11y")}
           accessibilityState={{ disabled: !canSend }}
           hitSlop={6}
           style={({ pressed }) => [

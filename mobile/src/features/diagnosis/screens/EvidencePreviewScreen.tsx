@@ -17,6 +17,7 @@ import { useEvidencePreview } from "../hooks/useEvidencePreview";
 import type { TrackResult } from "../diagnosisTypes";
 import { TextToSpeechProvider } from "../../../module/text-to-speech/context/TextToSpeechProvider";
 import { SpeakButton } from "../../../module/text-to-speech/components/SpeakButton";
+import { useTranslation } from "../../../i18n";
 
 // ==========================================
 // THEME
@@ -151,24 +152,28 @@ interface HeaderProps {
   onBack: () => void;
 }
 
-const Header: React.FC<HeaderProps> = ({ onBack }) => (
-  <View style={styles.navBar}>
-    <TouchableOpacity
-      onPress={onBack}
-      style={styles.navButton}
-      activeOpacity={0.6}
-      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-      accessibilityRole="button"
-      accessibilityLabel="Go back"
-    >
-      <BackIcon size={22} color={COLORS.text} />
-    </TouchableOpacity>
+const Header: React.FC<HeaderProps> = ({ onBack }) => {
+  const { t } = useTranslation();
 
-    <Text style={styles.navTitle}>Evidence</Text>
+  return (
+    <View style={styles.navBar}>
+      <TouchableOpacity
+        onPress={onBack}
+        style={styles.navButton}
+        activeOpacity={0.6}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        accessibilityRole="button"
+        accessibilityLabel={t("evidence.goBack")}
+      >
+        <BackIcon size={22} color={COLORS.text} />
+      </TouchableOpacity>
 
-    <View style={styles.navButton} />
-  </View>
-);
+      <Text style={styles.navTitle}>{t("evidence.title")}</Text>
+
+      <View style={styles.navButton} />
+    </View>
+  );
+};
 
 // ==========================================
 // CAROUSEL
@@ -180,12 +185,15 @@ interface CarouselProps {
 
 const Carousel: React.FC<CarouselProps> = ({ frames }) => {
   const [index, setIndex] = useState(0);
+  const { t } = useTranslation();
 
   if (frames.length === 0) {
     return (
       <View style={[styles.slide, styles.slidePlaceholder]}>
         <ImageIcon size={26} color={COLORS.textSecondary} />
-        <Text style={styles.placeholderText}>No evidence images</Text>
+        <Text style={styles.placeholderText}>
+          {t("evidence.noEvidenceImages")}
+        </Text>
       </View>
     );
   }
@@ -285,6 +293,7 @@ export const EvidencePreviewScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<EvidencePreviewRoute>();
   const { crop, condition, detections } = route.params;
+  const { t } = useTranslation();
 
   const { diseaseInfo, isLoading } = useEvidencePreview(crop, condition);
 
@@ -301,8 +310,11 @@ export const EvidencePreviewScreen: React.FC = () => {
   }, [frames, detections]);
 
   const diseaseName =
-    diseaseInfo?.name || prettifyLabel(condition) || "Unidentified condition";
-  const cropName = prettifyLabel(crop) || "Crop not identified";
+    diseaseInfo?.name ||
+    prettifyLabel(condition) ||
+    t("diag.detail.unidentifiedCondition");
+  const cropName =
+    prettifyLabel(crop) || t("diag.detail.cropNotIdentified");
 
   const hasSafety =
     !!diseaseInfo &&
@@ -330,7 +342,9 @@ export const EvidencePreviewScreen: React.FC = () => {
                 <Text style={styles.averageValue}>
                   {formatPercent(averageConfidence)}
                 </Text>
-                <Text style={styles.averageLabel}>average</Text>
+                <Text style={styles.averageLabel}>
+                  {t("evidence.average")}
+                </Text>
               </View>
             </View>
 
@@ -351,26 +365,58 @@ export const EvidencePreviewScreen: React.FC = () => {
           {/* Disease explanation + prevention */}
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>About this condition</Text>
+              <Text style={styles.sectionTitle}>
+                {t("evidence.aboutThisCondition")}
+              </Text>
               <SpeakButton
-              id="about-condition"
-              label="about the evidence condition"
-              text={[
-                diseaseInfo?.name,
-                diseaseInfo?.description,
-                diseaseInfo?.localName
-                  ? `O sa filipino ay ${diseaseInfo.localName}`
-                  : "",
-                `at mga sintomas nito ay ${diseaseInfo?.symptoms.join(", ")}`,
-                `Mga angkop o pabor na kondisyon: ${diseaseInfo?.favorableConditions.join(", ")}`,
-                `Ang sakit na ito ay kumakalat dahil sa ${diseaseInfo?.transmission.join(", ")}`,
-                `Para mapigilan ang pagkalat o pag lala ng sakit gawin ang: ${diseaseInfo?.prevention.join(", ")}`,
-                `at para sa safety o kaligtasan: ${[diseaseInfo?.safety?.ppe.join(", "), diseaseInfo?.safety?.environmentalPrecautions.join(", "), diseaseInfo?.safety?.harvestRestrictions].join(", ")}`,
-              ]
-                .filter(Boolean)
-                .join(". ")}
-              variant="icon"
-              disabled={!diseaseInfo}
+                id="about-condition"
+                label={t("evidence.aboutConditionLabel")}
+                text={[
+                  diseaseInfo?.name,
+                  diseaseInfo?.description,
+                  diseaseInfo?.localName
+                    ? t("evidence.localNamePrefix", {
+                        name: diseaseInfo.localName,
+                      })
+                    : "",
+                  diseaseInfo?.symptoms?.length
+                    ? t("evidence.symptomsSpoken", {
+                        items: diseaseInfo.symptoms.join(", "),
+                      })
+                    : "",
+                  diseaseInfo?.favorableConditions?.length
+                    ? t("evidence.favorableSpoken", {
+                        items: diseaseInfo.favorableConditions.join(", "),
+                      })
+                    : "",
+                  diseaseInfo?.transmission?.length
+                    ? t("evidence.transmissionSpoken", {
+                        items: diseaseInfo.transmission.join(", "),
+                      })
+                    : "",
+                  diseaseInfo?.prevention?.length
+                    ? t("evidence.preventionSpoken", {
+                        items: diseaseInfo.prevention.join(", "),
+                      })
+                    : "",
+                  diseaseInfo?.safety
+                    ? t("evidence.safetySpoken", {
+                        items: [
+                          diseaseInfo.safety.ppe?.join(", "),
+                          diseaseInfo.safety.environmentalPrecautions?.join(
+                            ", ",
+                          ),
+                          diseaseInfo.safety.harvestRestrictions,
+                        ]
+                          .filter(Boolean)
+                          .join(", "),
+                      })
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(". ")}
+                variant="icon"
+                disabled={!diseaseInfo}
               />
             </View>
             {isLoading ? (
@@ -405,7 +451,9 @@ export const EvidencePreviewScreen: React.FC = () => {
                         },
                       ]}
                     >
-                      {`${diseaseInfo.severity} severity`}
+                      {t("evidence.severityLabel", {
+                        level: diseaseInfo.severity,
+                      })}
                     </Text>
                   </View>
 
@@ -426,28 +474,41 @@ export const EvidencePreviewScreen: React.FC = () => {
 
                 {diseaseInfo.localName ? (
                   <View style={styles.localNameBlock}>
-                    <Text style={styles.localNameLabel}>Sa Filipino</Text>
+                    <Text style={styles.localNameLabel}>
+                      {t("evidence.localNameLabel")}
+                    </Text>
                     <Text style={styles.localNameText}>
                       {diseaseInfo.localName}
                     </Text>
                   </View>
                 ) : null}
 
-                <ListBlock title="Symptoms" items={diseaseInfo.symptoms} />
                 <ListBlock
-                  title="Favorable conditions"
+                  title={t("evidence.symptoms")}
+                  items={diseaseInfo.symptoms}
+                />
+                <ListBlock
+                  title={t("evidence.favorable")}
                   items={diseaseInfo.favorableConditions}
                 />
                 <ListBlock
-                  title="How it spreads"
+                  title={t("evidence.spreads")}
                   items={diseaseInfo.transmission}
                 />
-                <ListBlock title="Prevention" items={diseaseInfo.prevention} />
-                <ListBlock title="Treatment" items={diseaseInfo.treatment} />
+                <ListBlock
+                  title={t("evidence.prevention")}
+                  items={diseaseInfo.prevention}
+                />
+                <ListBlock
+                  title={t("evidence.treatment")}
+                  items={diseaseInfo.treatment}
+                />
 
                 {hasSafety && diseaseInfo.safety ? (
                   <View style={styles.block}>
-                    <Text style={styles.blockTitle}>Safety</Text>
+                    <Text style={styles.blockTitle}>
+                      {t("evidence.safety")}
+                    </Text>
 
                     <Bullets items={diseaseInfo.safety.ppe} />
                     <Bullets
@@ -464,7 +525,9 @@ export const EvidencePreviewScreen: React.FC = () => {
 
                 {diseaseInfo.sources.length > 0 ? (
                   <View style={styles.block}>
-                    <Text style={styles.blockTitle}>Sources</Text>
+                    <Text style={styles.blockTitle}>
+                      {t("evidence.sources")}
+                    </Text>
 
                     {diseaseInfo.sources.map((source) => (
                       <Text key={source} style={styles.sourceText}>
@@ -478,7 +541,7 @@ export const EvidencePreviewScreen: React.FC = () => {
               <View style={styles.placeholderBlock}>
                 <ImageIcon size={22} color={COLORS.textSecondary} />
                 <Text style={styles.placeholderText}>
-                  Detailed guidance for this condition is not available yet.
+                  {t("evidence.noGuidance")}
                 </Text>
               </View>
             )}

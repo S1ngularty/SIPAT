@@ -26,12 +26,12 @@ import {
   PREFERRED_CROPS,
   formatCropLabel,
 } from "../../profile/profileTypes";
+import { useTranslation, getCropLabel } from "../../../i18n";
 
 interface OnboardingSlide {
   id: string;
   image: ReturnType<typeof require>;
-  title: string;
-  description: string;
+  key: "r1" | "r2" | "r3" | "r4" | "r5" | "r6" | "r7";
 }
 
 type Props = {
@@ -49,52 +49,38 @@ const CROP_EMOJI: Record<string, string> = {
 const SLIDES: OnboardingSlide[] = [
   {
     id: "farmer-welcome",
+    key: "r1",
     image: require("../../../../assets/onboard-assets/farmer-welcome.jpeg"),
-    title: "Welcome sa SIPAT!",
-    description:
-      "Kasama mo kami sa pag-aalaga ng iyong mga pananim.",
   },
   {
     id: "scan",
+    key: "r2",
     image: require("../../../../assets/onboard-assets/Scan a leaf with your phone.jpeg"),
-    title: "I-video ang iyong pananim!",
-    description:
-      "Kunan ng maikling video ang iyong mga pananim.",
   },
   {
     id: "diagnosis",
+    key: "r3",
     image: require("../../../../assets/onboard-assets/Get a clear diagnosis.jpeg"),
-    title: "Alamin ang problema!",
-    description:
-      "Tuklasin ang mga sakit at peste sa tulong ng AI.",
   },
   {
     id: "recommendations",
+    key: "r4",
     image: require("../../../../assets/onboard-assets/Follow simple, safe steps.jpeg"),
-    title: "Alamin ang dapat gawin!",
-    description:
-      "Sundin ang mga simpleng gabay sa pag-aalaga ng pananim.",
   },
   {
     id: "offline",
+    key: "r5",
     image: require("../../../../assets/onboard-assets/Works even offline.jpeg"),
-    title: "Kahit walang internet!",
-    description:
-      "Mag-record ng video at buksan ang mga naka-save na gabay.",
   },
   {
     id: "crop-preference",
+    key: "r6",
     image: require("../../../../assets/onboard-assets/crop-preference.jpeg"),
-    title: "Piliin ang iyong mga pananim!",
-    description:
-      "Piliin ang mga pananim na iyong itinatanim.",
   },
   {
     id: "welcome",
+    key: "r7",
     image: require("../../../../assets/onboard-assets/welcome.jpeg"),
-    title: "Tara, magsimula na!",
-    description:
-      "Mas madaling pag-aalaga ng pananim, kasama ang SIPAT!",
   },
 ];
 
@@ -104,6 +90,7 @@ export default function RegistrationOnboardingScreen({
 }: Props) {
   const { width, height } = useWindowDimensions();
   const listRef = useRef<FlatList<OnboardingSlide>>(null);
+  const { t, language } = useTranslation();
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedCrops, setSelectedCrops] = useState<string[]>([]);
@@ -171,7 +158,7 @@ export default function RegistrationOnboardingScreen({
             onPress={() => toggleCrop(crop.value)}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: selected }}
-            accessibilityLabel={crop.label}
+            accessibilityLabel={getCropLabel(language, crop.value)}
             style={({ pressed }) => [
               styles.cropTile,
               { width: cropTileWidth },
@@ -189,7 +176,7 @@ export default function RegistrationOnboardingScreen({
                 selected && styles.cropLabelSelected,
               ]}
             >
-              {crop.label}
+              {getCropLabel(language, crop.value)}
             </Text>
 
             <View
@@ -222,10 +209,10 @@ export default function RegistrationOnboardingScreen({
           <Pressable
             onPress={handleSkip}
             accessibilityRole="button"
-            accessibilityLabel="Skip onboarding"
+            accessibilityLabel={t("onboard.register.skipA11y")}
             hitSlop={12}
           >
-            <Text style={styles.skipText}>Skip</Text>
+            <Text style={styles.skipText}>{t("onboard.register.skip")}</Text>
           </Pressable>
         )}
       </View>
@@ -270,7 +257,9 @@ export default function RegistrationOnboardingScreen({
                       source={item.image}
                       style={styles.image}
                       resizeMode="contain"
-                      accessibilityLabel={item.title}
+                      accessibilityLabel={t(
+                        `onboard.register.${item.key}.title`,
+                      )}
                     />
                   </View>
 
@@ -280,7 +269,9 @@ export default function RegistrationOnboardingScreen({
                       styles.cropTextContainer,
                     ]}
                   >
-                    <Text style={styles.title}>{item.title}</Text>
+                    <Text style={styles.title}>
+                      {t(`onboard.register.${item.key}.title`)}
+                    </Text>
                   </View>
 
                   {renderCropTiles()}
@@ -301,15 +292,19 @@ export default function RegistrationOnboardingScreen({
                   source={item.image}
                   style={styles.image}
                   resizeMode="contain"
-                  accessibilityLabel={item.title}
+                  accessibilityLabel={t(
+                    `onboard.register.${item.key}.title`,
+                  )}
                 />
               </View>
 
               <View style={styles.textContainer}>
-                <Text style={styles.title}>{item.title}</Text>
+                <Text style={styles.title}>
+                  {t(`onboard.register.${item.key}.title`)}
+                </Text>
 
                 <Text style={styles.description}>
-                  {item.description}
+                  {t(`onboard.register.${item.key}.description`)}
                 </Text>
 
                 {isWelcomeSlide && selectedCrops.length > 0 ? (
@@ -317,7 +312,7 @@ export default function RegistrationOnboardingScreen({
                     {selectedCrops.map((crop) => (
                       <View key={crop} style={styles.summaryChip}>
                         <Text style={styles.summaryChipText}>
-                          {formatCropLabel(crop)}
+                          {formatCropLabel(crop, language)}
                         </Text>
                       </View>
                     ))}
@@ -352,7 +347,9 @@ export default function RegistrationOnboardingScreen({
               style={styles.backButton}
               accessibilityRole="button"
             >
-              <Text style={styles.backText}>Back</Text>
+              <Text style={styles.backText}>
+                {t("onboard.register.back")}
+              </Text>
             </Pressable>
           ) : (
             <View style={styles.backButton} />
@@ -367,13 +364,18 @@ export default function RegistrationOnboardingScreen({
             accessibilityRole="button"
           >
             <Text style={styles.nextText}>
-              {isLastSlide ? "Get Started" : "Continue"}
+              {isLastSlide
+                ? t("onboard.register.start")
+                : t("onboard.register.continue")}
             </Text>
           </Pressable>
         </View>
 
         <Text style={styles.stepText}>
-          {currentIndex + 1} of {SLIDES.length}
+          {t("onboard.register.step", {
+            current: currentIndex + 1,
+            total: SLIDES.length,
+          })}
         </Text>
       </View>
     </SafeAreaView>

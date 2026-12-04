@@ -38,6 +38,8 @@ import type { TrackResult } from "../diagnosisTypes";
 import showToast from "../../../helper/toast";
 import { TextToSpeechProvider } from "../../../module/text-to-speech/context/TextToSpeechProvider";
 import { SpeakButton } from "../../../module/text-to-speech/components/SpeakButton";
+import { useTranslation, getCropLabel } from "../../../i18n";
+import type { Language } from "../../../i18n/types";
 
 // ============================================================
 // THEME
@@ -222,6 +224,8 @@ const prettifyLabel = (raw?: string): string => {
   return cleaned.replace(/\b\w/g, (c) => c.toUpperCase());
 };
 
+type Translate = ReturnType<typeof useTranslation>["t"];
+
 /**
  * Diagnostic certainty — deliberately worded differently from the raw model
  * confidence, which is surfaced separately as secondary metadata.
@@ -229,14 +233,15 @@ const prettifyLabel = (raw?: string): string => {
 const buildStatusLabel = (
   condition: string | undefined,
   confidence: number,
+  t: Translate,
 ): string => {
-  if (condition && /health/i.test(condition)) return "Healthy";
+  if (condition && /health/i.test(condition)) return t("diag.detail.healthy");
 
-  if (confidence >= 0.85) return "Probable disease";
-  if (confidence >= 0.7) return "Likely disease";
-  if (confidence >= 0.55) return "Possible disease";
+  if (confidence >= 0.85) return t("diag.detail.probableDisease");
+  if (confidence >= 0.7) return t("diag.detail.likelyDisease");
+  if (confidence >= 0.55) return t("diag.detail.possibleDisease");
 
-  return "Uncertain finding";
+  return t("diag.detail.uncertainFinding");
 };
 
 /** Stable, human-readable reference such as `001` for the report eyebrow. */
@@ -255,14 +260,16 @@ const buildHeading = (
   diagnosisName: string | undefined,
   crop: string | undefined,
   condition: string | undefined,
+  t: Translate,
+  language: Language,
 ): string => {
   const custom = diagnosisName?.trim();
   if (custom) return custom;
 
-  const cropLabel = prettifyLabel(crop);
-  if (cropLabel) return `${cropLabel} leaf condition`;
+  const cropLabel = crop ? getCropLabel(language, crop) : "";
+  if (cropLabel) return t("diag.detail.leafCondition", { crop: cropLabel });
 
-  return prettifyLabel(condition) || "Diagnosis";
+  return prettifyLabel(condition) || t("diag.detail.diagnosisFallback");
 };
 
 const formatDate = (dateString: string): string => {
@@ -282,23 +289,25 @@ const formatDate = (dateString: string): string => {
 const buildObservedSummary = (
   primary: EvidenceGroup | null,
   summary: string | null,
+  t: Translate,
+  language: Language,
 ): string => {
   const clean = summary?.trim();
   if (clean) return clean;
 
   if (!primary) {
-    return "No visible symptoms were detected in this clip. If the plant still looks affected, try recording a closer, steadier video.";
+    return t("diag.detail.noSymptomsSummary");
   }
 
   const regions = primary.detections.length;
   const seconds = Math.max(Math.round(primary.totalDuration), 1);
-  const crop = prettifyLabel(primary.crop).toLowerCase() || "plant";
+  const crop = getCropLabel(language, primary.crop).toLowerCase() || "plant";
 
-  return `${regions} region${regions === 1 ? "" : "s"} of interest ${
-    regions === 1 ? "was" : "were"
-  } tracked across roughly ${seconds} second${
-    seconds === 1 ? "" : "s"
-  } of footage on the ${crop}. Review the evidence image to judge how far it has spread.`;
+  return t("diag.detail.observedSummary", {
+    regions,
+    seconds,
+    crop,
+  });
 };
 
 interface ParsedAction {
@@ -543,37 +552,41 @@ interface NavBarProps {
   onMenu?: () => void;
 }
 
-const NavBar: React.FC<NavBarProps> = ({ onBack, onMenu }) => (
-  <View style={styles.navBar}>
-    <TouchableOpacity
-      onPress={onBack}
-      style={styles.navButton}
-      activeOpacity={0.6}
-      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-      accessibilityRole="button"
-      accessibilityLabel="Go back"
-    >
-      <BackIcon size={22} color={COLORS.text} />
-    </TouchableOpacity>
+const NavBar: React.FC<NavBarProps> = ({ onBack, onMenu }) => {
+  const { t } = useTranslation();
 
-    <Text style={styles.navTitle}>Diagnosis details</Text>
-
-    {onMenu ? (
+  return (
+    <View style={styles.navBar}>
       <TouchableOpacity
-        onPress={onMenu}
+        onPress={onBack}
         style={styles.navButton}
         activeOpacity={0.6}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         accessibilityRole="button"
-        accessibilityLabel="More options"
+        accessibilityLabel={t("diag.detail.goBack")}
       >
-        <MoreIcon size={20} color={COLORS.text} />
+        <BackIcon size={22} color={COLORS.text} />
       </TouchableOpacity>
-    ) : (
-      <View style={styles.navButton} />
-    )}
-  </View>
-);
+
+      <Text style={styles.navTitle}>{t("diag.detail.navTitle")}</Text>
+
+      {onMenu ? (
+        <TouchableOpacity
+          onPress={onMenu}
+          style={styles.navButton}
+          activeOpacity={0.6}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel={t("diag.detail.moreOptions")}
+        >
+          <MoreIcon size={20} color={COLORS.text} />
+        </TouchableOpacity>
+      ) : (
+        <View style={styles.navButton} />
+      )}
+    </View>
+  );
+};
 
 // ============================================================
 // SAVE BUTTON
@@ -598,6 +611,7 @@ const SaveButton: React.FC<SaveButtonProps> = ({
   const scale = useSharedValue(1);
   const ringScale = useSharedValue(0.55);
   const ringOpacity = useSharedValue(0);
+  const { t } = useTranslation();
 
   const buttonStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -651,7 +665,9 @@ const SaveButton: React.FC<SaveButtonProps> = ({
           style={styles.saveButton}
           accessibilityRole="button"
           accessibilityLabel={
-            saved ? "Remove diagnosis from saved" : "Save diagnosis"
+            saved
+              ? t("diag.detail.removeSavedA11y")
+              : t("diag.detail.saveDiagnosis")
           }
           accessibilityState={{ selected: saved, disabled }}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -681,48 +697,56 @@ const OverflowMenu: React.FC<OverflowMenuProps> = ({
   onClose,
   onOpenEvidence,
   onRefresh,
-}) => (
-  <Modal
-    visible={visible}
-    transparent
-    animationType="fade"
-    onRequestClose={onClose}
-  >
-    <Pressable style={styles.sheetBackdrop} onPress={onClose}>
-      <Pressable style={styles.sheet} onPress={() => {}}>
-        <View style={styles.sheetHandle} />
+}) => {
+  const { t } = useTranslation();
 
-        <TouchableOpacity
-          style={[
-            styles.sheetAction,
-            !canOpenEvidence && styles.sheetActionDisabled,
-          ]}
-          disabled={!canOpenEvidence}
-          onPress={onOpenEvidence}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel="View original evidence"
-        >
-          <ImageIcon size={18} color={COLORS.text} />
-          <Text style={styles.sheetActionText}>View original evidence</Text>
-        </TouchableOpacity>
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      <Pressable style={styles.sheetBackdrop} onPress={onClose}>
+        <Pressable style={styles.sheet} onPress={() => {}}>
+          <View style={styles.sheetHandle} />
 
-        <View style={styles.sheetDivider} />
+          <TouchableOpacity
+            style={[
+              styles.sheetAction,
+              !canOpenEvidence && styles.sheetActionDisabled,
+            ]}
+            disabled={!canOpenEvidence}
+            onPress={onOpenEvidence}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={t("diag.detail.viewEvidence")}
+          >
+            <ImageIcon size={18} color={COLORS.text} />
+            <Text style={styles.sheetActionText}>
+              {t("diag.detail.viewEvidence")}
+            </Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.sheetAction}
-          onPress={onRefresh}
-          activeOpacity={0.7}
-          accessibilityRole="button"
-          accessibilityLabel="Refresh analysis"
-        >
-          <RefreshIcon size={18} color={COLORS.text} />
-          <Text style={styles.sheetActionText}>Refresh analysis</Text>
-        </TouchableOpacity>
+          <View style={styles.sheetDivider} />
+
+          <TouchableOpacity
+            style={styles.sheetAction}
+            onPress={onRefresh}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={t("diag.detail.refresh")}
+          >
+            <RefreshIcon size={18} color={COLORS.text} />
+            <Text style={styles.sheetActionText}>
+              {t("diag.detail.refresh")}
+            </Text>
+          </TouchableOpacity>
+        </Pressable>
       </Pressable>
-    </Pressable>
-  </Modal>
-);
+    </Modal>
+  );
+};
 
 // ============================================================
 // EVIDENCE IMAGE
@@ -733,11 +757,15 @@ interface EvidenceImageProps {
 }
 
 const EvidenceImage: React.FC<EvidenceImageProps> = ({ uri }) => {
+  const { t } = useTranslation();
+
   if (!uri) {
     return (
       <View style={[styles.evidenceImage, styles.evidencePlaceholder]}>
         <ImageIcon size={26} color={COLORS.textSecondary} />
-        <Text style={styles.evidencePlaceholderText}>No evidence image</Text>
+        <Text style={styles.evidencePlaceholderText}>
+          {t("diag.detail.noEvidenceImage")}
+        </Text>
       </View>
     );
   }
@@ -763,9 +791,13 @@ interface FindingRowProps {
 }
 
 const FindingRow: React.FC<FindingRowProps> = ({ group, isLast, onPress }) => {
+  const { t, language } = useTranslation();
   const thumbnail = group.imageUrls[0] ?? null;
-  const disease = prettifyLabel(group.condition) || "Unknown condition";
-  const crop = prettifyLabel(group.crop) || "Crop not identified";
+  const disease =
+    prettifyLabel(group.condition) || t("diag.detail.unknownCondition");
+  const crop =
+    (group.crop ? getCropLabel(language, group.crop) : "") ||
+    t("diag.detail.cropNotIdentified");
 
   return (
     <TouchableOpacity
@@ -773,7 +805,7 @@ const FindingRow: React.FC<FindingRowProps> = ({ group, isLast, onPress }) => {
       onPress={() => onPress(group)}
       activeOpacity={0.6}
       accessibilityRole="button"
-      accessibilityLabel={`${disease}, found on ${crop}`}
+      accessibilityLabel={t("diag.detail.foundOn", { disease, crop })}
     >
       {thumbnail ? (
         <Image
@@ -821,6 +853,7 @@ const DiagnosisDetailContent: React.FC = () => {
   const { videoId } = route.params;
   const insets = useSafeAreaInsets();
   const { getToken } = useAuth();
+  const { t, language } = useTranslation();
 
   const { analysis, terms, isLoading, isRefreshing, error, refresh } =
     useDiagnosisDetail(videoId);
@@ -856,28 +889,37 @@ const DiagnosisDetailContent: React.FC = () => {
     analysis?.diagnosisName,
     primary?.crop,
     primary?.condition,
+    t,
+    language,
   );
 
   const reference = buildReference(analysis?._id ?? videoId);
 
   const statusLabel = primary
-    ? buildStatusLabel(primary.condition, primary.topConfidence)
-    : "No findings";
+    ? buildStatusLabel(primary.condition, primary.topConfidence, t)
+    : t("diag.detail.noFindingsLabel");
 
   const diseaseName = primary
-    ? prettifyLabel(primary.condition) || "Unidentified condition"
-    : "No conditions detected";
+    ? prettifyLabel(primary.condition) || t("diag.detail.unidentifiedCondition")
+    : t("diag.detail.noConditions");
 
   const cropName = primary
-    ? prettifyLabel(primary.crop) || "Crop not identified"
-    : "Crop not identified";
+    ? (primary.crop ? getCropLabel(language, primary.crop) : "") ||
+      t("diag.detail.cropNotIdentified")
+    : t("diag.detail.cropNotIdentified");
 
   /** Optimistic local value takes precedence until the next fetch. */
   const isSaved = savedOverride ?? analysis?.isSaved ?? false;
 
   const observedText = useMemo(
-    () => buildObservedSummary(primary, analysis?.analysis?.summary ?? null),
-    [primary, analysis?.analysis?.summary],
+    () =>
+      buildObservedSummary(
+        primary,
+        analysis?.analysis?.summary ?? null,
+        t,
+        language,
+      ),
+    [primary, analysis?.analysis?.summary, t, language],
   );
 
   const observedSegments = useMemo(
@@ -979,13 +1021,13 @@ const DiagnosisDetailContent: React.FC = () => {
       setSavedOverride(previous);
       showToast(
         "error",
-        "Couldn't update saved diagnosis",
-        "Please check your connection and try again.",
+        t("diag.detail.savedErrorTitle"),
+        t("diag.detail.savedErrorBody"),
       );
     } finally {
       setIsSaving(false);
     }
-  }, [analysis?._id, isSaved, isSaving, getToken]);
+  }, [analysis?._id, isSaved, isSaving, getToken, t]);
 
   const handleBackToHistory = useCallback(() => {
     try {
@@ -1024,9 +1066,9 @@ const DiagnosisDetailContent: React.FC = () => {
             onPress={() => refresh()}
             activeOpacity={0.7}
             accessibilityRole="button"
-            accessibilityLabel="Try again"
+            accessibilityLabel={t("common.tryAgain")}
           >
-            <Text style={styles.errorRetryText}>Try again</Text>
+            <Text style={styles.errorRetryText}>{t("common.tryAgain")}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -1057,7 +1099,9 @@ const DiagnosisDetailContent: React.FC = () => {
         ================================================== */}
 
         <Animated.View entering={ENTER} style={styles.headingBlock}>
-          <Text style={styles.eyebrow}>Video diagnosis / {reference}</Text>
+          <Text style={styles.eyebrow}>
+            {t("diag.detail.videoDiagnosis", { reference })}
+          </Text>
 
           <View style={styles.headingRow}>
             <Text style={styles.heading}>{heading}</Text>
@@ -1090,7 +1134,9 @@ const DiagnosisDetailContent: React.FC = () => {
 
             {primary ? (
               <Text style={styles.confidenceText}>
-                {`Model confidence ${Math.round(primary.topConfidence * 100)}%`}
+                {t("diag.detail.modelConfidence", {
+                  percent: Math.round(primary.topConfidence * 100),
+                })}
               </Text>
             ) : null}
           </View>
@@ -1118,10 +1164,12 @@ const DiagnosisDetailContent: React.FC = () => {
 
         <Animated.View entering={ENTER.delay(140)} style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Observed symptoms</Text>
+            <Text style={styles.sectionTitle}>
+              {t("diag.detail.observedSymptoms")}
+            </Text>
             <SpeakButton
               id="observed-symptoms"
-              label="observed symptoms"
+              label={t("diag.detail.observedSymptomsLabel")}
               text={observedText}
               variant="icon"
               disabled={!observedText.trim()}
@@ -1141,14 +1189,14 @@ const DiagnosisDetailContent: React.FC = () => {
             disabled={!primary}
             activeOpacity={0.6}
             accessibilityRole="button"
-            accessibilityLabel="View original evidence"
+            accessibilityLabel={t("diag.detail.viewEvidence")}
           >
             <ArrowUpRightIcon size={16} color={COLORS.statusText} />
 
             <Text
               style={[styles.linkText, !primary && styles.linkTextDisabled]}
             >
-              View original evidence
+              {t("diag.detail.viewEvidence")}
             </Text>
           </TouchableOpacity>
         </Animated.View>
@@ -1159,10 +1207,12 @@ const DiagnosisDetailContent: React.FC = () => {
 
         <Animated.View entering={ENTER.delay(180)} style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Recommended actions</Text>
+            <Text style={styles.sectionTitle}>
+              {t("diag.detail.recommended")}
+            </Text>
             <SpeakButton
               id="recommended-actions"
-              label="all recommended actions"
+              label={t("diag.detail.recommendedActionsLabel")}
               text={
                 actions.length > 0
                   ? actions
@@ -1170,11 +1220,14 @@ const DiagnosisDetailContent: React.FC = () => {
                         const details = [action.title, action.explanation]
                           .filter(Boolean)
                           .join(". ");
-                        return `Step ${index + 1}. ${details}`;
+                        return t("diag.detail.stepDetails", {
+                          step: index + 1,
+                          details,
+                        });
                       })
                       .filter((step) => step.trim().length > 0)
                       .join(".")
-                  : "No specific actions were suggested for this clip."
+                  : t("diag.detail.noActions")
               }
               variant="icon"
               disabled={actions.length === 0}
@@ -1183,7 +1236,7 @@ const DiagnosisDetailContent: React.FC = () => {
 
           {actions.length === 0 ? (
             <Text style={styles.bodyText}>
-              No specific actions were suggested for this clip.
+              {t("diag.detail.noActions")}
             </Text>
           ) : (
             actions.map((action, index) => (
@@ -1230,7 +1283,9 @@ const DiagnosisDetailContent: React.FC = () => {
         {otherFindings.length > 0 && (
           <Animated.View entering={ENTER.delay(220)} style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Other findings</Text>
+              <Text style={styles.sectionTitle}>
+                {t("diag.detail.otherFindings")}
+              </Text>
             </View>
 
             <View style={styles.findingsList}>
@@ -1259,10 +1314,10 @@ const DiagnosisDetailContent: React.FC = () => {
             onPress={handleBackToHistory}
             activeOpacity={0.85}
             accessibilityRole="button"
-            accessibilityLabel="Back to diagnosis history"
+            accessibilityLabel={t("diag.detail.backToHistory")}
           >
             <Text style={styles.bottomButtonText}>
-              Back to diagnosis history
+              {t("diag.detail.backToHistory")}
             </Text>
           </TouchableOpacity>
         </Animated.View>

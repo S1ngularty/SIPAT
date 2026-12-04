@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { StyleSheet, Text, type StyleProp, type TextStyle } from "react-native";
 import { colors } from "../../../theme";
+import { useTranslation } from "../../../i18n";
 
 type Props = {
   text: string;
@@ -126,6 +127,7 @@ export const RichMessageText: React.FC<Props> = ({
   onPressHighlight,
   style,
 }) => {
+  const { t } = useTranslation();
   const spans = useMemo(
     () => buildSpans(text, highlightTerms, boldTexts),
     [text, highlightTerms, boldTexts],
@@ -149,7 +151,7 @@ export const RichMessageText: React.FC<Props> = ({
             accessibilityRole={handlePress ? "button" : undefined}
             accessibilityLabel={handlePress ? term : undefined}
             accessibilityHint={
-              handlePress ? "Choose to copy or ask Flora about it" : undefined
+              handlePress ? t("a11y.highlightHint") : undefined
             }
           >
             {span.text}

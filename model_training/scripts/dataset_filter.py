@@ -6,8 +6,8 @@ import shutil
 # CONFIGURATION
 # ============================================================
 
-INPUT_DATASET = Path("/home/singularity/Downloads/pest_disease_datasets/set2/curl")
-OUTPUT_DATASET = Path("/home/singularity/Downloads/pest_disease_datasets/set2/filtered_dataset")
+INPUT_DATASET = Path("/home/singularity/Downloads/crop_identification_datasets/set2/vd.v4i.yolo26")
+OUTPUT_DATASET = Path("/home/singularity/Downloads/crop_identification_datasets/set2/filter_dataset")
 
 # Classes you WANT to keep.
 # Format:
@@ -29,10 +29,10 @@ OUTPUT_DATASET = Path("/home/singularity/Downloads/pest_disease_datasets/set2/fi
 # The names here must match your original data.yaml classes.
 
 KEEP_CLASSES = {
-'Leaf Curl':0, 
+'eggplant':0, 
 
-#    "leaf_rust":0,
-#    "Healthy":1,
+   "pepper":1,
+   "potato":2,
 #    "Late Blight":2,
 #    "Leaf Miner":3,
 #    "Leaf Mold":4,
@@ -62,8 +62,7 @@ KEEP_CLASSES = {
 #   2: bacterial_spot
 #   3: early_blight
 
-ORIGINAL_CLASSES = [
-'Healthy', 'Leaf Curl', 'Leaf Spot', 'Yellow Leaves']
+ORIGINAL_CLASSES = ['broccoli', 'eggplant', 'pepper', 'potato']
 
 
 # ============================================================

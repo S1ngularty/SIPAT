@@ -1,4 +1,5 @@
 import tips from "../../../data/agri-tips.json";
+import type { Language } from "../../../i18n/types";
 
 export type AgriTip = {
   id: string;
@@ -8,7 +9,12 @@ export type AgriTip = {
   crops: string[];
 };
 
-const AGRI_TIPS = tips as AgriTip[];
+type RawAgriTip = AgriTip & {
+  titleEn?: string;
+  descriptionEn?: string;
+};
+
+const AGRI_TIPS = tips as RawAgriTip[];
 
 /**
  * One tip per app session.
@@ -20,6 +26,25 @@ const SESSION_TIP_INDEX = AGRI_TIPS.length
   ? Math.floor(Math.random() * AGRI_TIPS.length)
   : -1;
 
-/** The tip to show this session, or `null` when the list is empty. */
-export const getSessionTip = (): AgriTip | null =>
-  SESSION_TIP_INDEX >= 0 ? AGRI_TIPS[SESSION_TIP_INDEX] : null;
+/** The tip to show this session, localized, or `null` when the list is empty. */
+export const getSessionTip = (language: Language = "tl"): AgriTip | null => {
+  if (SESSION_TIP_INDEX < 0) return null;
+
+  const tip = AGRI_TIPS[SESSION_TIP_INDEX];
+
+  if (language === "en") {
+    return {
+      ...tip,
+      title: tip.titleEn ?? tip.title,
+      description: tip.descriptionEn ?? tip.description,
+    };
+  }
+
+  return {
+    id: tip.id,
+    title: tip.title,
+    description: tip.description,
+    category: tip.category,
+    crops: tip.crops,
+  };
+};

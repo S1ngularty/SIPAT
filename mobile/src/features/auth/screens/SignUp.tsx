@@ -21,6 +21,7 @@ import {
 } from "lucide-react-native";
 
 import useSignUpHook from "../hooks/useSignUp";
+import { useTranslation } from "../../../i18n";
 import {
   colors,
   spacing,
@@ -37,6 +38,8 @@ const SignUpScreen = () => {
     handleInput,
     navigation,
   } = useSignUpHook();
+
+  const { t } = useTranslation();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -63,11 +66,11 @@ const SignUpScreen = () => {
               </View>
 
               <Text style={styles.title}>
-                Create Account
+                {t("auth.signUp.title")}
               </Text>
 
               <Text style={styles.subtitle}>
-                Join SIPAT to get started.
+                {t("auth.signUp.subtitle")}
               </Text>
             </View>
 
@@ -77,7 +80,7 @@ const SignUpScreen = () => {
               {/* Email */}
               <View style={styles.fieldContainer}>
                 <Text style={styles.inputLabel}>
-                  Email address
+                  {t("auth.signIn.emailLabel")}
                 </Text>
 
                 <View style={styles.inputContainer}>
@@ -89,7 +92,7 @@ const SignUpScreen = () => {
 
                   <TextInput
                     style={styles.input}
-                    placeholder="Enter your email address"
+                    placeholder={t("auth.signIn.emailPlaceholder")}
                     placeholderTextColor={colors.textMuted}
                     value={credentials.email}
                     onChangeText={(value) =>
@@ -107,7 +110,7 @@ const SignUpScreen = () => {
               {/* Password */}
               <View style={styles.fieldContainer}>
                 <Text style={styles.inputLabel}>
-                  Password
+                  {t("auth.signIn.passwordLabel")}
                 </Text>
 
                 <View style={styles.inputContainer}>
@@ -119,7 +122,7 @@ const SignUpScreen = () => {
 
                   <TextInput
                     style={styles.input}
-                    placeholder="Create a password"
+                    placeholder={t("auth.signUp.passwordPlaceholder")}
                     placeholderTextColor={colors.textMuted}
                     value={credentials.password}
                     onChangeText={(value) =>
@@ -153,7 +156,7 @@ const SignUpScreen = () => {
                 ) : (
                   <>
                     <Text style={styles.signUpButtonText}>
-                      Create Account
+                      {t("auth.signUp.submit")}
                     </Text>
 
                     <ChevronRight
@@ -168,7 +171,7 @@ const SignUpScreen = () => {
               {/* Sign In */}
               <View style={styles.signInContainer}>
                 <Text style={styles.signInText}>
-                  Already have an account?
+                  {t("auth.signUp.haveAccount")}
                 </Text>
 
                 <TouchableOpacity
@@ -178,7 +181,7 @@ const SignUpScreen = () => {
                   activeOpacity={0.7}
                 >
                   <Text style={styles.signInLink}>
-                    Sign In
+                    {t("auth.signUp.signIn")}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -189,7 +192,7 @@ const SignUpScreen = () => {
           {/* Footer */}
           <View style={styles.footer}>
             <Text style={styles.footerText}>
-              SIPAT · Smart agricultural assistance
+              {t("auth.signIn.footer")}
             </Text>
           </View>
 

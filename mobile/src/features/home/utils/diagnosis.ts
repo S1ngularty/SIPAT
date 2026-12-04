@@ -2,6 +2,9 @@ import type {
   TrackResult,
   VideoListItem,
 } from "../../diagnosis/diagnosisTypes";
+import { translate } from "../../../i18n/translate";
+import { getCropLabel } from "../../../i18n/translate";
+import type { Language } from "../../../i18n/types";
 
 export type StatusTone = "success" | "warning" | "danger" | "neutral";
 
@@ -16,38 +19,44 @@ export const getTopFinding = (item: VideoListItem): TrackResult | null => {
 };
 
 /** Human-readable title: the saved name, the detected crop, or the file name. */
-export const getDiagnosisTitle = (item: VideoListItem): string => {
+export const getDiagnosisTitle = (
+  item: VideoListItem,
+  language: Language = "tl",
+): string => {
   const named = item.diagnosis?.diagnosisName?.trim();
   if (named) return named;
 
   const crop = getTopFinding(item)?.crop?.trim();
-  if (crop) return crop;
+  if (crop) return getCropLabel(language, crop);
 
-  return item.originalFileName || "Untitled video";
+  return item.originalFileName || translate(language, "diag.untitledVideo");
 };
 
 /** Short condition/status line shown under the title. */
-export const getDiagnosisSubtitle = (item: VideoListItem): string => {
+export const getDiagnosisSubtitle = (
+  item: VideoListItem,
+  language: Language = "tl",
+): string => {
   const status = item.status;
 
   if (status === "completed") {
     const top = getTopFinding(item);
-    return top ? top.condition : "Analysis complete";
+    return top ? top.condition : translate(language, "diag.analysisComplete");
   }
 
   switch (status) {
     case "pending_upload":
-      return "Waiting to upload";
+      return translate(language, "diag.waitingUpload");
     case "uploaded":
-      return "Queued for analysis";
+      return translate(language, "diag.queuedAnalysis");
     case "processing":
-      return "Analyzing video";
+      return translate(language, "diag.analyzingVideo");
     case "failed":
-      return "Analysis failed";
+      return translate(language, "diag.analysisFailed");
     case "cancelled":
-      return "Analysis cancelled";
+      return translate(language, "diag.analysisCancelled");
     default:
-      return "Unknown status";
+      return translate(language, "diag.unknownStatus");
   }
 };
 
@@ -69,7 +78,10 @@ export const getStatusTone = (item: VideoListItem): StatusTone => {
   return "neutral";
 };
 
-export const formatRelativeTime = (dateString?: string): string => {
+export const formatRelativeTime = (
+  dateString?: string,
+  language: Language = "tl",
+): string => {
   if (!dateString) return "";
 
   const date = new Date(dateString);
@@ -80,12 +92,15 @@ export const formatRelativeTime = (dateString?: string): string => {
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
 
-  if (diffMins < 1) return "Just now";
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
+  if (diffMins < 1) return translate(language, "common.justNow");
+  if (diffMins < 60)
+    return translate(language, "common.minutesAgo", { count: diffMins });
+  if (diffHours < 24)
+    return translate(language, "common.hoursAgo", { count: diffHours });
+  if (diffDays < 7)
+    return translate(language, "common.daysAgo", { count: diffDays });
 
-  return date.toLocaleDateString();
+  return date.toLocaleDateString(language === "en" ? "en-US" : "fil-PH");
 };
 
 export type DateBucket = "today" | "yesterday" | "last7Days" | "older";

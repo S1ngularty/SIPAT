@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import { colors } from "../../theme";
+import { useTranslation } from "../../i18n";
 
 type Props = {
   uri?: string | null;
@@ -26,6 +27,7 @@ const getInitials = (name?: string | null): string => {
  * stays stable when the user has no avatar (or it fails to load).
  */
 export const ProfileAvatar: React.FC<Props> = ({ uri, name, size = 44 }) => {
+  const { t } = useTranslation();
   const [imageFailed, setImageFailed] = useState(false);
 
   useEffect(() => {
@@ -51,7 +53,11 @@ export const ProfileAvatar: React.FC<Props> = ({ uri, name, size = 44 }) => {
       style={[styles.fallback, dimensionStyle]}
       accessible
       accessibilityRole="image"
-      accessibilityLabel={name ? `${name} avatar` : "Profile avatar"}
+      accessibilityLabel={
+        name
+          ? t("avatar.withName", { name })
+          : t("avatar.profile")
+      }
     >
       <Text
         style={[styles.initials, { fontSize: size * 0.36 }]}

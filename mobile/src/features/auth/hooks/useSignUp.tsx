@@ -7,6 +7,7 @@ import { AuthNavigationProp } from "../../scan/types/navigationTypes";
 import { useSignUpContext } from "../context/SignUpContext";
 import { useOnboard } from "../../onboard/context/OnboardContext";
 import type { UserProfile } from "../../profile/profileTypes";
+import { useTranslation } from "../../../i18n";
 
 interface UserCredentials {
   first_name: string;
@@ -22,6 +23,7 @@ export default function () {
   const { getToken } = useAuth();
   const { setHasSeenOnboardRegistration } = useOnboard();
   const navigation = useNavigation<AuthNavigationProp>();
+  const { t } = useTranslation();
 
   const [loading, setLoading] = useState(false);
   // const [credentials, setCredentials] = useState<UserCredentials>({
@@ -45,7 +47,11 @@ export default function () {
       !credentials.email ||
       !credentials.password
     ) {
-      showToast("error", "Sign up error", "Please fill out the fields first.");
+      showToast(
+        "error",
+        t("auth.signUp.errorTitle"),
+        t("auth.signIn.emptyFields"),
+      );
       return;
     }
 
@@ -68,24 +74,28 @@ export default function () {
           console.error("Verification error:", codeError);
           showToast(
             "error",
-            "Sign up verification",
-            "Failed to send a verification code, please try again.",
+            t("auth.signUp.verificationTitle"),
+            t("auth.signUp.sendFailed"),
           );
 
           return;
         }
       }
 
-      showToast("success", "Sign up verification", "Verification code sent.");
+      showToast(
+        "success",
+        t("auth.signUp.verificationTitle"),
+        t("auth.signUp.codeSent"),
+      );
       navigation.navigate("VerifyEmail");
     } catch (error) {
       console.error("Sign up error:", error);
       showToast(
         "error",
-        "Unable to Create Account",
+        t("auth.signUp.createFailedTitle"),
         error instanceof Error
           ? error.message
-          : "Something went wrong. Please try again.",
+          : t("auth.signUp.genericError"),
       );
       return;
     } finally {

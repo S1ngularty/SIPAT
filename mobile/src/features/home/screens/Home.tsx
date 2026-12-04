@@ -34,7 +34,7 @@ import type { VideoListItem } from "../../diagnosis/diagnosisTypes";
 import type { TabParamList } from "../../../navigations/HomeTabNavigation";
 import type { UserStackParamList } from "../../../navigations/UserNavigation";
 import { useNetwork } from "../../../network/NetworkProvider";
-import { useLanguage } from "../../../modules/language/LanguageProvider";
+import { useTranslation } from "../../../i18n";
 import { getCropProblemsCopy } from "../../crop-problems/copy";
 import { getCropProblems } from "../../crop-problems/data";
 import type { CropProblem } from "../../crop-problems/types";
@@ -79,32 +79,34 @@ const DiagnosisRowSkeleton: React.FC = () => (
   </View>
 );
 
-const EmptyDiagnoses: React.FC<{ onRecord: () => void }> = ({ onRecord }) => (
-  <View style={styles.emptyCard}>
-    <View style={styles.emptyIcon}>
-      <Sprout size={26} color={colors.green} strokeWidth={1.8} />
+const EmptyDiagnoses: React.FC<{ onRecord: () => void }> = ({ onRecord }) => {
+  const { t } = useTranslation();
+
+  return (
+    <View style={styles.emptyCard}>
+      <View style={styles.emptyIcon}>
+        <Sprout size={26} color={colors.green} strokeWidth={1.8} />
+      </View>
+      <Text style={styles.emptyTitle}>{t("home.emptyTitle")}</Text>
+      <Text style={styles.emptyBody}>{t("home.emptyBody")}</Text>
+      <Pressable
+        onPress={onRecord}
+        accessibilityRole="button"
+        accessibilityLabel={t("home.recordVideo")}
+        style={({ pressed }) => [styles.emptyButton, pressed && styles.pressed]}
+      >
+        <ScanLine size={18} color={colors.forest} strokeWidth={2.2} />
+        <Text style={styles.emptyButtonText}>{t("home.recordVideo")}</Text>
+      </Pressable>
     </View>
-    <Text style={styles.emptyTitle}>No diagnoses yet</Text>
-    <Text style={styles.emptyBody}>
-      Record a short video of your crops and your results will appear here.
-    </Text>
-    <Pressable
-      onPress={onRecord}
-      accessibilityRole="button"
-      accessibilityLabel="Record a video"
-      style={({ pressed }) => [styles.emptyButton, pressed && styles.pressed]}
-    >
-      <ScanLine size={18} color={colors.forest} strokeWidth={2.2} />
-      <Text style={styles.emptyButtonText}>Record a video</Text>
-    </Pressable>
-  </View>
-);
+  );
+};
 
 const HomeScreen: React.FC = () => {
   const navigation = useNavigation<HomeNavigation>();
   const tabBarHeight = useBottomTabBarHeight();
   const { isOffline } = useNetwork();
-  const { language } = useLanguage();
+  const { t, language } = useTranslation();
   const cropCopy = getCropProblemsCopy(language);
 
   // Suspended while offline: the list is owned data and needs a session.
@@ -129,7 +131,7 @@ const HomeScreen: React.FC = () => {
     pending: location.status === "loading",
     unavailableMessage:
       location.status === "denied"
-        ? "Turn on location to see the weather where you are."
+        ? t("weather.locationNeeded")
         : undefined,
     enabled: !isOffline,
   });
@@ -224,8 +226,8 @@ const HomeScreen: React.FC = () => {
 
   const handleChatMic = useCallback(() => {
     if (isOffline) return;
-    Alert.alert("Flora", "Voice questions are coming soon.");
-  }, [isOffline]);
+    Alert.alert(t("home.flora"), t("home.voiceComingSoon"));
+  }, [isOffline, t]);
 
   /** The newest videos with their diagnosis, newest-first. */
   const latestDiagnoses = useMemo(
@@ -246,7 +248,7 @@ const HomeScreen: React.FC = () => {
   const homeProblems = useMemo(() => getCropProblems().slice(0, 3), []);
 
   /** Picked once per app session (module-level), so it's stable while open. */
-  const tip = getSessionTip();
+  const tip = getSessionTip(language);
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -290,8 +292,8 @@ const HomeScreen: React.FC = () => {
         {isOffline ? null : (
           <>
             <SectionHeader
-              title="Recent Diagnoses"
-              actionLabel={hasMoreDiagnoses ? "See More" : undefined}
+              title={t("home.recentDiagnoses")}
+              actionLabel={hasMoreDiagnoses ? t("home.seeMore") : undefined}
               onPressAction={openDiagnoses}
             />
 

@@ -5,6 +5,7 @@ import { AppState, type AppStateStatus } from "react-native";
 import showToast from "../../helper/toast";
 import { useNetwork } from "../../network/NetworkProvider";
 import { syncPendingVideos } from "./services/videoSync";
+import { useTranslation } from "../../i18n";
 
 /** How often the queue is retried while the server stays reachable. */
 const SYNC_INTERVAL_MS = 30_000;
@@ -22,6 +23,7 @@ const SYNC_INTERVAL_MS = 30_000;
 export const VideoSyncProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
+  const { t } = useTranslation();
   const { getToken, userId } = useAuth();
   const { isConnected, isInternetReachable, isServerReachable } = useNetwork();
 
@@ -56,10 +58,8 @@ export const VideoSyncProvider: React.FC<{ children: React.ReactNode }> = ({
       if (result.uploaded > 0) {
         showToast(
           "success",
-          "Scans uploaded",
-          `${result.uploaded} saved ${
-            result.uploaded === 1 ? "video was" : "videos were"
-          } uploaded successfully.`,
+          t("scan.uploadsSyncedTitle"),
+          t("scan.uploadsSyncedBody", { count: result.uploaded }),
         );
       }
     } catch (error) {
@@ -69,7 +69,7 @@ export const VideoSyncProvider: React.FC<{ children: React.ReactNode }> = ({
     } finally {
       isSyncRunningRef.current = false;
     }
-  }, [online]);
+  }, [online, t]);
 
   // Connectivity restored (or the first successful health check after boot).
   useEffect(() => {
