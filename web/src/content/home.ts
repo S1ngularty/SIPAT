@@ -209,7 +209,7 @@ export const values: ValueItem[] = [
     label: "Field-ready by default",
     title: "Simple enough to use in the moment.",
     description:
-      "Plain-language guidance, fast results, and a workflow that fits into a day of scouting — not a training session.",
+      "Plain-language guidance, reliable results, and a workflow that fits into a day of scouting — not a training session.",
     image: "/images/values-field.svg",
     imageAlt: "Placeholder for rows of crops on a farm in morning light",
   },
