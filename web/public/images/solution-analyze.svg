@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="Step 2 image placeholder">
+  <rect width="1200" height="900" fill="#E9EFE4" />
+  <circle cx="912" cy="216" r="96" fill="#E4CE8F" opacity="0.55" />
+  <path d="M0 558 C 300 495, 660 630, 1200 540 L 1200 900 L 0 900 Z" fill="#D8E3CF" />
+  <path d="M0 684 C 360 612, 780 738, 1200 648 L 1200 900 L 0 900 Z" fill="#C9D9BC" />
+  <path d="M0 810 C 420 738, 840 846, 1200 774 L 1200 900 L 0 900 Z" fill="#B8CCAA" />
+  <rect x="18%" y="38%" width="64%" height="22%" rx="15" fill="#F7F7F5" opacity="0.88" />
+  <text x="50%" y="47%" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="39" font-weight="500" fill="#064526">Step 2 image</text>
+  <text x="50%" y="53.5%" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="22" fill="#5F7259">Replace with agricultural photography</text>
+</svg>

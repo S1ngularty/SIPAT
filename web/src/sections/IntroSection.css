@@ -1,0 +1,33 @@
+.intro__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.intro__actions {
+  margin-top: 2rem;
+}
+
+.intro__media-wrap {
+  width: 100%;
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+}
+
+.intro__media {
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius-medium);
+  aspect-ratio: 16 / 9;
+}
+
+.intro__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 700px) {
+  .intro__media {
+    aspect-ratio: 4 / 3;
+  }
+}
