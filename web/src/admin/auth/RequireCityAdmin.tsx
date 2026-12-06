@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth, useClerk } from '@clerk/react'
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
-import { ApiError, fetchCurrentUser } from '../api/client'
+import {
+  ApiError,
+  fetchCurrentUser,
+  registerCityAdminProfile,
+} from '../api/client'
 import { canAccessCityAdmin, type AdminProfile } from '../types'
 import { AdminStateScreen } from './AdminStateScreen'
 import { AuthLoading } from './AuthLoading'
@@ -10,7 +14,7 @@ import './auth.css'
 type GateState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'denied'; profile: AdminProfile; reason: 'role' | 'missing' }
+  | { status: 'denied'; profile: AdminProfile }
   | { status: 'ready'; profile: AdminProfile }
 
 /**
@@ -19,6 +23,10 @@ type GateState =
  * Two gates must pass:
  * 1. A valid Clerk session (redirects to the hidden sign-in page when absent).
  * 2. A SIPAT profile whose role is `admin` or `city_admin`.
+ *
+ * New Clerk accounts have no SIPAT row yet. In that case the guard provisions a
+ * `city_admin` profile through the API, which is what makes web registration
+ * immediately usable.
  */
 export function RequireCityAdmin() {
   const { isLoaded, isSignedIn, getToken } = useAuth()
@@ -43,35 +51,32 @@ export function RequireCityAdmin() {
           throw new ApiError('Your session expired. Please sign in again.', 401)
         }
 
-        const profile = await fetchCurrentUser(token)
+        let profile: AdminProfile
+
+        try {
+          profile = await fetchCurrentUser(token)
+        } catch (error) {
+          // A Clerk account that has never reached the API has no row yet.
+          // Provision it as a city admin instead of dead-ending the user.
+          if (error instanceof ApiError && error.status === 404) {
+            profile = await registerCityAdminProfile(token)
+          } else {
+            throw error
+          }
+        }
 
         if (cancelled) {
           return
         }
 
         if (!canAccessCityAdmin(profile.role)) {
-          setState({ status: 'denied', profile, reason: 'role' })
+          setState({ status: 'denied', profile })
           return
         }
 
         setState({ status: 'ready', profile })
       } catch (error) {
         if (cancelled) {
-          return
-        }
-
-        if (error instanceof ApiError && error.status === 404) {
-          setState({
-            status: 'denied',
-            profile: {
-              id: '',
-              clerkId: '',
-              name: 'SIPAT account',
-              role: 'user',
-              isActive: true,
-            },
-            reason: 'missing',
-          })
           return
         }
 
@@ -101,6 +106,29 @@ export function RequireCityAdmin() {
     await signOut()
     navigate('/admin/sign-in', { replace: true })
   }, [navigate, signOut])
+
+  const handleActivate = useCallback(async () => {
+    setState({ status: 'loading' })
+
+    try {
+      const token = await getToken()
+
+      if (!token) {
+        throw new Error('Your session expired. Please sign in again.')
+      }
+
+      const profile = await registerCityAdminProfile(token)
+      setState({ status: 'ready', profile })
+    } catch (error) {
+      setState({
+        status: 'error',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Unable to activate city admin access.',
+      })
+    }
+  }, [getToken])
 
   if (!isLoaded) {
     return <AuthLoading label="Checking your session…" />
@@ -146,24 +174,15 @@ export function RequireCityAdmin() {
   }
 
   if (state.status === 'denied') {
-    const missingProfile = state.reason === 'missing'
-
     return (
       <AdminStateScreen
         tone="denied"
         eyebrow="Restricted area"
-        title={
-          missingProfile
-            ? 'No SIPAT profile was found for this account.'
-            : 'This account does not have city admin access.'
-        }
-        description={
-          missingProfile
-            ? 'Ask a SIPAT administrator to create or verify your profile before signing in again.'
-            : `Signed in as ${state.profile.email ?? state.profile.name}. City admin tools are limited to authorized city personnel.`
-        }
+        title="This account does not have city admin access."
+        description={`Signed in as ${state.profile.email ?? state.profile.name}. City admin tools are limited to authorized city personnel.`}
         actions={
           <>
+            {state.profile.role === 'user' || null}
             <button
               type="button"
               className="admin-button admin-button--ghost"

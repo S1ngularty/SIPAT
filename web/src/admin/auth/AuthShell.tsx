@@ -18,25 +18,25 @@ export function AuthShell({
   return (
     <div className="auth-shell">
       <aside className="auth-shell__brand">
-        <img
-          className="auth-shell__photo"
-          src="/images/web-assets/terraces.jpg"
-          alt=""
-          aria-hidden="true"
-        />
-        <div className="auth-shell__overlay" aria-hidden="true" />
-
         <div className="auth-shell__brand-content">
           <a className="auth-shell__logo" href="/" aria-label="SIPAT home">
-            <BrandMark className="auth-shell__mark" />
+            <span className="auth-shell__logo-plate">
+              <BrandMark className="auth-shell__mark" />
+            </span>
             <span>SIPAT</span>
           </a>
 
           <div className="auth-shell__message">
-            <p className="admin-eyebrow admin-eyebrow--light">City administration</p>
+            <p className="admin-eyebrow admin-eyebrow--light">{eyebrow}</p>
             <h1>{title}</h1>
             <p>{description}</p>
           </div>
+
+          <ul className="auth-shell__points">
+            <li>Live pest and disease heatmap</li>
+            <li>City-wide advisories and reports</li>
+            <li>Role-protected workspace</li>
+          </ul>
 
           <p className="auth-shell__fineprint">
             Restricted workspace · Authorized personnel only
@@ -54,7 +54,7 @@ export function AuthShell({
           <div className="auth-shell__form">{children}</div>
 
           <div className="auth-shell__meta">
-            <span>{eyebrow}</span>
+            <span>Authorized personnel only</span>
             <a href="/">← Back to the public site</a>
           </div>
         </div>

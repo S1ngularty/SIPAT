@@ -58,3 +58,35 @@ export async function fetchCurrentUser(token: string): Promise<AdminProfile> {
 
   return body.result
 }
+
+/**
+ * Create the SIPAT profile for the signed-in Clerk account and grant it
+ * `city_admin` access. Used by the city admin registration flow and as a repair
+ * path when a Clerk account has no database profile yet.
+ */
+export async function registerCityAdminProfile(
+  token: string,
+): Promise<AdminProfile> {
+  const response = await fetch(`${API_URL}/users/city-admin/register`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+  })
+
+  if (!response.ok) {
+    throw new ApiError(await readMessage(response), response.status)
+  }
+
+  const body = (await response.json()) as ApiEnvelope<AdminProfile>
+
+  if (!body.result) {
+    throw new ApiError(
+      'The API did not return the new city admin profile.',
+      response.status,
+    )
+  }
+
+  return body.result
+}

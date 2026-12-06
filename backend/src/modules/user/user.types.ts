@@ -1,6 +1,6 @@
 import type { Document, Types } from "mongoose";
 
-export type UserRole = "user" | "admin";
+export type UserRole = "user" | "admin" | "city_admin";
 
 export interface IUser extends Document {
   _id: Types.ObjectId;

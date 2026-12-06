@@ -81,6 +81,7 @@ at the router level (see §4 for auth details).
 | GET      | `/users/me`                           | session     | `getCurrentUser`                     |
 | PATCH    | `/users/me`                           | session     | `updateCurrentUser`                  |
 | PUT      | `/users/me/preferred-crops`           | session     | `updatePreferredCrops`               |
+| POST     | `/users/city-admin/register`          | session     | `registerCityAdmin`                  |
 | GET      | `/users/stats/overview`               | admin       | `getUserStats`                       |
 | GET      | `/users`                              | admin       | `getUsersList`                       |
 | GET      | `/users/:userId`                      | admin       | `getUserById`                        |
@@ -148,7 +149,7 @@ route → controller → service → repository → model
 ### `modules/user`
 
 - **Model** `users` — `clerkId` (unique), `email` (unique, lowercased), `name`,
-  `role` (`user` | `admin`), `phoneNumber`, nested `farmLocation`
+  `role` (`user` | `admin` | `city_admin`), `phoneNumber`, nested `farmLocation`
   (province/municipality/barangay), `preferredCrops`
   (`tomato`/`eggplant`/`pepper`/`potato`), `isActive`, `lastLoginAt`.
 - **Sign-up sync** — `POST /api/v1/signup` (`findOrCreateUser`, session
@@ -158,6 +159,14 @@ route → controller → service → repository → model
   returned unchanged (only `lastLoginAt` is bumped). Credentials such as the
   password are owned by Clerk and are never accepted or persisted here; responses
   go through a whitelist so no other fields can leak.
+- **City admin provisioning** — `POST /api/v1/users/city-admin/register`
+  (`registerCityAdmin`, session required) creates the SIPAT profile for a Clerk
+  account that has none, or promotes an existing profile to `city_admin`. It
+  reads identity fields from Clerk, so it takes no request body. The hidden web
+  admin guard calls it when `/users/me` returns `404`, which makes a fresh
+  registration usable immediately. The endpoint is available to any
+  authenticated Clerk account; gate it with an invite code or allowlist before
+  production.
 - **Service** is a static class: profile updates, role changes, soft
   deactivation/reactivation, hard delete, paginated listing, and stats.
 - **Validation** uses Zod schemas (`signupSchema`, `updateProfileSchema`,
@@ -366,8 +375,8 @@ only consumed when that process is running.
   (with `userId` guaranteed) and an optional custom `user`.
 - **`utils/response.util.ts`** — `wrapResponse(message, status, res, data, meta)`
   builds the standard response envelope; `success` is derived from `status < 400`.
-- **`constants/roles.constant.ts`** — `SYSTEM_ROLES` (`admin`, `user`) and the
-  `ROLE_TYPES` union.
+- **`constants/roles.constant.ts`** — `SYSTEM_ROLES` (`admin`, `user`,
+  `city_admin`) and the `ROLE_TYPES` union.
 
 **Note:** some controllers return the `ApiResponse` shape inline instead of using
 `wrapResponse`, so both conventions appear in the codebase.

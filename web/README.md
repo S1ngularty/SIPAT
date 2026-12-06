@@ -30,8 +30,8 @@ npm run preview        # preview the production build
 | --- | --- |
 | `/` | Public marketing site. |
 | `/admin` | City admin dashboard. Not linked from the public navigation. |
-| `/admin/sign-in` | Clerk sign-in. |
-| `/admin/sign-up` | Clerk registration. |
+| `/admin/sign-in` | Email/password sign-in. |
+| `/admin/sign-up` | Email/password registration with email verification. |
 | `/admin/users`, `/admin/announcements`, `/admin/reports`, `/admin/settings` | Admin pages. |
 
 `/admin` is lazy-loaded so the public site's bundle does not include Clerk,
@@ -46,15 +46,25 @@ The admin workspace has two gates:
 2. **SIPAT role** — `RequireCityAdmin` calls `GET /api/v1/users/me` with the Clerk
    bearer token and allows only `admin` or `city_admin`.
 
-Accounts without an allowed role see a restricted-access screen with a sign-out
-option. A Clerk account alone is never enough.
+The auth screens are custom email/password forms built on Clerk's hooks, not the
+prebuilt Clerk components. They intentionally render no Clerk branding, no
+shadows, and no social sign-in buttons.
 
-> **Backend note:** `city_admin` exists in
-> `backend/src/core/constants/roles.constant.ts`, but the user model, validation,
-> and `AuthMiddleware.requireRole` currently only know `user | admin`. The web
-> gate accepts both. Before wiring the admin pages to protected management
-> endpoints, add `city_admin` to the backend role type and allow it on the
-> relevant routes.
+When a Clerk account has no SIPAT profile (`404` from `/users/me`),
+`RequireCityAdmin` calls `POST /api/v1/users/city-admin/register` and provisions
+it as `city_admin`. This is what makes a fresh web registration usable
+immediately. An existing `user` profile sees a restricted-access screen with an
+**Activate city admin access** action, which calls the same endpoint.
+
+> **Security note:** the provisioning endpoint is available to any authenticated
+> Clerk account, so self-registration on the hidden `/admin` path currently
+> grants `city_admin`. This is a temporary development behavior. Add an invite
+> code or an email allowlist before exposing the workspace in production.
+
+> **Backend note:** the user model, validation, and service now understand
+> `city_admin`, but the admin-only management routes still use
+> `AuthMiddleware.requireRole("admin")`. Wire `city_admin` into those routes
+> before the dashboard pages start calling protected management endpoints.
 
 ## Structure
 
@@ -64,8 +74,8 @@ src/
     AdminApp.tsx           ClerkProvider + admin routes
     AdminRoutes.tsx        Auth pages and guarded workspace routes
     AdminLayout.tsx        Sidebar + topbar shell with an <Outlet />
-    api/client.ts          Authenticated API calls (GET /users/me)
-    auth/                  RequireCityAdmin, sign-in/sign-up, gate states
+    api/client.ts          Authenticated API calls (profile + city admin provisioning)
+    auth/                  RequireCityAdmin, custom email/password auth, gate states
     components/
       Sidebar.tsx          Dashboard, Users, Announcements, Reports, Settings, Logout
       PageHeader.tsx

@@ -140,6 +140,59 @@ export class UserController {
   }
 
   /**
+   * Register or promote the signed-in Clerk user to `city_admin`.
+   * POST /api/v1/users/city-admin/register
+   *
+   * This is the provisioning endpoint for the hidden city admin workspace. It
+   * requires a valid Clerk session and reads identity fields from Clerk so the
+   * client cannot spoof another user's email or name.
+   */
+  static async registerCityAdmin(
+    req: Request,
+    res: Response<ApiResponse<unknown>>,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      if (!req.auth?.userId) {
+        wrapResponse("User not authenticated", 401, res, null);
+        return;
+      }
+
+      const clerkId = req.auth.userId;
+      const profile = await UserController.getClerkProfile(clerkId);
+
+      if (!profile.email) {
+        wrapResponse(
+          "An email address is required to provision city admin access",
+          400,
+          res,
+          null,
+        );
+        return;
+      }
+
+      const name =
+        profile.name ?? profile.email.split("@")[0] ?? "City administrator";
+
+      const { user, created } = await UserService.ensureCityAdmin(clerkId, {
+        email: profile.email,
+        name,
+      });
+
+      wrapResponse(
+        created
+          ? "City admin profile created successfully"
+          : "City admin access granted",
+        created ? 201 : 200,
+        res,
+        UserController.serializeUser(user),
+      );
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
    * Get current user profile
    * GET /api/v1/users/me
    */

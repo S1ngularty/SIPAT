@@ -12,7 +12,6 @@
   border: 1px solid var(--color-line);
   border-radius: var(--radius-large);
   background: var(--color-surface);
-  box-shadow: var(--shadow-card);
 }
 
 .stat-card__top {
@@ -108,6 +107,12 @@
   background: var(--color-surface-muted);
 }
 
+.leaflet-bar,
+.leaflet-control-zoom a,
+.leaflet-control-attribution {
+  box-shadow: none !important;
+}
+
 .heatmap__pin {
   position: absolute;
   top: 0.85rem;
@@ -119,7 +124,7 @@
   padding: 0.4rem 0.7rem;
   border-radius: var(--radius-pill);
   background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 1px 4px rgba(17, 17, 17, 0.16);
+  border: 1px solid var(--color-line);
   color: var(--color-primary-dark);
   font-size: 0.75rem;
   font-weight: 500;
@@ -196,9 +201,8 @@
 
 .leaflet-tooltip {
   padding: 0.45rem 0.6rem;
-  border: 0;
+  border: 1px solid var(--color-line);
   border-radius: var(--radius-small);
-  box-shadow: 0 4px 14px rgba(17, 17, 17, 0.18);
   color: var(--color-text);
   font-size: 0.75rem;
   line-height: 1.4;

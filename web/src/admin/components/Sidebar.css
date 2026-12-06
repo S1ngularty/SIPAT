@@ -220,7 +220,6 @@
 @media (max-width: 1023px) {
   .admin-sidebar {
     transform: translateX(-100%);
-    box-shadow: 0 0 40px rgba(0, 0, 0, 0.3);
   }
 
   .admin-sidebar.is-open {

@@ -24,6 +24,10 @@ router.get("/me", UserController.getCurrentUser);
 router.patch("/me", UserController.updateCurrentUser);
 router.put("/me/preferred-crops", UserController.updatePreferredCrops);
 
+// City admin provisioning for the hidden web workspace. Reads identity data
+// from Clerk, so no body is required.
+router.post("/city-admin/register", UserController.registerCityAdmin);
+
 // Admin-only routes
 router.use(AuthMiddleware.requireRole("admin"));
 

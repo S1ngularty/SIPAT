@@ -64,7 +64,6 @@
   border: 1px solid var(--color-line);
   border-radius: var(--radius-large);
   background: var(--color-surface);
-  box-shadow: var(--shadow-card);
 }
 
 .admin-card__header {

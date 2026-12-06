@@ -28,7 +28,7 @@ const userSchema = new Schema<IUser>(
     },
     role: {
       type: String,
-      enum: ["user", "admin"] as UserRole[],
+      enum: ["user", "admin", "city_admin"] as UserRole[],
       default: "user",
       index: true,
     },

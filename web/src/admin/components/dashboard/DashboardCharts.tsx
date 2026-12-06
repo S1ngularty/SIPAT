@@ -23,7 +23,6 @@ const chartGrid = 'rgba(17, 17, 17, 0.08)'
 const tooltipStyle = {
   border: '1px solid rgba(17, 17, 17, 0.1)',
   borderRadius: '0.75rem',
-  boxShadow: '0 8px 24px -16px rgba(17, 17, 17, 0.35)',
   fontSize: '0.8125rem',
 }
 
