@@ -100,7 +100,6 @@ async function persistVideoRecording(
 export async function handleVideoForUpload(
   input: HandleVideoForUploadInput,
 ): Promise<VideoUploadOutcome> {
-  
   console.log("[VIDEO QUEUE] Function entered", {
     online: input.online,
     ownerId: input.ownerId,
@@ -116,6 +115,10 @@ export async function handleVideoForUpload(
   const createdAt = new Date().toISOString();
   const latitude = input.location?.latitude ?? null;
   const longitude = input.location?.longitude ?? null;
+
+  // console.log(
+  //   `uploading status: is online:${input.online}    has token:${input.token}`,
+  // );
 
   if (input.online && input.token) {
     await videoRepository.insert({
