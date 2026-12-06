@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { navigation } from '../../content/home'
-import { BrandMark } from '../ui/BrandMark'
-import { Button } from '../ui/Button'
+import { navigation } from '../../content'
+import { BrandMark } from '@/shared/components/ui/BrandMark'
+import { Button } from '@/shared/components/ui/Button'
 import './Navbar.css'
 
 export function Navbar() {

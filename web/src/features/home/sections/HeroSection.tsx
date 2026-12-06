@@ -1,5 +1,5 @@
-import { heroContent } from '../content/home'
-import { Button } from '../components/ui/Button'
+import { heroContent } from '../content'
+import { Button } from '@/shared/components/ui/Button'
 import './HeroSection.css'
 
 export function HeroSection() {

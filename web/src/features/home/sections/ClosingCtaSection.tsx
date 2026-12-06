@@ -1,6 +1,6 @@
-import { closingCtaContent } from '../content/home'
-import { Button } from '../components/ui/Button'
-import { Reveal } from '../components/ui/Reveal'
+import { closingCtaContent } from '../content'
+import { Button } from '@/shared/components/ui/Button'
+import { Reveal } from '@/shared/components/ui/Reveal'
 import './ClosingCtaSection.css'
 
 export function ClosingCtaSection() {

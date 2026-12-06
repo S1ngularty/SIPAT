@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BrandMark } from '../../components/ui/BrandMark'
+import { BrandMark } from '@/shared/components/ui/BrandMark'
 
 type AdminStateScreenProps = {
   tone?: 'error' | 'denied'

@@ -1,7 +1,7 @@
-import { introContent } from '../content/home'
-import { Button } from '../components/ui/Button'
-import { Reveal } from '../components/ui/Reveal'
-import { SectionHeading } from '../components/ui/SectionHeading'
+import { introContent } from '../content'
+import { Button } from '@/shared/components/ui/Button'
+import { Reveal } from '@/shared/components/ui/Reveal'
+import { SectionHeading } from '@/shared/components/ui/SectionHeading'
 import './IntroSection.css'
 
 export function IntroSection() {

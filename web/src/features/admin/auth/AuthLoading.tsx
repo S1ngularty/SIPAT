@@ -1,4 +1,4 @@
-import { BrandMark } from '../../components/ui/BrandMark'
+import { BrandMark } from '@/shared/components/ui/BrandMark'
 
 type AuthLoadingProps = {
   label: string

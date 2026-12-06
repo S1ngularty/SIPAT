@@ -1,5 +1,5 @@
-import { footerColumns, footerContent } from '../../content/home'
-import { BrandMark } from '../ui/BrandMark'
+import { footerColumns, footerContent } from '../../content'
+import { BrandMark } from '@/shared/components/ui/BrandMark'
 import './Footer.css'
 
 export function Footer() {

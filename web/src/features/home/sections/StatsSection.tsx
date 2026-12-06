@@ -1,6 +1,6 @@
-import { stats, statsContent } from '../content/home'
-import { Reveal } from '../components/ui/Reveal'
-import { SectionHeading } from '../components/ui/SectionHeading'
+import { stats, statsContent } from '../content'
+import { Reveal } from '@/shared/components/ui/Reveal'
+import { SectionHeading } from '@/shared/components/ui/SectionHeading'
 import './StatsSection.css'
 
 export function StatsSection() {

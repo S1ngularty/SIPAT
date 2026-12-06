@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
-import { values, valuesContent } from '../content/home'
-import { Reveal } from '../components/ui/Reveal'
-import { SectionHeading } from '../components/ui/SectionHeading'
+import { values, valuesContent } from '../content'
+import { Reveal } from '@/shared/components/ui/Reveal'
+import { SectionHeading } from '@/shared/components/ui/SectionHeading'
 import './ValuesSection.css'
 
 export function ValuesSection() {

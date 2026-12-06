@@ -182,7 +182,15 @@ export function RequireCityAdmin() {
         description={`Signed in as ${state.profile.email ?? state.profile.name}. City admin tools are limited to authorized city personnel.`}
         actions={
           <>
-            {state.profile.role === 'user' || null}
+            {state.profile.role === 'user' ? (
+              <button
+                type="button"
+                className="admin-button"
+                onClick={handleActivate}
+              >
+                Activate city admin access
+              </button>
+            ) : null}
             <button
               type="button"
               className="admin-button admin-button--ghost"

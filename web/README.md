@@ -70,48 +70,52 @@ immediately. An existing `user` profile sees a restricted-access screen with an
 
 ```text
 src/
-  admin/
-    AdminApp.tsx           ClerkProvider + admin routes
-    AdminRoutes.tsx        Auth pages and guarded workspace routes
-    AdminLayout.tsx        Sidebar + topbar shell with an <Outlet />
-    api/client.ts          Authenticated API calls (profile + city admin provisioning)
-    auth/                  RequireCityAdmin, custom email/password auth, gate states
+  app/
+    App.tsx                Routes + lazy admin boundary
+  features/
+    admin/
+      AdminApp.tsx         ClerkProvider + admin routes
+      AdminRoutes.tsx      Auth pages and guarded workspace routes
+      AdminLayout.tsx      Sidebar + topbar shell with an <Outlet />
+      api/client.ts        Authenticated API calls (profile + provisioning)
+      auth/                RequireCityAdmin, custom email/password auth, gate states
+      components/          Sidebar, PageHeader, dashboard widgets
+      data/dashboard.ts    Placeholder analytics data + types
+      pages/               Dashboard and placeholder pages
+      styles/admin.css     Shared admin primitives
+      types.ts             Profile and role helpers
+    home/
+      HomePage.tsx         Public section composition
+      components/layout/   Navbar, Footer
+      content.ts           Public page copy, links, and image paths
+      sections/            One component + stylesheet per public section
+  shared/
     components/
-      Sidebar.tsx          Dashboard, Users, Announcements, Reports, Settings, Logout
-      PageHeader.tsx
-      dashboard/           Heatmap, AI summary, activity panels, charts
-    data/dashboard.ts      Placeholder analytics data + types
-    pages/                 Dashboard and placeholder pages
-    styles/admin.css       Shared admin primitives
-    types.ts               Profile and role helpers
-  components/
-    layout/                Navbar, Footer
-    ui/                    Button, BrandMark, SectionHeading, Reveal
-  content/
-    home.ts                All public page copy, links, and image paths
-  pages/
-    HomePage.tsx           Public section composition
-  sections/                One component + stylesheet per public section
-  styles/
-    tokens.css             Design tokens (colors, type, spacing, shape, motion)
-    global.css             Reset, base typography, layout helpers
+      ui/                  Button, BrandMark, SectionHeading, Reveal
+    styles/
+      tokens.css           Design tokens (colors, type, spacing, shape, motion)
+      global.css           Reset, base typography, layout helpers
   index.css                Imports the style foundation
+  main.tsx                 Browser entry
 public/
   images/                  Public imagery
   robots.txt               Disallows /admin
 ```
 
+Cross-feature imports use the `@/` alias (`@/features/...`, `@/shared/...`).
+Keep relative imports inside a feature so each feature stays self-contained.
+
 ## Dashboard data
 
 The dashboard intentionally uses placeholder data from
-`src/admin/data/dashboard.ts`: KPI cards, eight barangay hotspots, a 9-week trend,
-top problems, crop mix, recent reports, and an AI summary. The heatmap uses
-Leaflet circles so it can later plot real geotagged video reports; the charts use
-Recharts.
+`src/features/admin/data/dashboard.ts`: KPI cards, eight barangay hotspots, a
+9-week trend, top problems, crop mix, recent reports, and an AI summary. The
+heatmap uses Leaflet circles so it can later plot real geotagged video reports;
+the charts use Recharts.
 
 There is no city-wide analytics endpoint yet. When one exists, replace the mock
-exports with `src/admin/api/client.ts` calls — keep the component-facing types
-stable.
+exports with `src/features/admin/api/client.ts` calls — keep the component-facing
+types stable.
 
 ## Other admin pages
 

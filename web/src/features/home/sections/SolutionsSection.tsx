@@ -1,6 +1,6 @@
-import { solutionSteps, solutionsContent } from '../content/home'
-import { Reveal } from '../components/ui/Reveal'
-import { SectionHeading } from '../components/ui/SectionHeading'
+import { solutionSteps, solutionsContent } from '../content'
+import { Reveal } from '@/shared/components/ui/Reveal'
+import { SectionHeading } from '@/shared/components/ui/SectionHeading'
 import './SolutionsSection.css'
 
 export function SolutionsSection() {
