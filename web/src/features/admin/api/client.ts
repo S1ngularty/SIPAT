@@ -1,4 +1,12 @@
 import type { AdminProfile } from '../types'
+import type {
+  AdminDashboard,
+  AdminFarmerListResult,
+  AdminVideoDetail,
+  AdminVideoListResult,
+  EvidenceMutationResult,
+  GroqAnalysis,
+} from './types'
 
 const API_URL =
   import.meta.env.VITE_API_URL?.replace(/\/$/, '') ??
@@ -31,6 +39,54 @@ async function readMessage(response: Response): Promise<string> {
   }
 
   return response.statusText || 'The request could not be completed.'
+}
+
+async function adminRequest<T>(
+  path: string,
+  token: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const headers = new Headers(init.headers)
+
+  headers.set('Accept', 'application/json')
+  headers.set('Authorization', `Bearer ${token}`)
+
+  if (init.body) {
+    headers.set('Content-Type', 'application/json')
+  }
+
+  const response = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers,
+  })
+
+  if (!response.ok) {
+    throw new ApiError(await readMessage(response), response.status)
+  }
+
+  const body = (await response.json()) as ApiEnvelope<T>
+
+  if (body.result === undefined) {
+    throw new ApiError('The API returned an empty response.', response.status)
+  }
+
+  return body.result
+}
+
+const queryString = (
+  params: Record<string, string | number | undefined>,
+): string => {
+  const search = new URLSearchParams()
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== '') {
+      search.set(key, String(value))
+    }
+  })
+
+  const value = search.toString()
+
+  return value ? `?${value}` : ''
 }
 
 /**
@@ -89,4 +145,82 @@ export async function registerCityAdminProfile(
   }
 
   return body.result
+}
+
+export function fetchAdminDashboard(token: string): Promise<AdminDashboard> {
+  return adminRequest<AdminDashboard>('/admin/dashboard', token)
+}
+
+export function fetchAdminVideos(
+  token: string,
+  params: {
+    page?: number
+    limit?: number
+    status?: string
+    search?: string
+  },
+): Promise<AdminVideoListResult> {
+  return adminRequest<AdminVideoListResult>(
+    `/admin/videos${queryString(params)}`,
+    token,
+  )
+}
+
+export function fetchAdminVideo(
+  token: string,
+  videoId: string,
+): Promise<AdminVideoDetail> {
+  return adminRequest<AdminVideoDetail>(
+    `/admin/videos/${encodeURIComponent(videoId)}`,
+    token,
+  )
+}
+
+export function fetchAdminFarmers(
+  token: string,
+  params: { page?: number; limit?: number; search?: string },
+): Promise<AdminFarmerListResult> {
+  return adminRequest<AdminFarmerListResult>(
+    `/admin/farmers${queryString(params)}`,
+    token,
+  )
+}
+
+export function removeEvidence(
+  token: string,
+  diagnosisId: string,
+  trackId: number,
+): Promise<EvidenceMutationResult> {
+  return adminRequest<EvidenceMutationResult>(
+    `/admin/diagnoses/${encodeURIComponent(diagnosisId)}/evidence/${trackId}`,
+    token,
+    { method: 'DELETE' },
+  )
+}
+
+export function correctEvidence(
+  token: string,
+  diagnosisId: string,
+  trackId: number,
+  corrected: { crop?: string; condition?: string },
+): Promise<EvidenceMutationResult> {
+  return adminRequest<EvidenceMutationResult>(
+    `/admin/diagnoses/${encodeURIComponent(diagnosisId)}/evidence/${trackId}`,
+    token,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(corrected),
+    },
+  )
+}
+
+export function reanalyzeDiagnosis(
+  token: string,
+  diagnosisId: string,
+): Promise<{ diagnosisId: string; videoId: string; analysis: GroqAnalysis | null }> {
+  return adminRequest(
+    `/admin/diagnoses/${encodeURIComponent(diagnosisId)}/reanalyze`,
+    token,
+    { method: 'POST' },
+  )
 }

@@ -32,11 +32,14 @@ npm run preview        # preview the production build
 | `/admin` | City admin dashboard. Not linked from the public navigation. |
 | `/admin/sign-in` | Email/password sign-in. |
 | `/admin/sign-up` | Email/password registration with email verification. |
-| `/admin/users`, `/admin/announcements`, `/admin/reports`, `/admin/settings` | Admin pages. |
+| `/admin/users` | Farmer list sourced from the users collection. |
+| `/admin/reports` | All farmer videos and analyses, including queued/processing. |
+| `/admin/reports/:videoId` | Video detail with evidence review and correction. |
+| `/admin/announcements`, `/admin/settings` | City-wide workspace pages. |
 
-`/admin` is lazy-loaded so the public site's bundle does not include Clerk,
-Leaflet, or the charting library. `public/robots.txt` disallows crawlers from the
-admin path, but that is not access control — the role gate is.
+`/admin` is lazy-loaded so the public site's bundle does not include Clerk or
+Leaflet. `public/robots.txt` disallows crawlers from the admin path, but that is
+not access control — the role gate is.
 
 ## City admin access
 
@@ -61,10 +64,10 @@ immediately. An existing `user` profile sees a restricted-access screen with an
 > grants `city_admin`. This is a temporary development behavior. Add an invite
 > code or an email allowlist before exposing the workspace in production.
 
-> **Backend note:** the user model, validation, and service now understand
-> `city_admin`, but the admin-only management routes still use
-> `AuthMiddleware.requireRole("admin")`. Wire `city_admin` into those routes
-> before the dashboard pages start calling protected management endpoints.
+> **Backend note:** the monitoring routes under `/api/v1/admin` accept both
+> `admin` and `city_admin` via `requireRole([...])`. The lower-level user
+> management routes still require `admin`, so the Farmers page uses the
+> read-only `/api/v1/admin/farmers` endpoint instead.
 
 ## Structure
 
@@ -77,11 +80,13 @@ src/
       AdminApp.tsx         ClerkProvider + admin routes
       AdminRoutes.tsx      Auth pages and guarded workspace routes
       AdminLayout.tsx      Sidebar + topbar shell with an <Outlet />
-      api/client.ts        Authenticated API calls (profile + provisioning)
+      api/client.ts        Authenticated API calls (profile, monitoring, evidence)
+      api/types.ts         Admin dashboard/video/farmer contracts
       auth/                RequireCityAdmin, custom email/password auth, gate states
-      components/          Sidebar, PageHeader, dashboard widgets
-      data/dashboard.ts    Placeholder analytics data + types
-      pages/               Dashboard and placeholder pages
+      components/          Sidebar, PageHeader, heatmap card
+      data/analysis.ts     Crop/condition options, status labels, formatters
+      hooks/useAdminData.ts  Token-aware resource loader
+      pages/               Dashboard, Farmers, Reports, detail, Announcements, Settings
       styles/admin.css     Shared admin primitives
       types.ts             Profile and role helpers
     home/
@@ -105,24 +110,32 @@ public/
 Cross-feature imports use the `@/` alias (`@/features/...`, `@/shared/...`).
 Keep relative imports inside a feature so each feature stays self-contained.
 
-## Dashboard data
+## Admin data
 
-The dashboard intentionally uses placeholder data from
-`src/features/admin/data/dashboard.ts`: KPI cards, eight barangay hotspots, a
-9-week trend, top problems, crop mix, recent reports, and an AI summary. The
-heatmap uses Leaflet circles so it can later plot real geotagged video reports;
-the charts use Recharts.
+The workspace is backed by `GET /api/v1/admin/dashboard`, `/videos`,
+`/videos/:videoId`, and `/farmers`. It reads the existing users, videos, and
+diagnoses collections.
 
-There is no city-wide analytics endpoint yet. When one exists, replace the mock
-exports with `src/features/admin/api/client.ts` calls — keep the component-facing
-types stable.
+- Dashboard: real counts, top conditions/crops by occurrence percentage, a
+  Leaflet map of each video's own coordinates, and recent videos.
+- Map points: videos with numeric coordinates only. Videos without location are
+  omitted from the map but still count in the finding percentages.
+- Reports: every farmer video, including queued and processing requests, with
+  search, status filters, pagination, and a detail view.
+- Detail: farmer/video metadata, video playback, evidence crops, and the written
+  AI analysis. Admins can correct crop/condition labels or remove evidence.
 
-## Other admin pages
+Correcting or removing evidence archives the original result in
+`evidence_corrections` (and copies the crop to
+`evidence-corrections/{videoId}/…` when possible), updates the diagnosis, then
+regenerates the Groq summary from the remaining/corrected evidence. It does not
+re-run YOLO detection.
 
-Users, announcements, reports, and settings are designed placeholders. Their
-interactive-looking controls are disabled and each page states what is not wired
-up. The users and reports pages include local search/filtering over sample rows
-so the interaction patterns are testable.
+## Announcements and settings
+
+Announcements are still a city-wide placeholder; there is no announcements API
+yet. Settings is a read-only explanation of the workspace scope plus the signed-in
+account, not a form that writes configuration.
 
 ## Editing public content
 

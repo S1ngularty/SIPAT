@@ -5,6 +5,7 @@ import cropProblemRoutes from "../modules/crop-problem/cropProblem.route.js";
 import chatbotRoutes from "../modules/chatbot/chatbot.route.js";
 import weatherRoutes from "../modules/weather/weather.route.js";
 import actionReferenceRoutes from "../modules/action-reference/actionRef.route.js";
+import adminRoutes from "../modules/admin/admin.route.js";
 
 import { Router } from "express";
 
@@ -25,5 +26,6 @@ router.use("/crop-problems", cropProblemRoutes);
 router.use("/chatbot", chatbotRoutes);
 router.use("/weather", weatherRoutes);
 router.use("/actionRef", actionReferenceRoutes);
+router.use("/admin", adminRoutes);
 
 export default router;

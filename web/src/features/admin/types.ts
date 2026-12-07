@@ -7,11 +7,6 @@ export type AdminProfile = {
   name: string
   role: AdminRole | string
   phoneNumber?: string
-  farmLocation?: {
-    province?: string
-    municipality?: string
-    barangay?: string
-  }
   isActive: boolean
   lastLoginAt?: string
   createdAt?: string
