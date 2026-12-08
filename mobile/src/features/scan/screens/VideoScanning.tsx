@@ -58,7 +58,7 @@ const VideoScanningScreen = () => {
   const handleVideoReady = useCallback(
     (uri: string, uploaded: boolean) => {
       console.log("Video ready for processing:", uri);
-      navigation.navigate("VideoPreview", { videoUri: uri, uploaded });
+      navigation.navigate("VideoPreview", { videoUri: uri, uploaded: false });
     },
     [navigation],
   );
@@ -116,9 +116,7 @@ const VideoScanningScreen = () => {
         <Text style={styles.permissionTitle}>
           {t("scan.permissionsRequired")}
         </Text>
-        <Text style={styles.permissionText}>
-          {t("scan.permissionsBody")}
-        </Text>
+        <Text style={styles.permissionText}>{t("scan.permissionsBody")}</Text>
         <TouchableOpacity
           style={styles.permissionButton}
           onPress={() => navigation.goBack()}
@@ -181,9 +179,7 @@ const VideoScanningScreen = () => {
           onPress={toggleMute}
           disabled={isRecording}
           accessibilityRole="button"
-          accessibilityLabel={
-            isMuted ? t("scan.unmuteMic") : t("scan.muteMic")
-          }
+          accessibilityLabel={isMuted ? t("scan.unmuteMic") : t("scan.muteMic")}
         >
           {isMuted ? (
             <MicOff size={22} color={colors.white} strokeWidth={1.5} />

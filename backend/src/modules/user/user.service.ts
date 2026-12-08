@@ -37,6 +37,47 @@ export class UserService {
   }
 
   /**
+   * Provision city admin access for a Clerk account.
+   *
+   * The account is created when it does not exist yet, and an existing SIPAT
+   * profile is promoted to `city_admin`. Used by the city admin registration
+   * flow so a successful Clerk sign-up immediately gets a database profile.
+   */
+  static async ensureCityAdmin(
+    clerkId: string,
+    payload: { email: string; name: string },
+  ): Promise<{ user: IUser; created: boolean }> {
+    const existing = await UserRepository.findByClerkId(clerkId);
+
+    if (existing) {
+      await UserRepository.updateLastLogin(clerkId);
+
+      if (existing.role === "admin" || existing.role === "city_admin") {
+        return { user: existing, created: false };
+      }
+
+      const updated = await UserRepository.updateByClerkId(clerkId, {
+        role: "city_admin",
+      });
+
+      if (!updated) {
+        throw new Error("Unable to grant city admin access");
+      }
+
+      return { user: updated, created: false };
+    }
+
+    const user = await UserRepository.create({
+      clerkId,
+      email: payload.email.toLowerCase(),
+      name: payload.name,
+      role: "city_admin",
+    });
+
+    return { user, created: true };
+  }
+
+  /**
    * Get user by Clerk ID
    */
   static async getUserByClerkId(clerkId: string): Promise<IUser | null> {
@@ -96,7 +137,7 @@ export class UserService {
     role: UserRole,
   ): Promise<IUser | null> {
     // Validate role
-    if (!["user", "admin"].includes(role)) {
+    if (!["user", "admin", "city_admin"].includes(role)) {
       throw new Error("Invalid role");
     }
 
@@ -193,7 +234,7 @@ export class UserService {
    * Get all active users by role
    */
   static async getUsersByRole(role: UserRole): Promise<IUser[]> {
-    if (!["user", "admin"].includes(role)) {
+    if (!["user", "admin", "city_admin"].includes(role)) {
       throw new Error("Invalid role");
     }
 

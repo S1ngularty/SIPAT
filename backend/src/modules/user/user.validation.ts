@@ -48,7 +48,7 @@ export const updatePreferredCropsSchema = z.object({
 });
 
 export const updateRoleSchema = z.object({
-  role: z.enum(["user", "admin"]),
+  role: z.enum(["user", "admin", "city_admin"]),
 });
 
 export const userIdParamSchema = z.object({
@@ -62,7 +62,7 @@ export const getUsersQuerySchema = z.object({
     .enum(["createdAt", "updatedAt", "name", "email"])
     .default("createdAt"),
   sortOrder: z.enum(["asc", "desc"]).default("desc"),
-  role: z.enum(["user", "admin"]).optional(),
+  role: z.enum(["user", "admin", "city_admin"]).optional(),
   isActive: z
     .enum(["true", "false"])
     .transform((val) => val === "true")

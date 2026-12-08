@@ -261,6 +261,8 @@ export default function usePreview() {
       return;
     }
 
+    // console.log("handling the video");
+
     setIsAnalyzing(true);
     buttonScale.value = withTiming(0.95, { duration: 100 });
 
@@ -299,7 +301,12 @@ export default function usePreview() {
 
       // console.log("[DEBUG] Both resolved");
 
-      const location = await getVideoLocation();
+      const [location, token] = await Promise.all([
+        getVideoLocation(),
+        getToken(),
+      ]);
+
+      // console.log(`location: ${location}    token:${token}`);
 
       // 3. Check whether the application can communicate
       // with the backend.
@@ -312,8 +319,8 @@ export default function usePreview() {
       const outcome = await handleVideoForUpload({
         localUri: videoUri,
         ownerId: userId ?? null,
-        token: null,
-        online: false,
+        token,
+        online,
         location,
         thumbnailUri,
       });
