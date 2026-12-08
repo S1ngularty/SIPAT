@@ -22,6 +22,7 @@ import type { VideoStatus } from "../video/video.types.js";
 import { weatherService } from "../weather/index.js";
 import type {
   AdminDashboard,
+  AdminDashboardRange,
   AdminDashboardStats,
   AdminFarmerListResult,
   AdminFindingOccurrence,
@@ -46,6 +47,12 @@ interface StatusCountRow {
 interface FindingCountRow {
   _id: string;
   count: number;
+}
+
+interface DiagnosisFacetRows {
+  total: { count: number }[];
+  conditions: FindingCountRow[];
+  crops: FindingCountRow[];
 }
 
 interface MapRow {
@@ -87,6 +94,22 @@ interface FarmerRow {
   completedCount: number;
   lastVideoAt?: Date | null;
 }
+
+const DASHBOARD_RANGE_HOURS: Record<AdminDashboardRange, number | null> = {
+  "24h": 24,
+  "3d": 72,
+  "7d": 168,
+  "30d": 720,
+  all: null,
+};
+
+const dashboardRangeStart = (range: AdminDashboardRange): Date | null => {
+  const hours = DASHBOARD_RANGE_HOURS[range];
+
+  return hours === null
+    ? null
+    : new Date(Date.now() - hours * 60 * 60 * 1000);
+};
 
 const escapeRegex = (value: string): string =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -151,36 +174,35 @@ const assertObjectId = (value: string, label: string): Types.ObjectId => {
  * involved.
  */
 export class AdminService {
-  async getDashboard(): Promise<AdminDashboard> {
+  async getDashboard(
+    range: AdminDashboardRange = "7d",
+  ): Promise<AdminDashboard> {
+    const since = dashboardRangeStart(range);
+    const videoMatch: Record<string, unknown> = since
+      ? { createdAt: { $gte: since } }
+      : {};
+
     const [
       statusRows,
       totalFarmers,
-      totalDiagnoses,
-      conditionRows,
-      cropRows,
+      diagnosisRows,
       mapRows,
       recentRows,
       locatedVideos,
     ] = await Promise.all([
       VideoModel.aggregate<StatusCountRow>([
+        { $match: videoMatch },
         { $group: { _id: "$status", count: { $sum: 1 } } },
       ]),
-      UserModel.countDocuments({ role: "user" }).exec(),
-      DiagnosisModel.countDocuments().exec(),
-      DiagnosisModel.aggregate<FindingCountRow>([
-        { $unwind: "$results" },
-        { $group: { _id: "$results.condition", count: { $sum: 1 } } },
-        { $sort: { count: -1 } },
-      ]),
-      DiagnosisModel.aggregate<FindingCountRow>([
-        { $unwind: "$results" },
-        { $group: { _id: "$results.crop", count: { $sum: 1 } } },
-        { $sort: { count: -1 } },
-      ]),
-      this.getMapRows(),
-      this.getRecentRows(),
-      VideoModel.countDocuments({ location: { $ne: null } }).exec(),
+      this.countFarmers(videoMatch),
+      this.getDiagnosisRows(since),
+      this.getMapRows(since),
+      this.getRecentRows(since),
+      this.countLocatedVideos(videoMatch),
     ]);
+
+    const { total: totalDiagnoses, conditions: conditionRows, crops: cropRows } =
+      diagnosisRows;
 
     const statusCount = (status: VideoStatus): number =>
       statusRows.find((row) => row._id === status)?.count ?? 0;
@@ -787,10 +809,91 @@ export class AdminService {
     return analysis;
   }
 
-  private async getMapRows(): Promise<MapRow[]> {
+  private async countFarmers(
+    videoMatch: Record<string, unknown>,
+  ): Promise<number> {
+    const [result] = await VideoModel.aggregate<{ count: number }>([
+      { $match: videoMatch },
+      { $group: { _id: "$userId" } },
+      { $count: "count" },
+    ]);
+
+    return result?.count ?? 0;
+  }
+
+  private async countLocatedVideos(
+    videoMatch: Record<string, unknown>,
+  ): Promise<number> {
+    const [result] = await VideoModel.aggregate<{ count: number }>([
+      {
+        $match: {
+          ...videoMatch,
+          "location.latitude": { $type: "number" },
+          "location.longitude": { $type: "number" },
+        },
+      },
+      { $count: "count" },
+    ]);
+
+    return result?.count ?? 0;
+  }
+
+  private async getDiagnosisRows(
+    since: Date | null,
+  ): Promise<{
+    total: number;
+    conditions: FindingCountRow[];
+    crops: FindingCountRow[];
+  }> {
+    const pipeline: PipelineStage[] = [];
+
+    if (since) {
+      pipeline.push(
+        {
+          $lookup: {
+            from: "videos",
+            localField: "videoId",
+            foreignField: "_id",
+            as: "video",
+          },
+        },
+        { $unwind: "$video" },
+        { $match: { "video.createdAt": { $gte: since } } },
+      );
+    }
+
+    pipeline.push({
+      $facet: {
+        total: [{ $count: "count" }],
+        conditions: [
+          { $unwind: "$results" },
+          { $group: { _id: "$results.condition", count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+        ],
+        crops: [
+          { $unwind: "$results" },
+          { $group: { _id: "$results.crop", count: { $sum: 1 } } },
+          { $sort: { count: -1 } },
+        ],
+      },
+    });
+
+    const [result] = await DiagnosisModel.aggregate<DiagnosisFacetRows>(
+      pipeline,
+    );
+
+    return {
+      total: result?.total?.[0]?.count ?? 0,
+      conditions: result?.conditions ?? [],
+      crops: result?.crops ?? [],
+    };
+  }
+
+  private async getMapRows(since: Date | null): Promise<MapRow[]> {
     return VideoModel.aggregate<MapRow>([
       {
         $match: {
+          ...(since ? { createdAt: { $gte: since } } : {}),
           "location.latitude": { $type: "number" },
           "location.longitude": { $type: "number" },
         },
@@ -838,8 +941,9 @@ export class AdminService {
     ]);
   }
 
-  private async getRecentRows(): Promise<VideoListRow[]> {
+  private async getRecentRows(since: Date | null): Promise<VideoListRow[]> {
     return VideoModel.aggregate<VideoListRow>([
+      ...(since ? [{ $match: { createdAt: { $gte: since } } }] : []),
       { $sort: { createdAt: -1 } },
       { $limit: 8 },
       {

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { FiMapPin } from 'react-icons/fi'
+import { FiMapPin, FiNavigation } from 'react-icons/fi'
 import { latLngBounds } from 'leaflet'
 import {
   CircleMarker,
@@ -15,6 +15,7 @@ import {
   markerColor,
   prettifyLabel,
 } from '../../data/analysis'
+import { useAdminLocation } from '../../hooks/useAdminLocation'
 
 type HeatmapCardProps = {
   points: AdminMapPoint[]
@@ -34,14 +35,16 @@ export function HeatmapCard({
   locatedVideos,
   unlocatedVideos,
 }: HeatmapCardProps) {
+  const adminLocation = useAdminLocation()
+
   return (
     <section className="admin-card heatmap" aria-labelledby="heatmap-title">
       <header className="admin-card__header">
         <div>
           <h2 id="heatmap-title">Video location map</h2>
           <p>
-            Each point is a farmer video with capture coordinates. Select a
-            point to see its latest finding.
+            Each point is a farmer video from this period with capture
+            coordinates. Select a point to see its latest finding.
           </p>
         </div>
         <span className="admin-badge admin-badge--neutral">
@@ -89,6 +92,25 @@ export function HeatmapCard({
               </Tooltip>
             </CircleMarker>
           ))}
+
+          {adminLocation.status === 'available' &&
+          adminLocation.latitude !== null &&
+          adminLocation.longitude !== null ? (
+            <CircleMarker
+              center={[adminLocation.latitude, adminLocation.longitude]}
+              radius={7}
+              pathOptions={{
+                color: '#ffffff',
+                weight: 3,
+                fillColor: '#175cd3',
+                fillOpacity: 1,
+              }}
+            >
+              <Tooltip direction="top" offset={[0, -4]} opacity={1}>
+                <strong>Your location</strong>
+              </Tooltip>
+            </CircleMarker>
+          ) : null}
         </MapContainer>
 
         <div className="heatmap__pin" aria-hidden="true">
@@ -105,6 +127,8 @@ export function HeatmapCard({
             </p>
           </div>
         ) : null}
+
+        <AdminLocationBanner location={adminLocation} />
       </div>
 
       <div className="heatmap__legend" aria-label="Heatmap legend">
@@ -136,20 +160,77 @@ export function HeatmapCard({
   )
 }
 
+function AdminLocationBanner({
+  location,
+}: {
+  location: ReturnType<typeof useAdminLocation>
+}) {
+  const title =
+    location.status === 'available'
+      ? 'Your location'
+      : location.status === 'requesting'
+        ? 'Locating you…'
+        : location.status === 'denied'
+          ? 'Location blocked'
+          : location.status === 'unsupported'
+            ? 'Location unsupported'
+            : 'Location unavailable'
+
+  const detail =
+    location.status === 'available' &&
+    location.latitude !== null &&
+    location.longitude !== null
+      ? `${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}${
+          location.accuracy !== null
+            ? ` · ±${Math.round(location.accuracy)} m`
+            : ''
+        }`
+      : (location.detail ?? 'Waiting for browser permission.')
+
+  return (
+    <div
+      className={`heatmap__admin-location heatmap__admin-location--${location.status}`}
+      role="status"
+      aria-live="polite"
+    >
+      <span className="heatmap__admin-location-icon" aria-hidden="true">
+        <FiNavigation />
+      </span>
+      <span className="heatmap__admin-location-copy">
+        <strong>{title}</strong>
+        <small>{detail}</small>
+      </span>
+      {location.status === 'denied' ||
+      location.status === 'unavailable' ? (
+        <button
+          type="button"
+          className="heatmap__admin-location-retry"
+          onClick={location.retry}
+        >
+          Retry
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
 function FitToPoints({ points }: { points: AdminMapPoint[] }) {
   const map = useMap()
+  const coordinatesKey = JSON.stringify(
+    points.map((point) => [point.latitude, point.longitude]),
+  )
 
   useEffect(() => {
-    if (points.length === 0) {
+    const coordinates = JSON.parse(coordinatesKey) as [number, number][]
+
+    if (coordinates.length === 0) {
       return
     }
 
-    const bounds = latLngBounds(
-      points.map((point) => [point.latitude, point.longitude]),
-    )
+    const bounds = latLngBounds(coordinates)
 
     map.fitBounds(bounds.pad(0.2), { maxZoom: 14 })
-  }, [map, points])
+  }, [coordinatesKey, map])
 
   return null
 }

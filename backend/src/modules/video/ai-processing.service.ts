@@ -8,6 +8,7 @@ import {
   normalizeCropLabel,
 } from "../diagnosis/analysis.util.js";
 import { diagnosisService } from "../diagnosis/index.js";
+import { publishVideoUpdate } from "../realtime/realtime.publisher.js";
 import { VideoRepository } from "./video.repository.js";
 import type { WeatherService } from "../weather/weather.service.js";
 
@@ -28,6 +29,11 @@ export class AIProcessingService {
       });
 
       if (!video) throw new Error("video not found");
+
+      publishVideoUpdate({
+        videoId: video._id.toString(),
+        status: video.status,
+      });
 
       const downloadUrl = await r2Client.createDownloadUrl(
         video.storageKey,
@@ -119,9 +125,19 @@ export class AIProcessingService {
           `Failed to create the Diagnosis with video ID: ${videoId}`,
         );
 
-      await this.videoRepository.videoUpdateStatus(videoId, {
-        status: "completed",
-      });
+      const completedVideo = await this.videoRepository.videoUpdateStatus(
+        videoId,
+        {
+          status: "completed",
+        },
+      );
+
+      if (completedVideo) {
+        publishVideoUpdate({
+          videoId: completedVideo._id.toString(),
+          status: completedVideo.status,
+        });
+      }
 
       return processResult;
       //then return if successfully requested
@@ -130,14 +146,24 @@ export class AIProcessingService {
 
       // Never leave the video stuck in "processing": the UI polls this status.
       if (videoId) {
-        await this.videoRepository
-          .videoUpdateStatus(videoId, { status: "failed" })
-          .catch((updateError: unknown) => {
-            console.log(
-              `Failed to mark video ${videoId} as failed:`,
-              updateError,
-            );
-          });
+        try {
+          const failedVideo = await this.videoRepository.videoUpdateStatus(
+            videoId,
+            { status: "failed" },
+          );
+
+          if (failedVideo) {
+            publishVideoUpdate({
+              videoId: failedVideo._id.toString(),
+              status: failedVideo.status,
+            });
+          }
+        } catch (updateError) {
+          console.log(
+            `Failed to mark video ${videoId} as failed:`,
+            updateError,
+          );
+        }
       }
 
       throw error;

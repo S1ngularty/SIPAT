@@ -1,6 +1,7 @@
 import type { AdminProfile } from '../types'
 import type {
   AdminDashboard,
+  AdminDashboardRange,
   AdminFarmerListResult,
   AdminVideoDetail,
   AdminVideoListResult,
@@ -11,6 +12,21 @@ import type {
 const API_URL =
   import.meta.env.VITE_API_URL?.replace(/\/$/, '') ??
   'http://localhost:8080/api/v1'
+
+/** Socket.IO shares the API origin; the REST prefix is not part of its path. */
+export const SOCKET_URL = (() => {
+  const configured = import.meta.env.VITE_SOCKET_URL?.replace(/\/$/, '')
+
+  if (configured) {
+    return configured
+  }
+
+  try {
+    return new URL(API_URL).origin
+  } catch {
+    return typeof window === 'undefined' ? '' : window.location.origin
+  }
+})()
 
 type ApiEnvelope<T> = {
   message?: string
@@ -147,8 +163,14 @@ export async function registerCityAdminProfile(
   return body.result
 }
 
-export function fetchAdminDashboard(token: string): Promise<AdminDashboard> {
-  return adminRequest<AdminDashboard>('/admin/dashboard', token)
+export function fetchAdminDashboard(
+  token: string,
+  range: AdminDashboardRange,
+): Promise<AdminDashboard> {
+  return adminRequest<AdminDashboard>(
+    `/admin/dashboard${queryString({ range })}`,
+    token,
+  )
 }
 
 export function fetchAdminVideos(

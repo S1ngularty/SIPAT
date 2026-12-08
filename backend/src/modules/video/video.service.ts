@@ -14,6 +14,7 @@ import { AIQueue } from "../../jobs/queues/ai.queue.js";
 import type { VideoRepository } from "./video.repository.js";
 import type { ThumbnailService } from "./thumbnail.service.js";
 import { diagnosisRepository } from "../diagnosis/diagnosis.repository.js";
+import { publishVideoUpdate } from "../realtime/realtime.publisher.js";
 
 export class VideoService {
   constructor(
@@ -82,6 +83,11 @@ export class VideoService {
 
     const plainVideoObj = videoDoc.toObject();
 
+    publishVideoUpdate({
+      videoId: plainVideoObj._id.toString(),
+      status: plainVideoObj.status,
+    });
+
     const uploadUrl = await r2Client.createUploadUrl(
       metadata.storageKey,
       input.contentType,
@@ -140,6 +146,11 @@ export class VideoService {
     });
 
     if (!result) throw new Error("Failed to find the video");
+
+    publishVideoUpdate({
+      videoId: result._id.toString(),
+      status: result.status,
+    });
 
     AIQueue.add("process-video", {
       videoId: videoId,
@@ -221,6 +232,11 @@ export class VideoService {
     );
 
     if (!updated) throw new Error(`Video not found: ${videoId}`);
+
+    publishVideoUpdate({
+      videoId: updated._id.toString(),
+      status: updated.status,
+    });
 
     await AIQueue.add("process-video", { videoId });
 

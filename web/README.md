@@ -21,6 +21,7 @@ npm run preview        # preview the production build
 | --- | --- |
 | `VITE_CLERK_PUBLISHABLE_KEY` | Clerk publishable key (same instance as the mobile app). Required by `/admin`. |
 | `VITE_API_URL` | Backend base URL. Defaults to `http://localhost:8080/api/v1`. |
+| `VITE_SOCKET_URL` | Optional Socket.IO origin override. Defaults to the origin of `VITE_API_URL`. |
 
 `.env` is gitignored. Never commit private keys.
 
@@ -86,6 +87,8 @@ src/
       components/          Sidebar, PageHeader, heatmap card
       data/analysis.ts     Crop/condition options, status labels, formatters
       hooks/useAdminData.ts  Token-aware resource loader
+      hooks/useAdminRealtime.ts  City-admin-only Socket.IO live updates
+      hooks/useAdminLocation.ts  Browser geolocation tracking for the map banner
       pages/               Dashboard, Farmers, Reports, detail, Announcements, Settings
       styles/admin.css     Shared admin primitives
       types.ts             Profile and role helpers
@@ -117,13 +120,25 @@ The workspace is backed by `GET /api/v1/admin/dashboard`, `/videos`,
 diagnoses collections.
 
 - Dashboard: real counts, top conditions/crops by occurrence percentage, a
-  Leaflet map of each video's own coordinates, and recent videos.
+  Leaflet map of each video's own coordinates, and recent videos. The range
+  selector (`24h`, `3d`, `7d`, `30d`, `all`) filters every dashboard value by
+  video `createdAt`; the default is `7d`.
 - Map points: videos with numeric coordinates only. Videos without location are
   omitted from the map but still count in the finding percentages.
 - Reports: every farmer video, including queued and processing requests, with
   search, status filters, pagination, and a detail view.
 - Detail: farmer/video metadata, video playback, evidence crops, and the written
   AI analysis. Admins can correct crop/condition labels or remove evidence.
+- Live updates: a Clerk-token Socket.IO handshake is accepted only when the
+  database role is `admin` or `city_admin`. The server publishes
+  `video.updated` events over Redis so the dashboard, reports list, and report
+  detail refresh as recordings are created or change status. Reports returns to
+  page 1 so a newly active recording appears at the top.
+- Location: the dashboard map asks for browser geolocation permission, watches
+  the admin's position, and shows a compact status/coordinate banner in the
+  map's upper-right corner. The banner does not cover Leaflet's top-left zoom
+  controls; denial, timeout, and unsupported-browser states stay non-blocking.
+  Browsers only expose geolocation on HTTPS or localhost.
 
 Correcting or removing evidence archives the original result in
 `evidence_corrections` (and copies the crop to

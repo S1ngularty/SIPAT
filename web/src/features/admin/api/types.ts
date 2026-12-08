@@ -11,6 +11,8 @@ export type VideoLocation = {
   longitude: number
 }
 
+export type AdminDashboardRange = '24h' | '3d' | '7d' | '30d' | 'all'
+
 export type AdminFindingOccurrence = {
   label: string
   count: number

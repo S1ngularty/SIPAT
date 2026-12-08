@@ -22,6 +22,7 @@ independent runtime processes that share the same codebase and database:
 | Auth             | Clerk (`@clerk/express`)            |
 | Database         | MongoDB via Mongoose                |
 | Queue / cache    | Redis via `ioredis` + `bullmq`      |
+| Realtime         | Socket.IO + Redis pub/sub           |
 | Object storage   | Cloudflare R2 (`@aws-sdk/client-s3`)|
 | AI detection     | FastAPI service                     |
 | Interpretation   | Groq LLM (`groq-sdk`)               |
@@ -42,8 +43,9 @@ Client ──▶ API (server.ts) ──▶ R2 (presigned upload)
 ## 2. Entry & Bootstrap
 
 - **`server.ts`** — loads `.env` (via `dotenv`), dynamically imports `app.ts`
-  and the Mongo connector, creates the HTTP server, connects to the database,
-  and listens on `0.0.0.0:$PORT` (default `3000`).
+  and the Mongo connector, creates the HTTP server, attaches the Socket.IO
+  realtime channel, connects to the database, and listens on
+  `0.0.0.0:$PORT` (default `3000`).
 - **`worker.ts`** — loads `.env`, imports the Mongo connector and the AI worker,
   then connects to the database. Imports are dynamic so env/config
   initialization happens before modules are evaluated.
@@ -101,7 +103,7 @@ at the router level (see §4 for auth details).
 | PATCH    | `/diagnosis/:diagnosisId`             | —           | `renameDiagnosis`                    |
 | GET      | `/diagnosis/video/:videoId`           | —           | `getByVideoId`                       |
 | DELETE   | `/diagnosis/video/:videoId`           | —           | `deleteByVideoId`                    |
-| GET      | `/admin/dashboard`                    | admin/city_admin | `getDashboard`                  |
+| GET      | `/admin/dashboard?range=<range>`      | admin/city_admin | `getDashboard`                  |
 | GET      | `/admin/videos`                       | admin/city_admin | `getVideos`                     |
 | GET      | `/admin/videos/:videoId`              | admin/city_admin | `getVideo`                      |
 | GET      | `/admin/farmers`                      | admin/city_admin | `getFarmers`                    |
@@ -117,6 +119,11 @@ at the router level (see §4 for auth details).
 | DELETE   | `/crop-problems/:identifier`          | admin       | `delete`                             |
 | POST     | `/chatbot/message`                    | session     | `sendMessage`                        |
 | GET      | `/weather`                            | —           | `getCurrentWeather`                  |
+
+`/admin/dashboard` accepts `range=24h|3d|7d|30d|all` (default `7d`). The range
+filters every dashboard aggregation by the video's `createdAt` timestamp:
+status counts, active farmers, diagnoses, findings, map points, and recent
+videos. `mapPoints` still includes only videos with numeric coordinates.
 
 ---
 
@@ -235,11 +242,11 @@ route → controller → service → repository → model
 - **Purpose** — city-wide monitoring for `admin` / `city_admin` users. It reads
   the existing `users`, `videos`, and `diagnoses` collections; no barangay,
   technician, or extra monitoring fields are required.
-- **Dashboard** — counts by video status, total farmers/diagnoses/findings,
-  location coverage, top conditions/crops by occurrence percentage, map points
-  for videos with numeric coordinates, and recent videos. Videos without
-  coordinates are omitted from `mapPoints` but still contribute to the finding
-  percentages.
+- **Dashboard** — range-filtered counts by video status, active farmers (distinct
+  video owners in the range), total diagnoses/findings, location coverage, top
+  conditions/crops by occurrence percentage, map points for videos with numeric
+  coordinates, and recent videos. Videos without coordinates are omitted from
+  `mapPoints` but still contribute to the finding percentages.
 - **Video list/detail** — every farmer's videos, including `uploaded` and
   `processing`, with farmer name/email and diagnosis summary. Detail resolves
   the video, thumbnail, and evidence crops to signed R2 URLs.
@@ -252,6 +259,26 @@ route → controller → service → repository → model
   `evidence_corrections` collection. The evidence crop is copied to
   `evidence-corrections/{videoId}/{trackId}-{timestamp}.jpg` when possible; the
   record still stores the original key if the copy fails.
+
+### `modules/realtime`
+
+- **Socket server** — `attachRealtime(server)` attaches Socket.IO to the existing
+  HTTP server in `server.ts` at the default `/socket.io` path (not under
+  `/api/v1`). The handshake accepts `auth.token` (or a Bearer header), verifies
+  it with `CLERK_SECRET_KEY`, then reads the matching SIPAT profile. Only
+  `admin` / `city_admin` roles can register; everyone else receives
+  `City admin access required`. Authorised sockets join the `city-admin` room.
+- **Cross-process bridge** — the API process owns the sockets, but AI processing
+  runs in `worker.ts`. `publishVideoUpdate()` publishes lightweight
+  `video.updated` events to the Redis channel `sipat:realtime`; the API's Redis
+  subscriber forwards them to the `city-admin` room. Event payload:
+  `{ type, videoId, status, occurredAt }`.
+- **Publishers** — events are emitted for `pending_upload` on create, `uploaded`
+  after the R2 upload is confirmed or a retry is queued, and
+  `processing` / `completed` / `failed` from the AI worker.
+- **Client behavior** — the admin dashboard, reports list, and report detail
+  refetch on `video.updated`. The reports list returns to page 1 so a newly
+  created recording appears at the top regardless of its status.
 
 ### `modules/crop-problem`
 
