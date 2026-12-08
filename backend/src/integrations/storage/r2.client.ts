@@ -1,4 +1,5 @@
 import {
+  CopyObjectCommand,
   DeleteObjectCommand,
   DeleteObjectsCommand,
   GetObjectCommand,
@@ -62,6 +63,25 @@ class R2Client {
     const command = new DeleteObjectCommand({
       Bucket: this.bucket,
       Key: storageKey,
+    });
+
+    await this.client.send(command);
+  }
+
+  /**
+   * Copy one object to a new key. Used to preserve evidence crops in a
+   * permanent archive before the source video can be deleted.
+   */
+  async copyObject(sourceKey: string, destinationKey: string): Promise<void> {
+    const copySource = `/${this.bucket}/${sourceKey
+      .split("/")
+      .map(encodeURIComponent)
+      .join("/")}`;
+
+    const command = new CopyObjectCommand({
+      Bucket: this.bucket,
+      CopySource: copySource,
+      Key: destinationKey,
     });
 
     await this.client.send(command);

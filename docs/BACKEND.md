@@ -67,6 +67,7 @@ GET  /api/v1/health          → inline health check (status, timestamp)
      /api/v1/users           → user routes
      /api/v1/videos          → video routes
      /api/v1/diagnosis       → diagnosis routes
+     /api/v1/admin           → city admin monitoring / evidence review routes
      /api/v1/crop-problems   → crop problem reference routes
      /api/v1/chatbot         → chatbot routes
      /api/v1/weather         → weather routes (Open-Meteo proxy)
@@ -81,6 +82,7 @@ at the router level (see §4 for auth details).
 | GET      | `/users/me`                           | session     | `getCurrentUser`                     |
 | PATCH    | `/users/me`                           | session     | `updateCurrentUser`                  |
 | PUT      | `/users/me/preferred-crops`           | session     | `updatePreferredCrops`               |
+| POST     | `/users/city-admin/register`          | session     | `registerCityAdmin`                  |
 | GET      | `/users/stats/overview`               | admin       | `getUserStats`                       |
 | GET      | `/users`                              | admin       | `getUsersList`                       |
 | GET      | `/users/:userId`                      | admin       | `getUserById`                        |
@@ -99,6 +101,13 @@ at the router level (see §4 for auth details).
 | PATCH    | `/diagnosis/:diagnosisId`             | —           | `renameDiagnosis`                    |
 | GET      | `/diagnosis/video/:videoId`           | —           | `getByVideoId`                       |
 | DELETE   | `/diagnosis/video/:videoId`           | —           | `deleteByVideoId`                    |
+| GET      | `/admin/dashboard`                    | admin/city_admin | `getDashboard`                  |
+| GET      | `/admin/videos`                       | admin/city_admin | `getVideos`                     |
+| GET      | `/admin/videos/:videoId`              | admin/city_admin | `getVideo`                      |
+| GET      | `/admin/farmers`                      | admin/city_admin | `getFarmers`                    |
+| DELETE   | `/admin/diagnoses/:diagnosisId/evidence/:trackId` | admin/city_admin | `removeEvidence`    |
+| PATCH    | `/admin/diagnoses/:diagnosisId/evidence/:trackId` | admin/city_admin | `correctEvidence`   |
+| POST     | `/admin/diagnoses/:diagnosisId/reanalyze` | admin/city_admin | `reanalyze`                  |
 | GET      | `/crop-problems`                      | —           | `getList`                            |
 | GET      | `/crop-problems/slug/:slug`           | —           | `getBySlug`                          |
 | GET      | `/crop-problems/:identifier`          | —           | `getByIdentifier`                    |
@@ -118,8 +127,9 @@ at the router level (see §4 for auth details).
 - **`auth.middleware.ts`** — `AuthMiddleware` class.
   - `requireSession` — reads `getAuth(req)`; rejects with `401` if there is no
     valid session, otherwise assigns `req.auth` and continues.
-  - `requireRole(role)` — factory that looks up the user by Clerk ID and rejects
-    with `403` when the role does not match. Used for the admin-only user routes.
+  - `requireRole(role | role[])` — factory that looks up the user by Clerk ID and
+    rejects with `403` when the role is not in the allowed set. Used for the
+    admin-only user routes and the `admin`/`city_admin` monitoring routes.
 - **`requestLogger.middleware.ts`** — logs each finished request (timestamp,
   method, URL, status, duration, IP) as JSON to `logs/requests.log`. Writes are
   serialized through a promise queue; the log rotates on size (`MAX_LOG_SIZE`)
@@ -148,7 +158,7 @@ route → controller → service → repository → model
 ### `modules/user`
 
 - **Model** `users` — `clerkId` (unique), `email` (unique, lowercased), `name`,
-  `role` (`user` | `admin`), `phoneNumber`, nested `farmLocation`
+  `role` (`user` | `admin` | `city_admin`), `phoneNumber`, nested `farmLocation`
   (province/municipality/barangay), `preferredCrops`
   (`tomato`/`eggplant`/`pepper`/`potato`), `isActive`, `lastLoginAt`.
 - **Sign-up sync** — `POST /api/v1/signup` (`findOrCreateUser`, session
@@ -158,6 +168,14 @@ route → controller → service → repository → model
   returned unchanged (only `lastLoginAt` is bumped). Credentials such as the
   password are owned by Clerk and are never accepted or persisted here; responses
   go through a whitelist so no other fields can leak.
+- **City admin provisioning** — `POST /api/v1/users/city-admin/register`
+  (`registerCityAdmin`, session required) creates the SIPAT profile for a Clerk
+  account that has none, or promotes an existing profile to `city_admin`. It
+  reads identity fields from Clerk, so it takes no request body. The hidden web
+  admin guard calls it when `/users/me` returns `404`, which makes a fresh
+  registration usable immediately. The endpoint is available to any
+  authenticated Clerk account; gate it with an invite code or allowlist before
+  production.
 - **Service** is a static class: profile updates, role changes, soft
   deactivation/reactivation, hard delete, paginated listing, and stats.
 - **Validation** uses Zod schemas (`signupSchema`, `updateProfileSchema`,
@@ -211,6 +229,29 @@ route → controller → service → repository → model
   and the video's `storageKey` to signed R2 download URLs before returning.
 - The list query uses a Mongo aggregation (`$lookup` into `videos` + `$facet`
   for pagination).
+
+### `modules/admin`
+
+- **Purpose** — city-wide monitoring for `admin` / `city_admin` users. It reads
+  the existing `users`, `videos`, and `diagnoses` collections; no barangay,
+  technician, or extra monitoring fields are required.
+- **Dashboard** — counts by video status, total farmers/diagnoses/findings,
+  location coverage, top conditions/crops by occurrence percentage, map points
+  for videos with numeric coordinates, and recent videos. Videos without
+  coordinates are omitted from `mapPoints` but still contribute to the finding
+  percentages.
+- **Video list/detail** — every farmer's videos, including `uploaded` and
+  `processing`, with farmer name/email and diagnosis summary. Detail resolves
+  the video, thumbnail, and evidence crops to signed R2 URLs.
+- **Evidence corrections** — `PATCH` corrects `crop` / `condition`;
+  `DELETE` removes the evidence. Both archive the original result first, then
+  update the diagnosis and regenerate the written Groq analysis from the
+  remaining evidence. This is not a YOLO re-run. `POST .../reanalyze` retries the
+  written analysis without changing evidence.
+- **Archive** — `modules/evidence-correction` persists the original result in the
+  `evidence_corrections` collection. The evidence crop is copied to
+  `evidence-corrections/{videoId}/{trackId}-{timestamp}.jpg` when possible; the
+  record still stores the original key if the copy fails.
 
 ### `modules/crop-problem`
 
@@ -366,8 +407,8 @@ only consumed when that process is running.
   (with `userId` guaranteed) and an optional custom `user`.
 - **`utils/response.util.ts`** — `wrapResponse(message, status, res, data, meta)`
   builds the standard response envelope; `success` is derived from `status < 400`.
-- **`constants/roles.constant.ts`** — `SYSTEM_ROLES` (`admin`, `user`) and the
-  `ROLE_TYPES` union.
+- **`constants/roles.constant.ts`** — `SYSTEM_ROLES` (`admin`, `user`,
+  `city_admin`) and the `ROLE_TYPES` union.
 
 **Note:** some controllers return the `ApiResponse` shape inline instead of using
 `wrapResponse`, so both conventions appear in the codebase.
@@ -381,6 +422,7 @@ only consumed when that process is running.
 | `users`      | `clerkId` (unique), `email` (unique, sparse); indexes on `clerkId+isActive`, `role+isActive`, `farmLocation.province+municipality`, `preferredCrops` |
 | `videos`     | `storageKey` (unique), `status`; indexes on `userId+createdAt`, `userId+status`, `status+createdAt` |
 | `diagnoses`  | `videoId` (unique, ref `Video`); embedded `results[]`, `analysis`          |
+| `evidence_corrections` | `videoId`, `diagnosisId`, `farmerUserId`, `adminUserId`, `action` (`removed`/`corrected`), embedded `original` result, optional `corrected` labels, archived evidence keys |
 | `crop_problems` | `id` (unique), `slug` (unique); indexes on `type+severity`, `affectedCrops+type`, `category+severity`, and a text index over name/local/scientific name |
 
 All schemas use `timestamps: true` and `versionKey: false` (except diagnoses,

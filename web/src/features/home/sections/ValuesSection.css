@@ -1,0 +1,113 @@
+.values__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: clamp(2.5rem, 4vw, 3.5rem);
+}
+
+.values__tab {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 1px solid var(--color-on-dark-line);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-on-dark-muted);
+  font-size: var(--text-nav);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-default),
+    border-color var(--transition-default),
+    color var(--transition-default);
+}
+
+.values__tab:hover {
+  border-color: rgba(247, 247, 245, 0.5);
+  color: var(--color-on-dark);
+}
+
+.values__tab.is-active {
+  border-color: var(--color-background);
+  background: var(--color-background);
+  color: var(--color-primary-dark);
+}
+
+.values__tab:focus-visible {
+  outline-color: var(--color-sage);
+}
+
+.values__panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 4.5rem);
+  margin-top: clamp(2.5rem, 4vw, 3.5rem);
+  animation: values-fade 350ms ease;
+}
+
+.values__panel[hidden] {
+  display: none;
+}
+
+.values__title {
+  max-width: 18ch;
+  font-size: clamp(1.75rem, 2.8vw, 2.5rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.values__description {
+  max-width: 42ch;
+  margin-top: 1rem;
+  font-size: var(--text-body);
+  line-height: 1.6;
+}
+
+.values__media {
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius-medium);
+  aspect-ratio: 4 / 5;
+}
+
+.values__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@keyframes values-fade {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .values__tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    scrollbar-width: none;
+  }
+
+  .values__tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .values__panel {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+
+  .values__media {
+    aspect-ratio: 16 / 10;
+  }
+}

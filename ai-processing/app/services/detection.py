@@ -16,7 +16,7 @@ from models.ai import AIModels
 # CONFIGURATION
 # ============================================================
 
-SAMPLE_FPS = 15
+SAMPLE_FPS = 20
 
 # Rough amount of evidence required before reporting.
 PERSISTENCE_SECONDS = 1.0
@@ -26,9 +26,9 @@ MIN_OBSERVATIONS = 7
 
 # How many sampled frames a track can disappear before
 # we consider the object gone.
-MAX_MISSED_FRAMES = 3
+MAX_MISSED_FRAMES = 5
 
-CROP_CONFIDENCE = 0.50
+CROP_CONFIDENCE = 0.70
 
 DISEASE_CONFIDENCE = 0.50
 
@@ -85,7 +85,7 @@ class DetectionService:
     ):
         
         self.models = AIModels(
-                "app/models/crop_identification/v2.pt",
+                "app/models/crop_identification/v4.pt",
                 "app/models/pest_disease_identification/v5.pt"
             )
         

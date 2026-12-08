@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1100" role="img" aria-label="Values image placeholder">
+  <rect width="900" height="1100" fill="#E9EFE4" />
+  <circle cx="684" cy="264" r="72" fill="#E4CE8F" opacity="0.55" />
+  <path d="M0 682 C 225 605, 495 770, 900 660 L 900 1100 L 0 1100 Z" fill="#D8E3CF" />
+  <path d="M0 836 C 270 748, 585 902, 900 792 L 900 1100 L 0 1100 Z" fill="#C9D9BC" />
+  <path d="M0 990 C 315 902, 630 1034, 900 946 L 900 1100 L 0 1100 Z" fill="#B8CCAA" />
+  <rect x="18%" y="38%" width="64%" height="22%" rx="11" fill="#F7F7F5" opacity="0.88" />
+  <text x="50%" y="47%" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="29" font-weight="500" fill="#064526">Values image</text>
+  <text x="50%" y="53.5%" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#5F7259">Replace with agricultural photography</text>
+</svg>
