@@ -1,4 +1,4 @@
-import type { AdminProfile } from '../types'
+import type { AdminProfile, UpdateAdminProfileInput } from '../types'
 import type {
   AdminDashboard,
   AdminDashboardRange,
@@ -129,6 +129,16 @@ export async function fetchCurrentUser(token: string): Promise<AdminProfile> {
   }
 
   return body.result
+}
+
+export function updateCurrentUserProfile(
+  token: string,
+  updates: UpdateAdminProfileInput,
+): Promise<AdminProfile> {
+  return adminRequest<AdminProfile>('/users/me', token, {
+    method: 'PATCH',
+    body: JSON.stringify(updates),
+  })
 }
 
 /**

@@ -82,13 +82,14 @@ src/
       AdminRoutes.tsx      Auth pages and guarded workspace routes
       AdminLayout.tsx      Sidebar + topbar shell with an <Outlet />
       api/client.ts        Authenticated API calls (profile, monitoring, evidence)
+      api/geocoding.ts     Nominatim city lookup for browser location
       api/types.ts         Admin dashboard/video/farmer contracts
       auth/                RequireCityAdmin, custom email/password auth, gate states
       components/          Sidebar, PageHeader, heatmap card
       data/analysis.ts     Crop/condition options, status labels, formatters
       hooks/useAdminData.ts  Token-aware resource loader
       hooks/useAdminRealtime.ts  City-admin-only Socket.IO live updates
-      hooks/useAdminLocation.ts  Browser geolocation tracking for the map banner
+      hooks/useAdminLocation.ts  Geolocation + city reverse geocoding for the map
       pages/               Dashboard, Farmers, Reports, detail, Announcements, Settings
       styles/admin.css     Shared admin primitives
       types.ts             Profile and role helpers
@@ -125,6 +126,10 @@ diagnoses collections.
   video `createdAt`; the default is `7d`.
 - Map points: videos with numeric coordinates only. Videos without location are
   omitted from the map but still count in the finding percentages.
+- Map display: `leaflet.heat` draws an area-of-effect density layer weighted by
+  each video's finding count, while small markers remain available for
+  per-video tooltips. The legend maps density to Low, Moderate, High, and
+  Critical. Videos with zero findings still appear as markers but add no heat.
 - Reports: every farmer video, including queued and processing requests, with
   search, status filters, pagination, and a detail view.
 - Detail: farmer/video metadata, video playback, evidence crops, and the written
@@ -134,11 +139,13 @@ diagnoses collections.
   `video.updated` events over Redis so the dashboard, reports list, and report
   detail refresh as recordings are created or change status. Reports returns to
   page 1 so a newly active recording appears at the top.
-- Location: the dashboard map asks for browser geolocation permission, watches
-  the admin's position, and shows a compact status/coordinate banner in the
-  map's upper-right corner. The banner does not cover Leaflet's top-left zoom
-  controls; denial, timeout, and unsupported-browser states stay non-blocking.
-  Browsers only expose geolocation on HTTPS or localhost.
+- Location: the dashboard map asks for browser geolocation permission and uses
+  the first usable fix to fly the map near the admin's city area. There is no
+  admin marker. The coordinates are reverse-geocoded through Nominatim for the
+  compact city banner in the map's upper-right corner; if no city is resolved,
+  the banner falls back to coordinates. The banner does not cover Leaflet's
+  top-left zoom controls, and denial, timeout, and unsupported-browser states
+  stay non-blocking. Browsers only expose geolocation on HTTPS or localhost.
 
 Correcting or removing evidence archives the original result in
 `evidence_corrections` (and copies the crop to
@@ -149,8 +156,13 @@ re-run YOLO detection.
 ## Announcements and settings
 
 Announcements are still a city-wide placeholder; there is no announcements API
-yet. Settings is a read-only explanation of the workspace scope plus the signed-in
-account, not a form that writes configuration.
+yet. Settings is editable: city admins can update their name, phone number, city
+or municipality, and province through `PATCH /api/v1/users/me`. The city field
+drives the topbar label, while the province is shown in account details. Both
+values reuse the existing profile `farmLocation` paths instead of adding a
+separate admin-city schema. Email and role remain managed by Clerk and SIPAT
+administrators, and the dashboard map still uses browser location for its city
+banner and map centering.
 
 ## Editing public content
 

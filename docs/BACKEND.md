@@ -188,6 +188,14 @@ route → controller → service → repository → model
 - **Validation** uses Zod schemas (`signupSchema`, `updateProfileSchema`,
   `updateRoleSchema`, `getUsersQuerySchema`, ...). Controllers call `safeParse`
   and return `400` on failure.
+- **Profile updates** — `PATCH /api/v1/users/me` accepts `name`,
+  `phoneNumber`, `farmLocation`, `preferredCrops`, and
+  `isSeenRegistrationBoard`. The response mirrors `GET /users/me` (including
+  `clerkId`, `isActive`, `lastLoginAt`, and `createdAt`) so the web guard can
+  replace its cached profile after a settings save. The city admin Settings page
+  stores its workspace city and province in the existing
+  `farmLocation.municipality` / `farmLocation.province` paths rather than a
+  separate admin-city field.
 - Guards against self-deactivation and self-deletion.
 
 ### `modules/video`
