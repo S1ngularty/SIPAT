@@ -22,7 +22,7 @@ independent runtime processes that share the same codebase and database:
 | Auth             | Clerk (`@clerk/express`)            |
 | Database         | MongoDB via Mongoose                |
 | Queue / cache    | Redis via `ioredis` + `bullmq`      |
-| Realtime         | Socket.IO + Redis pub/sub           |
+| Realtime         | Socket.IO (in-memory adapter)       |
 | Object storage   | Cloudflare R2 (`@aws-sdk/client-s3`)|
 | AI detection     | FastAPI service                     |
 | Interpretation   | Groq LLM (`groq-sdk`)               |
@@ -52,7 +52,7 @@ Client ──▶ API (server.ts) ──▶ R2 (presigned upload)
 - **`app.ts`** — builds the Express app. Middleware mount order:
 
   ```
-  cors → urlencoded → json → cookieParser → clerkMiddleware → requestLogger → /api/v1 router
+  cors → urlencoded → json → /internal/realtime → cookieParser → clerkMiddleware → requestLogger → /api/v1 router
   ```
 
   Also exposes a plain `GET /ping` liveness endpoint.
@@ -276,11 +276,18 @@ route → controller → service → repository → model
   it with `CLERK_SECRET_KEY`, then reads the matching SIPAT profile. Only
   `admin` / `city_admin` roles can register; everyone else receives
   `City admin access required`. Authorised sockets join the `city-admin` room.
-- **Cross-process bridge** — the API process owns the sockets, but AI processing
-  runs in `worker.ts`. `publishVideoUpdate()` publishes lightweight
-  `video.updated` events to the Redis channel `sipat:realtime`; the API's Redis
-  subscriber forwards them to the `city-admin` room. Event payload:
-  `{ type, videoId, status, occurredAt }`.
+- **In-memory fan-out** — Socket.IO uses its default in-memory adapter.
+  `publishVideoUpdate()` emits lightweight `video.updated` events on an
+  in-process Node `EventEmitter`; `attachRealtime()` subscribes and forwards
+  them to the `city-admin` room. No Redis adapter or pub/sub channel is used.
+- **Worker bridge** — the API process owns the sockets, but AI processing runs
+  in `worker.ts`. The worker forwards events with
+  `POST /internal/realtime/video-updated` (outside `/api/v1`). By default only
+  loopback callers are accepted; set `INTERNAL_API_SECRET` to require the
+  `x-internal-secret` header, and `INTERNAL_API_URL` when the worker does not
+  run on the API host. The URL defaults to `http://127.0.0.1:$PORT`. This is a
+  single-API-instance realtime setup; horizontal scaling would need a shared
+  adapter.
 - **Publishers** — events are emitted for `pending_upload` on create, `uploaded`
   after the R2 upload is confirmed or a retry is queued, and
   `processing` / `completed` / `failed` from the AI worker.
@@ -399,7 +406,8 @@ singleton.
 ## 7. Infrastructure & Jobs
 
 - **`infrastructure/redis/redis.client.ts`** — a shared `ioredis` connection
-  (`maxRetriesPerRequest: null`) used by both the queue and the worker.
+  (`maxRetriesPerRequest: null`) used by both the BullMQ queue and worker. Redis
+  is not part of the realtime/Socket.IO path anymore.
 - **`jobs/queues/ai.queue.ts`** — BullMQ `Queue` named `ai-processing`.
 - **`jobs/workers/ai.worker.ts`** — BullMQ `Worker` for `ai-processing`. Each
   job carries `{ videoId }` and calls
@@ -503,6 +511,8 @@ Required environment variables (validated at startup by `env.config.ts`):
 | `FASTAPI_URL`         | AI detection service|
 | `GROQ_API_KEY`        | Groq LLM            |
 | `CLERK_*`             | Clerk auth          |
+| `INTERNAL_API_URL`    | Worker → API realtime bridge URL (optional, default `http://127.0.0.1:$PORT`) |
+| `INTERNAL_API_SECRET` | Shared secret for the realtime bridge (optional; required off-host) |
 | `MAX_LOG_SIZE`        | Log rotation (MB, optional) |
 | `MAX_TOTAL_SIZE`      | Log retention (MB, optional)|
 

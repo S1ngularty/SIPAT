@@ -1,17 +1,15 @@
 import type { Server as HttpServer } from "node:http";
 import { verifyToken } from "@clerk/backend";
-import { Redis } from "ioredis";
 import { Server } from "socket.io";
 
-import { env } from "../../core/configs/env.config.js";
 import { SYSTEM_ROLES } from "../../core/constants/roles.constant.js";
 import { UserService } from "../user/user.service.js";
 import {
-  CITY_ADMIN_ROOM,
-  REALTIME_CHANNEL,
-  VIDEO_UPDATED_EVENT,
-} from "./realtime.types.js";
-import type { RealtimeVideoEvent } from "./realtime.types.js";
+  markRealtimeAttached,
+  markRealtimeDetached,
+  subscribeToVideoUpdates,
+} from "./realtime.bus.js";
+import { CITY_ADMIN_ROOM, VIDEO_UPDATED_EVENT } from "./realtime.types.js";
 
 let io: Server | null = null;
 
@@ -46,7 +44,9 @@ function readToken(socket: {
  * A Clerk token is accepted only when the matching database profile is an
  * `admin` or `city_admin`. Regular users therefore cannot register even with a
  * valid session token. Authorised sockets join one room, and lightweight video
- * status events arrive over Redis from both the API and worker processes.
+ * status events fan out through the in-process event bus. Socket.IO uses its
+ * default in-memory adapter; set `INTERNAL_API_SECRET` when the worker runs on
+ * another host/container.
  */
 export function attachRealtime(server: HttpServer): void {
   if (io) {
@@ -109,35 +109,15 @@ export function attachRealtime(server: HttpServer): void {
     socket.join(CITY_ADMIN_ROOM);
   });
 
-  const subscriber = new Redis({
-    host: env.redis.redis_host,
-    port: Number(env.redis.redis_port),
-    maxRetriesPerRequest: null,
+  const unsubscribe = subscribeToVideoUpdates((event) => {
+    io?.to(CITY_ADMIN_ROOM).emit(VIDEO_UPDATED_EVENT, event);
   });
 
-  subscriber.on("error", (error: Error) => {
-    console.error("Realtime Redis subscriber error:", error.message);
-  });
+  markRealtimeAttached();
 
-  subscriber.on("message", (channel: string, message: string) => {
-    if (channel !== REALTIME_CHANNEL) {
-      return;
-    }
-
-    try {
-      const event = JSON.parse(message) as RealtimeVideoEvent;
-
-      if (!event?.videoId || !event?.status) {
-        return;
-      }
-
-      io?.to(CITY_ADMIN_ROOM).emit(VIDEO_UPDATED_EVENT, event);
-    } catch (error) {
-      console.error("Failed to read realtime video update:", error);
-    }
-  });
-
-  void subscriber.subscribe(REALTIME_CHANNEL).catch((error: unknown) => {
-    console.error("Failed to subscribe to realtime updates:", error);
+  server.once("close", () => {
+    unsubscribe();
+    markRealtimeDetached();
+    io = null;
   });
 }

@@ -1,16 +1,18 @@
-import { redis } from "../../infrastructure/redis/redis.client.js";
+import { env } from "../../core/configs/env.config.js";
 import {
-  REALTIME_CHANNEL,
-  VIDEO_UPDATED_EVENT,
-} from "./realtime.types.js";
+  isRealtimeAttached,
+  publishLocalVideoUpdate,
+} from "./realtime.bus.js";
+import { VIDEO_UPDATED_EVENT } from "./realtime.types.js";
 import type { RealtimeVideoEvent } from "./realtime.types.js";
 import type { VideoStatus } from "../video/video.types.js";
 
 /**
- * Publish a lightweight status event across processes.
+ * Publish a lightweight status event.
  *
- * The API process owns the Socket.IO server while AI processing runs in the
- * worker process, so Redis pub/sub is the bridge between them.
+ * The API process owns the in-memory Socket.IO server, so it fans out locally.
+ * The AI worker is a separate process; it forwards the event to the API's
+ * loopback-only internal endpoint instead of using Redis pub/sub.
  */
 export function publishVideoUpdate(input: {
   videoId: string;
@@ -23,13 +25,35 @@ export function publishVideoUpdate(input: {
     occurredAt: new Date().toISOString(),
   };
 
-  try {
-    redis
-      .publish(REALTIME_CHANNEL, JSON.stringify(event))
-      .catch((error: unknown) => {
-        console.error("Failed to publish realtime video update:", error);
-      });
-  } catch (error) {
-    console.error("Failed to publish realtime video update:", error);
+  if (isRealtimeAttached()) {
+    publishLocalVideoUpdate(event);
+    return;
   }
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+
+  if (env.internal.secret) {
+    headers["x-internal-secret"] = env.internal.secret;
+  }
+
+  void fetch(`${env.internal.api_url}/internal/realtime/video-updated`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(event),
+    signal: AbortSignal.timeout(5_000),
+  })
+    .then(async (response) => {
+      if (!response.ok) {
+        console.error(
+          `Failed to forward realtime video update: ${response.status} ${response.statusText}`,
+        );
+      }
+
+      await response.text();
+    })
+    .catch((error: unknown) => {
+      console.error("Failed to forward realtime video update:", error);
+    });
 }

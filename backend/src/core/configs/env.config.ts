@@ -24,6 +24,17 @@ export const env = {
     redis_port: requiredEnv("REDIS_PORT"),
   },
 
+  /**
+   * Worker-to-API realtime bridge. Socket.IO itself is in-memory; this only
+   * lets the separate AI worker forward status events to the API process.
+   */
+  internal: {
+    api_url:
+      process.env.INTERNAL_API_URL?.trim().replace(/\/$/, "") ||
+      `http://127.0.0.1:${process.env.PORT || 3000}`,
+    secret: process.env.INTERNAL_API_SECRET,
+  },
+
   fastapi: {
     based_url: requiredEnv("FASTAPI_URL"),
     /**
