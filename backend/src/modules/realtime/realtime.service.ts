@@ -54,10 +54,10 @@ export function attachRealtime(server: HttpServer): void {
   }
 
   io = new Server(server, {
-    cors: {
-      origin: true,
-      credentials: true,
-    },
+    cors:{
+      credentials:true,
+      origin:true
+    }
   });
 
   io.use(async (socket, next) => {

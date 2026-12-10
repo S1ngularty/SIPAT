@@ -6,20 +6,19 @@ import {
   validateVideoLocation,
   validateVideoUpload,
 } from "./video.validation.js";
-import type {
-  IPresignedUploadResponse,
-  IVideoListRow,
-} from "./video.dto.js";
+import type { IPresignedUploadResponse, IVideoListRow } from "./video.dto.js";
 import { AIQueue } from "../../jobs/queues/ai.queue.js";
 import type { VideoRepository } from "./video.repository.js";
 import type { ThumbnailService } from "./thumbnail.service.js";
 import { diagnosisRepository } from "../diagnosis/diagnosis.repository.js";
 import { publishVideoUpdate } from "../realtime/realtime.publisher.js";
+import type { AIProcessingService } from "./ai-processing.service.js";
 
 export class VideoService {
   constructor(
     private readonly videoRepository: VideoRepository,
     private readonly thumbnailService: ThumbnailService,
+    private readonly aiService: AIProcessingService,
   ) {}
 
   private generateVideoMetadata(userId: string, input: CreateVideoInput) {
@@ -152,9 +151,11 @@ export class VideoService {
       status: result.status,
     });
 
-    AIQueue.add("process-video", {
-      videoId: videoId,
-    });
+    // AIQueue.add("process-video", {
+    //   videoId: videoId,
+    // });
+
+    this.aiService.processVideo(result._id.toString());
 
     return result?.toObject();
   }
