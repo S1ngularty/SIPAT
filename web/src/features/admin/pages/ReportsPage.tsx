@@ -17,6 +17,7 @@ import {
   statusTones,
 } from '../data/analysis'
 import { useAdminData } from '../hooks/useAdminData'
+import { useAdminRealtime } from '../hooks/useAdminRealtime'
 import './Pages.css'
 
 const PAGE_SIZE = 20
@@ -38,6 +39,15 @@ export function ReportsPage() {
     [appliedSearch, page, status],
   )
   const { data, loading, error, reload } = useAdminData(load)
+  const handleRealtime = useCallback(() => {
+    if (page !== 1) {
+      setPage(1)
+      return
+    }
+
+    reload()
+  }, [page, reload])
+  const { connected } = useAdminRealtime(handleRealtime)
 
   return (
     <div className="admin-page">
@@ -47,9 +57,16 @@ export function ReportsPage() {
         description="View every farmer video, including requests still queued or processing. Open a completed video to review and correct its evidence."
         actions={
           <>
-            <span className="admin-badge admin-badge--sage">
+            <span
+              className={`admin-badge ${connected ? 'admin-badge--sage' : 'admin-badge--neutral'}`}
+              title={
+                connected
+                  ? 'Live city admin updates are connected.'
+                  : 'Live updates are connecting.'
+              }
+            >
               <span className="admin-badge__dot" />
-              Live data
+              {connected ? 'Live updates' : 'Live data'}
             </span>
             <button
               type="button"

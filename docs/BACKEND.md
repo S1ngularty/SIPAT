@@ -22,6 +22,7 @@ independent runtime processes that share the same codebase and database:
 | Auth             | Clerk (`@clerk/express`)            |
 | Database         | MongoDB via Mongoose                |
 | Queue / cache    | Redis via `ioredis` + `bullmq`      |
+| Realtime         | Socket.IO (in-memory adapter)       |
 | Object storage   | Cloudflare R2 (`@aws-sdk/client-s3`)|
 | AI detection     | FastAPI service                     |
 | Interpretation   | Groq LLM (`groq-sdk`)               |
@@ -42,15 +43,16 @@ Client ──▶ API (server.ts) ──▶ R2 (presigned upload)
 ## 2. Entry & Bootstrap
 
 - **`server.ts`** — loads `.env` (via `dotenv`), dynamically imports `app.ts`
-  and the Mongo connector, creates the HTTP server, connects to the database,
-  and listens on `0.0.0.0:$PORT` (default `3000`).
+  and the Mongo connector, creates the HTTP server, attaches the Socket.IO
+  realtime channel, connects to the database, and listens on
+  `0.0.0.0:$PORT` (default `3000`).
 - **`worker.ts`** — loads `.env`, imports the Mongo connector and the AI worker,
   then connects to the database. Imports are dynamic so env/config
   initialization happens before modules are evaluated.
 - **`app.ts`** — builds the Express app. Middleware mount order:
 
   ```
-  cors → urlencoded → json → cookieParser → clerkMiddleware → requestLogger → /api/v1 router
+  cors → urlencoded → json → /internal/realtime → cookieParser → clerkMiddleware → requestLogger → /api/v1 router
   ```
 
   Also exposes a plain `GET /ping` liveness endpoint.
@@ -101,7 +103,7 @@ at the router level (see §4 for auth details).
 | PATCH    | `/diagnosis/:diagnosisId`             | —           | `renameDiagnosis`                    |
 | GET      | `/diagnosis/video/:videoId`           | —           | `getByVideoId`                       |
 | DELETE   | `/diagnosis/video/:videoId`           | —           | `deleteByVideoId`                    |
-| GET      | `/admin/dashboard`                    | admin/city_admin | `getDashboard`                  |
+| GET      | `/admin/dashboard?range=<range>`      | admin/city_admin | `getDashboard`                  |
 | GET      | `/admin/videos`                       | admin/city_admin | `getVideos`                     |
 | GET      | `/admin/videos/:videoId`              | admin/city_admin | `getVideo`                      |
 | GET      | `/admin/farmers`                      | admin/city_admin | `getFarmers`                    |
@@ -117,6 +119,11 @@ at the router level (see §4 for auth details).
 | DELETE   | `/crop-problems/:identifier`          | admin       | `delete`                             |
 | POST     | `/chatbot/message`                    | session     | `sendMessage`                        |
 | GET      | `/weather`                            | —           | `getCurrentWeather`                  |
+
+`/admin/dashboard` accepts `range=24h|3d|7d|30d|all` (default `7d`). The range
+filters every dashboard aggregation by the video's `createdAt` timestamp:
+status counts, active farmers, diagnoses, findings, map points, and recent
+videos. `mapPoints` still includes only videos with numeric coordinates.
 
 ---
 
@@ -181,6 +188,14 @@ route → controller → service → repository → model
 - **Validation** uses Zod schemas (`signupSchema`, `updateProfileSchema`,
   `updateRoleSchema`, `getUsersQuerySchema`, ...). Controllers call `safeParse`
   and return `400` on failure.
+- **Profile updates** — `PATCH /api/v1/users/me` accepts `name`,
+  `phoneNumber`, `farmLocation`, `preferredCrops`, and
+  `isSeenRegistrationBoard`. The response mirrors `GET /users/me` (including
+  `clerkId`, `isActive`, `lastLoginAt`, and `createdAt`) so the web guard can
+  replace its cached profile after a settings save. The city admin Settings page
+  stores its workspace city and province in the existing
+  `farmLocation.municipality` / `farmLocation.province` paths rather than a
+  separate admin-city field.
 - Guards against self-deactivation and self-deletion.
 
 ### `modules/video`
@@ -235,11 +250,11 @@ route → controller → service → repository → model
 - **Purpose** — city-wide monitoring for `admin` / `city_admin` users. It reads
   the existing `users`, `videos`, and `diagnoses` collections; no barangay,
   technician, or extra monitoring fields are required.
-- **Dashboard** — counts by video status, total farmers/diagnoses/findings,
-  location coverage, top conditions/crops by occurrence percentage, map points
-  for videos with numeric coordinates, and recent videos. Videos without
-  coordinates are omitted from `mapPoints` but still contribute to the finding
-  percentages.
+- **Dashboard** — range-filtered counts by video status, active farmers (distinct
+  video owners in the range), total diagnoses/findings, location coverage, top
+  conditions/crops by occurrence percentage, map points for videos with numeric
+  coordinates, and recent videos. Videos without coordinates are omitted from
+  `mapPoints` but still contribute to the finding percentages.
 - **Video list/detail** — every farmer's videos, including `uploaded` and
   `processing`, with farmer name/email and diagnosis summary. Detail resolves
   the video, thumbnail, and evidence crops to signed R2 URLs.
@@ -252,6 +267,33 @@ route → controller → service → repository → model
   `evidence_corrections` collection. The evidence crop is copied to
   `evidence-corrections/{videoId}/{trackId}-{timestamp}.jpg` when possible; the
   record still stores the original key if the copy fails.
+
+### `modules/realtime`
+
+- **Socket server** — `attachRealtime(server)` attaches Socket.IO to the existing
+  HTTP server in `server.ts` at the default `/socket.io` path (not under
+  `/api/v1`). The handshake accepts `auth.token` (or a Bearer header), verifies
+  it with `CLERK_SECRET_KEY`, then reads the matching SIPAT profile. Only
+  `admin` / `city_admin` roles can register; everyone else receives
+  `City admin access required`. Authorised sockets join the `city-admin` room.
+- **In-memory fan-out** — Socket.IO uses its default in-memory adapter.
+  `publishVideoUpdate()` emits lightweight `video.updated` events on an
+  in-process Node `EventEmitter`; `attachRealtime()` subscribes and forwards
+  them to the `city-admin` room. No Redis adapter or pub/sub channel is used.
+- **Worker bridge** — the API process owns the sockets, but AI processing runs
+  in `worker.ts`. The worker forwards events with
+  `POST /internal/realtime/video-updated` (outside `/api/v1`). By default only
+  loopback callers are accepted; set `INTERNAL_API_SECRET` to require the
+  `x-internal-secret` header, and `INTERNAL_API_URL` when the worker does not
+  run on the API host. The URL defaults to `http://127.0.0.1:$PORT`. This is a
+  single-API-instance realtime setup; horizontal scaling would need a shared
+  adapter.
+- **Publishers** — events are emitted for `pending_upload` on create, `uploaded`
+  after the R2 upload is confirmed or a retry is queued, and
+  `processing` / `completed` / `failed` from the AI worker.
+- **Client behavior** — the admin dashboard, reports list, and report detail
+  refetch on `video.updated`. The reports list returns to page 1 so a newly
+  created recording appears at the top regardless of its status.
 
 ### `modules/crop-problem`
 
@@ -364,7 +406,8 @@ singleton.
 ## 7. Infrastructure & Jobs
 
 - **`infrastructure/redis/redis.client.ts`** — a shared `ioredis` connection
-  (`maxRetriesPerRequest: null`) used by both the queue and the worker.
+  (`maxRetriesPerRequest: null`) used by both the BullMQ queue and worker. Redis
+  is not part of the realtime/Socket.IO path anymore.
 - **`jobs/queues/ai.queue.ts`** — BullMQ `Queue` named `ai-processing`.
 - **`jobs/workers/ai.worker.ts`** — BullMQ `Worker` for `ai-processing`. Each
   job carries `{ videoId }` and calls
@@ -468,6 +511,8 @@ Required environment variables (validated at startup by `env.config.ts`):
 | `FASTAPI_URL`         | AI detection service|
 | `GROQ_API_KEY`        | Groq LLM            |
 | `CLERK_*`             | Clerk auth          |
+| `INTERNAL_API_URL`    | Worker → API realtime bridge URL (optional, default `http://127.0.0.1:$PORT`) |
+| `INTERNAL_API_SECRET` | Shared secret for the realtime bridge (optional; required off-host) |
 | `MAX_LOG_SIZE`        | Log rotation (MB, optional) |
 | `MAX_TOTAL_SIZE`      | Log retention (MB, optional)|
 

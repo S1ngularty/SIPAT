@@ -14,9 +14,10 @@ const todayLabel = new Intl.DateTimeFormat('en-PH', {
 }).format(new Date())
 
 export function AdminLayout() {
-  const { profile } = useOutletContext<AdminOutletContext>()
+  const { profile, updateProfile } = useOutletContext<AdminOutletContext>()
   const location = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const cityLabel = profile.farmLocation?.municipality?.trim() || 'City not set'
 
   useEffect(() => {
     if (!sidebarOpen) {
@@ -77,7 +78,7 @@ export function AdminLayout() {
           <div className="admin-topbar__meta">
             <span className="admin-topbar__chip">
               <FiMapPin aria-hidden="true" />
-              Cabanatuan City
+              {cityLabel}
             </span>
             <span className="admin-topbar__date">
               <FiCalendar aria-hidden="true" />
@@ -87,7 +88,7 @@ export function AdminLayout() {
         </header>
 
         <main id="admin-main" className="admin-main">
-          <Outlet context={{ profile }} />
+          <Outlet context={{ profile, updateProfile }} />
         </main>
       </div>
     </div>

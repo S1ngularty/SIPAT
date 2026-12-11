@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { FiMapPin } from 'react-icons/fi'
-import { latLngBounds } from 'leaflet'
+import { latLngBounds, type Layer } from 'leaflet'
+import { HeatLayer } from 'leaflet.heat'
 import {
   CircleMarker,
   MapContainer,
@@ -15,6 +16,7 @@ import {
   markerColor,
   prettifyLabel,
 } from '../../data/analysis'
+import { useAdminLocation } from '../../hooks/useAdminLocation'
 
 type HeatmapCardProps = {
   points: AdminMapPoint[]
@@ -22,26 +24,43 @@ type HeatmapCardProps = {
   unlocatedVideos: number
 }
 
-const legend = [
-  { label: 'No finding', detail: '0 findings', color: markerColor(0) },
-  { label: 'Low', detail: '1 finding', color: markerColor(1) },
-  { label: 'Moderate', detail: '2–3 findings', color: markerColor(2) },
-  { label: 'High', detail: '4+ findings', color: markerColor(4) },
+const heatGradient = {
+  0.2: '#8daa79',
+  0.45: '#ecd07a',
+  0.7: '#de8b4a',
+  0.95: '#b42318',
+}
+
+const densityLegend = [
+  { label: 'Low', detail: 'Sparse findings', color: heatGradient[0.2] },
+  { label: 'Moderate', detail: 'Clustered findings', color: heatGradient[0.45] },
+  { label: 'High', detail: 'Dense findings', color: heatGradient[0.7] },
+  { label: 'Critical', detail: 'Highest density', color: heatGradient[0.95] },
 ]
+
+function heatWeight(findingsCount: number): number {
+  return Math.min(1, 0.18 + findingsCount * 0.14)
+}
 
 export function HeatmapCard({
   points,
   locatedVideos,
   unlocatedVideos,
 }: HeatmapCardProps) {
+  const adminLocation = useAdminLocation()
+  const hasAdminLocation =
+    adminLocation.status === 'available' &&
+    adminLocation.latitude !== null &&
+    adminLocation.longitude !== null
+
   return (
     <section className="admin-card heatmap" aria-labelledby="heatmap-title">
       <header className="admin-card__header">
         <div>
           <h2 id="heatmap-title">Video location map</h2>
           <p>
-            Each point is a farmer video with capture coordinates. Select a
-            point to see its latest finding.
+            Heat areas show finding density in this period; dots mark individual
+            videos. Select a dot to see its latest finding.
           </p>
         </div>
         <span className="admin-badge admin-badge--neutral">
@@ -52,8 +71,8 @@ export function HeatmapCard({
       <div className="heatmap__canvas">
         <MapContainer
           className="heatmap__map"
-          center={[15.486, 120.973]}
-          zoom={12}
+          center={[12.8797, 121.774]}
+          zoom={6}
           scrollWheelZoom={false}
           attributionControl
         >
@@ -62,18 +81,20 @@ export function HeatmapCard({
             attribution="Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors"
           />
 
-          <FitToPoints points={points} />
+          <FitToPoints points={points} enabled={!hasAdminLocation} />
+          <FocusOnAdminLocation location={adminLocation} />
+          <HeatLayerOverlay points={points} />
 
           {points.map((point) => (
             <CircleMarker
               key={point.videoId}
               center={[point.latitude, point.longitude]}
-              radius={6 + Math.min(point.findingsCount, 6) * 1.5}
+              radius={3.5 + Math.min(point.findingsCount, 6) * 0.4}
               pathOptions={{
                 color: '#ffffff',
-                weight: 2,
+                weight: 1.5,
                 fillColor: markerColor(point.findingsCount),
-                fillOpacity: 0.85,
+                fillOpacity: 0.9,
               }}
             >
               <Tooltip direction="top" offset={[0, -4]} opacity={1}>
@@ -91,11 +112,6 @@ export function HeatmapCard({
           ))}
         </MapContainer>
 
-        <div className="heatmap__pin" aria-hidden="true">
-          <FiMapPin />
-          Cabanatuan City
-        </div>
-
         {points.length === 0 ? (
           <div className="heatmap__empty">
             <strong>No geotagged videos yet</strong>
@@ -105,6 +121,8 @@ export function HeatmapCard({
             </p>
           </div>
         ) : null}
+
+        <LocationBanner location={adminLocation} />
       </div>
 
       <div className="heatmap__legend" aria-label="Heatmap legend">
@@ -113,11 +131,11 @@ export function HeatmapCard({
           <span>
             {unlocatedVideos > 0
               ? `${unlocatedVideos} videos without location are included in percentages below`
-              : 'All videos have a location'}
+              : 'Areas grow where nearby findings overlap'}
           </span>
         </div>
         <ul>
-          {legend.map((item) => (
+          {densityLegend.map((item) => (
             <li key={item.label}>
               <span
                 className="heatmap__swatch"
@@ -136,20 +154,159 @@ export function HeatmapCard({
   )
 }
 
-function FitToPoints({ points }: { points: AdminMapPoint[] }) {
+function LocationBanner({
+  location,
+}: {
+  location: ReturnType<typeof useAdminLocation>
+}) {
+  const coordinates =
+    location.latitude !== null && location.longitude !== null
+      ? `${location.latitude.toFixed(4)}, ${location.longitude.toFixed(4)}`
+      : null
+
+  const title =
+    location.status === 'available'
+      ? (location.city ?? coordinates ?? 'City not identified')
+      : location.status === 'requesting'
+        ? 'Finding your city…'
+        : location.status === 'denied'
+          ? 'Location blocked'
+          : location.status === 'unsupported'
+            ? 'Location unsupported'
+            : 'Location unavailable'
+
+  const detail =
+    location.status === 'available'
+      ? location.city
+        ? (location.region ?? 'Map centered near this city.')
+        : 'City not identified; showing coordinates.'
+      : (location.detail ?? 'Waiting for browser permission.')
+
+  return (
+    <div
+      className={`heatmap__city heatmap__city--${location.status}`}
+      role="status"
+      aria-live="polite"
+    >
+      <span className="heatmap__city-icon" aria-hidden="true">
+        <FiMapPin />
+      </span>
+      <span className="heatmap__city-copy">
+        <strong>{title}</strong>
+        <small>{detail}</small>
+      </span>
+      {location.status === 'denied' ||
+      location.status === 'unavailable' ? (
+        <button
+          type="button"
+          className="heatmap__city-retry"
+          onClick={location.retry}
+        >
+          Retry
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
+function HeatLayerOverlay({ points }: { points: AdminMapPoint[] }) {
   const map = useMap()
 
   useEffect(() => {
-    if (points.length === 0) {
+    const weightedPoints = points
+      .filter((point) => point.findingsCount > 0)
+      .map(
+        (point): [number, number, number] => [
+          point.latitude,
+          point.longitude,
+          heatWeight(point.findingsCount),
+        ],
+      )
+
+    if (weightedPoints.length === 0) {
       return
     }
 
-    const bounds = latLngBounds(
-      points.map((point) => [point.latitude, point.longitude]),
-    )
+    if (!map.getPane('heatmapPane')) {
+      const pane = map.createPane('heatmapPane')
+      pane.style.zIndex = '350'
+      pane.style.pointerEvents = 'none'
+    }
+
+    const layer = new HeatLayer(weightedPoints, {
+      pane: 'heatmapPane',
+      radius: 36,
+      blur: 24,
+      minOpacity: 0.16,
+      max: 1,
+      maxZoom: 14,
+      gradient: heatGradient,
+    }) as unknown as Layer
+
+    map.addLayer(layer)
+
+    return () => {
+      map.removeLayer(layer)
+    }
+  }, [map, points])
+
+  return null
+}
+
+function FocusOnAdminLocation({
+  location,
+}: {
+  location: ReturnType<typeof useAdminLocation>
+}) {
+  const map = useMap()
+  const focusedRef = useRef(false)
+
+  useEffect(() => {
+    if (
+      focusedRef.current ||
+      location.status !== 'available' ||
+      location.latitude === null ||
+      location.longitude === null
+    ) {
+      return
+    }
+
+    focusedRef.current = true
+    map.flyTo([location.latitude, location.longitude], 11, {
+      duration: 1.1,
+    })
+  }, [location.latitude, location.longitude, location.status, map])
+
+  return null
+}
+
+function FitToPoints({
+  points,
+  enabled,
+}: {
+  points: AdminMapPoint[]
+  enabled: boolean
+}) {
+  const map = useMap()
+  const coordinatesKey = JSON.stringify(
+    points.map((point) => [point.latitude, point.longitude]),
+  )
+
+  useEffect(() => {
+    if (!enabled) {
+      return
+    }
+
+    const coordinates = JSON.parse(coordinatesKey) as [number, number][]
+
+    if (coordinates.length === 0) {
+      return
+    }
+
+    const bounds = latLngBounds(coordinates)
 
     map.fitBounds(bounds.pad(0.2), { maxZoom: 14 })
-  }, [map, points])
+  }, [coordinatesKey, enabled, map])
 
   return null
 }

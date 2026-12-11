@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import type { IconType } from 'react-icons'
 import {
   FiActivity,
@@ -13,6 +13,8 @@ import { PageHeader } from '../components/PageHeader'
 import { HeatmapCard } from '../components/dashboard/HeatmapCard'
 import { fetchAdminDashboard } from '../api/client'
 import type {
+  AdminDashboard,
+  AdminDashboardRange,
   AdminFindingOccurrence,
   AdminRecentVideo,
 } from '../api/types'
@@ -25,6 +27,7 @@ import {
   statusTones,
 } from '../data/analysis'
 import { useAdminData } from '../hooks/useAdminData'
+import { useAdminRealtime } from '../hooks/useAdminRealtime'
 import './Dashboard.css'
 
 const statIcons: Record<string, IconType> = {
@@ -34,45 +37,70 @@ const statIcons: Record<string, IconType> = {
   coverage: FiMapPin,
 }
 
+const dashboardRanges: Array<{
+  value: AdminDashboardRange
+  label: string
+}> = [
+  { value: '24h', label: '24 hours' },
+  { value: '3d', label: '3 days' },
+  { value: '7d', label: '7 days' },
+  { value: '30d', label: '30 days' },
+  { value: 'all', label: 'All time' },
+]
+
+const rangeDescriptions: Record<AdminDashboardRange, string> = {
+  '24h': 'Showing recordings from the last 24 hours.',
+  '3d': 'Showing recordings from the last 3 days.',
+  '7d': 'Showing recordings from the last 7 days.',
+  '30d': 'Showing recordings from the last 30 days.',
+  all: 'Showing all recordings.',
+}
+
 export function DashboardPage() {
+  const [range, setRange] = useState<AdminDashboardRange>('7d')
   const load = useCallback(
-    (token: string) => fetchAdminDashboard(token),
-    [],
+    (token: string) => fetchAdminDashboard(token, range),
+    [range],
   )
-  const { data, loading, error, reload } = useAdminData(load)
+  const { data, loading, error, reload, reset } = useAdminData(load, range)
+  const handleRealtime = useCallback(() => {
+    reload()
+  }, [reload])
+  const { connected } = useAdminRealtime(handleRealtime)
 
-  if (loading && !data) {
-    return <DashboardState title="Loading city overview…" />
+  const handleRangeChange = (nextRange: AdminDashboardRange) => {
+    if (nextRange === range) {
+      return
+    }
+
+    reset()
+    setRange(nextRange)
   }
 
-  if (error && !data) {
-    return (
-      <DashboardState
-        title="Could not load the dashboard"
-        message={error}
-        onRetry={reload}
-      />
-    )
-  }
-
-  if (!data) {
-    return <DashboardState title="No data available yet." />
-  }
-
-  const { stats, topConditions, topCrops, mapPoints, recentVideos } = data
-  const inProgress = stats.queuedVideos + stats.processingVideos
+  const stateTitle = loading
+    ? 'Loading city overview…'
+    : error
+      ? 'Could not load the dashboard'
+      : 'No data available yet.'
 
   return (
     <div className="admin-page dashboard">
       <PageHeader
         eyebrow="City overview"
         title="Dashboard"
-        description="Monitor farmer video analyses, queue health, and where findings are being recorded across the city."
+        description={`Monitor farmer video analyses, queue health, and where findings are being recorded across the city. ${rangeDescriptions[range]}`}
         actions={
           <>
-            <span className="admin-badge admin-badge--sage">
+            <span
+              className={`admin-badge ${connected ? 'admin-badge--sage' : 'admin-badge--neutral'}`}
+              title={
+                connected
+                  ? 'Live city admin updates are connected.'
+                  : 'Live updates are connecting.'
+              }
+            >
               <span className="admin-badge__dot" />
-              Live data
+              {connected ? 'Live updates' : 'Live data'}
             </span>
             <button
               type="button"
@@ -86,6 +114,52 @@ export function DashboardPage() {
         }
       />
 
+      <section
+        className="dashboard__range"
+        aria-label="Dashboard reporting period"
+      >
+        <div className="dashboard__range-copy">
+          <span className="admin-eyebrow">Reporting period</span>
+          <strong>{rangeDescriptions[range]}</strong>
+        </div>
+        <div
+          className="dashboard__range-options"
+          role="group"
+          aria-label="Filter dashboard by date"
+        >
+          {dashboardRanges.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className={`dashboard-range__button${range === option.value ? ' is-active' : ''}`}
+              aria-pressed={range === option.value}
+              onClick={() => handleRangeChange(option.value)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {data ? (
+        <DashboardContent data={data} />
+      ) : (
+        <DashboardState
+          title={stateTitle}
+          message={!loading && error ? error : undefined}
+          onRetry={!loading && error ? reload : undefined}
+        />
+      )}
+    </div>
+  )
+}
+
+function DashboardContent({ data }: { data: AdminDashboard }) {
+  const { stats, topConditions, topCrops, mapPoints, recentVideos } = data
+  const inProgress = stats.queuedVideos + stats.processingVideos
+
+  return (
+    <>
       <section className="dashboard__stats" aria-label="Key indicators">
         <StatCard
           id="reports"
@@ -126,21 +200,21 @@ export function DashboardPage() {
         <div className="dashboard__right">
           <FindingsCard
             title="Most common conditions"
-            description="Share of all detected findings, including videos without location."
+            description="Share of detected findings in this period, including videos without location."
             items={topConditions}
             total={stats.totalFindings}
             labelFormatter={prettifyLabel}
           />
           <FindingsCard
             title="Crop mix"
-            description="Crops associated with the detected findings."
+            description="Crops associated with detected findings in this period."
             items={topCrops}
             total={stats.totalFindings}
             labelFormatter={cropLabel}
           />
         </div>
       </div>
-    </div>
+    </>
   )
 }
 
@@ -236,7 +310,10 @@ function RecentVideos({ videos }: { videos: AdminRecentVideo[] }) {
       <header className="admin-card__header">
         <div>
           <h2 id="recent-videos-title">Recent farmer videos</h2>
-          <p>Latest uploads, including queued and processing requests.</p>
+          <p>
+            Latest uploads in this period, including queued and processing
+            requests.
+          </p>
         </div>
         <Link className="admin-button admin-button--quiet" to="/admin/reports">
           View all
@@ -304,23 +381,17 @@ function DashboardState({
   onRetry?: () => void
 }) {
   return (
-    <div className="admin-page">
-      <div className="admin-card">
-        <div className="admin-card__body">
-          <div className="admin-empty">
-            <strong>{title}</strong>
-            {message ? <p>{message}</p> : null}
-            {onRetry ? (
-              <button
-                type="button"
-                className="admin-button"
-                onClick={onRetry}
-              >
-                <FiRefreshCw aria-hidden="true" />
-                Try again
-              </button>
-            ) : null}
-          </div>
+    <div className="admin-card">
+      <div className="admin-card__body">
+        <div className="admin-empty">
+          <strong>{title}</strong>
+          {message ? <p>{message}</p> : null}
+          {onRetry ? (
+            <button type="button" className="admin-button" onClick={onRetry}>
+              <FiRefreshCw aria-hidden="true" />
+              Try again
+            </button>
+          ) : null}
         </div>
       </div>
     </div>

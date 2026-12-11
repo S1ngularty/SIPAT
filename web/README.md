@@ -21,6 +21,7 @@ npm run preview        # preview the production build
 | --- | --- |
 | `VITE_CLERK_PUBLISHABLE_KEY` | Clerk publishable key (same instance as the mobile app). Required by `/admin`. |
 | `VITE_API_URL` | Backend base URL. Defaults to `http://localhost:8080/api/v1`. |
+| `VITE_SOCKET_URL` | Optional Socket.IO origin override. Defaults to the origin of `VITE_API_URL`. |
 
 `.env` is gitignored. Never commit private keys.
 
@@ -81,11 +82,14 @@ src/
       AdminRoutes.tsx      Auth pages and guarded workspace routes
       AdminLayout.tsx      Sidebar + topbar shell with an <Outlet />
       api/client.ts        Authenticated API calls (profile, monitoring, evidence)
+      api/geocoding.ts     Nominatim city lookup for browser location
       api/types.ts         Admin dashboard/video/farmer contracts
       auth/                RequireCityAdmin, custom email/password auth, gate states
       components/          Sidebar, PageHeader, heatmap card
       data/analysis.ts     Crop/condition options, status labels, formatters
       hooks/useAdminData.ts  Token-aware resource loader
+      hooks/useAdminRealtime.ts  City-admin-only Socket.IO live updates
+      hooks/useAdminLocation.ts  Geolocation + city reverse geocoding for the map
       pages/               Dashboard, Farmers, Reports, detail, Announcements, Settings
       styles/admin.css     Shared admin primitives
       types.ts             Profile and role helpers
@@ -117,13 +121,31 @@ The workspace is backed by `GET /api/v1/admin/dashboard`, `/videos`,
 diagnoses collections.
 
 - Dashboard: real counts, top conditions/crops by occurrence percentage, a
-  Leaflet map of each video's own coordinates, and recent videos.
+  Leaflet map of each video's own coordinates, and recent videos. The range
+  selector (`24h`, `3d`, `7d`, `30d`, `all`) filters every dashboard value by
+  video `createdAt`; the default is `7d`.
 - Map points: videos with numeric coordinates only. Videos without location are
   omitted from the map but still count in the finding percentages.
+- Map display: `leaflet.heat` draws an area-of-effect density layer weighted by
+  each video's finding count, while small markers remain available for
+  per-video tooltips. The legend maps density to Low, Moderate, High, and
+  Critical. Videos with zero findings still appear as markers but add no heat.
 - Reports: every farmer video, including queued and processing requests, with
   search, status filters, pagination, and a detail view.
 - Detail: farmer/video metadata, video playback, evidence crops, and the written
   AI analysis. Admins can correct crop/condition labels or remove evidence.
+- Live updates: a Clerk-token Socket.IO handshake is accepted only when the
+  database role is `admin` or `city_admin`. The server publishes
+  `video.updated` events over Redis so the dashboard, reports list, and report
+  detail refresh as recordings are created or change status. Reports returns to
+  page 1 so a newly active recording appears at the top.
+- Location: the dashboard map asks for browser geolocation permission and uses
+  the first usable fix to fly the map near the admin's city area. There is no
+  admin marker. The coordinates are reverse-geocoded through Nominatim for the
+  compact city banner in the map's upper-right corner; if no city is resolved,
+  the banner falls back to coordinates. The banner does not cover Leaflet's
+  top-left zoom controls, and denial, timeout, and unsupported-browser states
+  stay non-blocking. Browsers only expose geolocation on HTTPS or localhost.
 
 Correcting or removing evidence archives the original result in
 `evidence_corrections` (and copies the crop to
@@ -134,8 +156,13 @@ re-run YOLO detection.
 ## Announcements and settings
 
 Announcements are still a city-wide placeholder; there is no announcements API
-yet. Settings is a read-only explanation of the workspace scope plus the signed-in
-account, not a form that writes configuration.
+yet. Settings is editable: city admins can update their name, phone number, city
+or municipality, and province through `PATCH /api/v1/users/me`. The city field
+drives the topbar label, while the province is shown in account details. Both
+values reuse the existing profile `farmLocation` paths instead of adding a
+separate admin-city schema. Email and role remain managed by Clerk and SIPAT
+administrators, and the dashboard map still uses browser location for its city
+banner and map centering.
 
 ## Editing public content
 

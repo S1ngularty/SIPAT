@@ -22,7 +22,7 @@ SAMPLE_FPS = 20
 PERSISTENCE_SECONDS = 1.0
 
 # Observations expected per second at the sampling rate above.
-MIN_OBSERVATIONS = 7
+MIN_OBSERVATIONS = 10
 
 # How many sampled frames a track can disappear before
 # we consider the object gone.

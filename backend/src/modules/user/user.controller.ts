@@ -272,17 +272,12 @@ export class UserController {
         return;
       }
 
-      wrapResponse("Profile updated successfully", 200, res, {
-        id: user._id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        phoneNumber: user.phoneNumber,
-        farmLocation: user.farmLocation,
-        preferredCrops: user.preferredCrops,
-        isSeenRegistrationBoard: user.isSeenRegistrationBoard,
-        updatedAt: user.updatedAt,
-      });
+      wrapResponse(
+        "Profile updated successfully",
+        200,
+        res,
+        UserController.serializeUser(user),
+      );
     } catch (error) {
       next(error);
     }

@@ -9,6 +9,10 @@ const videoStatusSchema = z.enum([
   "cancelled",
 ]);
 
+export const adminDashboardQuerySchema = z.object({
+  range: z.enum(["24h", "3d", "7d", "30d", "all"]).default("7d"),
+});
+
 export const adminVideoQuerySchema = z.object({
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(100).default(20),
@@ -31,6 +35,9 @@ export const correctEvidenceSchema = z
     message: "Provide a corrected crop or condition",
   });
 
+export type AdminDashboardQueryInput = z.infer<
+  typeof adminDashboardQuerySchema
+>;
 export type AdminVideoQueryInput = z.infer<typeof adminVideoQuerySchema>;
 export type AdminFarmerQueryInput = z.infer<typeof adminFarmerQuerySchema>;
 export type CorrectEvidenceInput = z.infer<typeof correctEvidenceSchema>;

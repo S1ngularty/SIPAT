@@ -1,5 +1,11 @@
 export type AdminRole = 'user' | 'admin' | 'city_admin'
 
+export type AdminProfileLocation = {
+  province?: string
+  municipality?: string
+  barangay?: string
+}
+
 export type AdminProfile = {
   id: string
   clerkId: string
@@ -7,10 +13,17 @@ export type AdminProfile = {
   name: string
   role: AdminRole | string
   phoneNumber?: string
+  farmLocation?: AdminProfileLocation
   isActive: boolean
   lastLoginAt?: string
   createdAt?: string
   updatedAt?: string
+}
+
+export type UpdateAdminProfileInput = {
+  name?: string
+  phoneNumber?: string
+  farmLocation?: AdminProfileLocation
 }
 
 /** Roles that are allowed to open the city admin workspace. */
@@ -22,4 +35,5 @@ export function canAccessCityAdmin(role: string | undefined): boolean {
 
 export type AdminOutletContext = {
   profile: AdminProfile
+  updateProfile: (profile: AdminProfile) => void
 }

@@ -288,6 +288,27 @@ button.admin-toggle__switch {
   gap: 0.9rem;
 }
 
+.settings-city-preview {
+  display: grid;
+  gap: 0.3rem;
+  padding: 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-medium);
+  background: var(--color-surface-muted);
+}
+
+.settings-city-preview strong {
+  font-size: 1.05rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.settings-city-preview p {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
 .admin-pagination {
   display: flex;
   align-items: center;

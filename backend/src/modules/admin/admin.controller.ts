@@ -12,6 +12,7 @@ import type {
   ReanalysisResult,
 } from "./admin.types.js";
 import {
+  adminDashboardQuerySchema,
   adminFarmerQuerySchema,
   adminVideoQuerySchema,
   correctEvidenceSchema,
@@ -21,12 +22,24 @@ export class AdminController {
   constructor(private readonly adminService: AdminService) {}
 
   getDashboard = async (
-    _req: Request,
+    req: Request,
     res: Response<ApiResponse<AdminDashboard>>,
     next: NextFunction,
   ): Promise<void> => {
     try {
-      const dashboard = await this.adminService.getDashboard();
+      const parsed = adminDashboardQuerySchema.safeParse(req.query);
+
+      if (!parsed.success) {
+        wrapResponse(
+          parsed.error.issues.map((issue) => issue.message).join(", "),
+          400,
+          res,
+          null as unknown as AdminDashboard,
+        );
+        return;
+      }
+
+      const dashboard = await this.adminService.getDashboard(parsed.data.range);
       wrapResponse("Dashboard retrieved successfully", 200, res, dashboard);
     } catch (error) {
       next(error);

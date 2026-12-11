@@ -5,6 +5,8 @@ import type {
 } from "../diagnosis/diagnosis.types.js";
 import type { VideoLocation, VideoStatus } from "../video/video.types.js";
 
+export type AdminDashboardRange = "24h" | "3d" | "7d" | "30d" | "all";
+
 export interface AdminFindingOccurrence {
   label: string;
   count: number;

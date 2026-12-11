@@ -1,3 +1,57 @@
+.dashboard__range {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+}
+
+.dashboard__range-copy {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.dashboard__range-copy strong {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.dashboard__range-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.dashboard-range__button {
+  min-height: 2rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-default),
+    border-color var(--transition-default),
+    color var(--transition-default);
+}
+
+.dashboard-range__button:hover {
+  border-color: var(--color-line-strong);
+  color: var(--color-text);
+}
+
+.dashboard-range__button.is-active {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
 .dashboard__stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -107,33 +161,90 @@
   background: var(--color-surface-muted);
 }
 
+.leaflet-heatmap-layer {
+  pointer-events: none;
+}
+
 .leaflet-bar,
 .leaflet-control-zoom a,
 .leaflet-control-attribution {
   box-shadow: none !important;
 }
 
-.heatmap__pin {
+.heatmap__city {
   position: absolute;
   top: 0.85rem;
-  left: 0.85rem;
-  z-index: 500;
-  display: inline-flex;
+  right: 0.85rem;
+  z-index: 900;
+  display: flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.4rem 0.7rem;
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.94);
+  gap: 0.55rem;
+  max-width: min(22rem, calc(100% - 4.5rem));
+  padding: 0.55rem 0.65rem;
   border: 1px solid var(--color-line);
-  color: var(--color-primary-dark);
-  font-size: 0.75rem;
-  font-weight: 500;
-  pointer-events: none;
+  border-radius: var(--radius-small);
+  background: var(--color-surface);
 }
 
-.heatmap__pin svg {
+.heatmap__city-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  background: var(--color-surface-muted);
+  color: var(--color-primary-dark);
+}
+
+.heatmap__city-icon svg {
   width: 0.9rem;
   height: 0.9rem;
+}
+
+.heatmap__city--available .heatmap__city-icon {
+  background: var(--color-surface-muted);
+  color: var(--color-info);
+}
+
+.heatmap__city--denied .heatmap__city-icon,
+.heatmap__city--unavailable .heatmap__city-icon {
+  background: rgba(180, 35, 24, 0.1);
+  color: var(--color-danger);
+}
+
+.heatmap__city-copy {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.heatmap__city-copy strong {
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.heatmap__city-copy small {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: 0.6875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.heatmap__city-retry {
+  flex: none;
+  padding: 0.2rem 0.1rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary-dark);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .heatmap__legend {

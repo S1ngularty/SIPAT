@@ -9,12 +9,19 @@ import { VideoController } from "./video.controller.js";
 
 export const videoRepository = new VideoRepository();
 export const thumbnailService = new ThumbnailService(videoRepository);
-export const videoService = new VideoService(videoRepository, thumbnailService);
+
 export const aiProcessingService = new AIProcessingService(
   videoRepository,
   weatherService,
   actionRefService,
 );
+
+export const videoService = new VideoService(
+  videoRepository,
+  thumbnailService,
+  aiProcessingService,
+);
+
 export const videoController = new VideoController(
   videoService,
   thumbnailService,

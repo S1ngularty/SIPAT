@@ -26,6 +26,10 @@ import {
   statusTones,
 } from '../data/analysis'
 import { useAdminData } from '../hooks/useAdminData'
+import {
+  useAdminRealtime,
+  type AdminRealtimeVideoEvent,
+} from '../hooks/useAdminRealtime'
 import './Pages.css'
 
 type Feedback = {
@@ -54,6 +58,15 @@ export function ReportDetailPage() {
     [videoId],
   )
   const { data, loading, error, reload } = useAdminData(load)
+  const handleRealtime = useCallback(
+    (event: AdminRealtimeVideoEvent) => {
+      if (event.videoId === videoId) {
+        reload()
+      }
+    },
+    [reload, videoId],
+  )
+  useAdminRealtime(handleRealtime)
 
   const handleCorrect = async (
     diagnosisId: string,

@@ -102,6 +102,10 @@ export function RequireCityAdmin() {
     setAttempt((value) => value + 1)
   }, [])
 
+  const handleProfileUpdate = useCallback((profile: AdminProfile) => {
+    setState({ status: 'ready', profile })
+  }, [])
+
   const handleSignOut = useCallback(async () => {
     await signOut()
     navigate('/admin/sign-in', { replace: true })
@@ -207,5 +211,9 @@ export function RequireCityAdmin() {
     )
   }
 
-  return <Outlet context={{ profile: state.profile }} />
+  return (
+    <Outlet
+      context={{ profile: state.profile, updateProfile: handleProfileUpdate }}
+    />
+  )
 }
