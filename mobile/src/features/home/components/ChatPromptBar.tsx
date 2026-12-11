@@ -1,4 +1,3 @@
-
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -13,7 +12,7 @@ import { Mic, MicOff, Send } from "lucide-react-native";
 import { colors, radii, spacing } from "../../../theme";
 import chatQuestions from "../../../data/chat-questions.json";
 import { useRotatingQuestions } from "../hooks/useRotatingQuestions";
-import { useSpeechRecognition } from "../../../module/speech-recognition/hooks/useSpeechRecognition";
+import { useSpeechRecognition } from "../../../modules/speech-recognition/hooks/useSpeechRecognition";
 import { useTranslation } from "../../../i18n";
 
 const MIN_TEXT_HEIGHT = 20;
@@ -91,9 +90,7 @@ export const ChatPromptBar: React.FC<Props> = ({
       Math.max(MIN_TEXT_HEIGHT, Math.ceil(contentHeight)),
     );
 
-    setTextHeight((current) =>
-      current === next ? current : next
-    );
+    setTextHeight((current) => (current === next ? current : next));
   };
 
   const resetDraft = () => {
@@ -168,9 +165,7 @@ export const ChatPromptBar: React.FC<Props> = ({
             returnKeyType="send"
             onSubmitEditing={handleSend}
             onContentSizeChange={(event) =>
-              handleContentSizeChange(
-                event.nativeEvent.contentSize.height
-              )
+              handleContentSizeChange(event.nativeEvent.contentSize.height)
             }
             editable={!isSending}
             autoCapitalize="sentences"
@@ -183,9 +178,7 @@ export const ChatPromptBar: React.FC<Props> = ({
           disabled={isSending}
           accessibilityRole="button"
           accessibilityLabel={
-            isListening
-              ? t("home.voiceStop")
-              : t("home.voiceStart")
+            isListening ? t("home.voiceStop") : t("home.voiceStart")
           }
           accessibilityState={{ disabled: isSending }}
           hitSlop={6}
@@ -196,17 +189,9 @@ export const ChatPromptBar: React.FC<Props> = ({
           ]}
         >
           {isListening ? (
-            <MicOff
-              size={19}
-              color={colors.white}
-              strokeWidth={2}
-            />
+            <MicOff size={19} color={colors.white} strokeWidth={2} />
           ) : (
-            <Mic
-              size={19}
-              color={colors.textMuted}
-              strokeWidth={1.9}
-            />
+            <Mic size={19} color={colors.textMuted} strokeWidth={1.9} />
           )}
         </Pressable>
 
@@ -224,16 +209,11 @@ export const ChatPromptBar: React.FC<Props> = ({
           ]}
         >
           {isSending ? (
-            <ActivityIndicator
-              size="small"
-              color={colors.forest}
-            />
+            <ActivityIndicator size="small" color={colors.forest} />
           ) : (
             <Send
               size={18}
-              color={
-                canSend ? colors.forest : colors.textMuted
-              }
+              color={canSend ? colors.forest : colors.textMuted}
               strokeWidth={2.2}
             />
           )}
@@ -241,16 +221,10 @@ export const ChatPromptBar: React.FC<Props> = ({
       </View>
 
       {isListening && (
-        <Text style={styles.speechStatus}>
-          {t("chat.listeningHint")}
-        </Text>
+        <Text style={styles.speechStatus}>{t("chat.listeningHint")}</Text>
       )}
 
-      {error && (
-        <Text style={styles.speechError}>
-          {error}
-        </Text>
-      )}
+      {error && <Text style={styles.speechError}>{error}</Text>}
 
       {/* Suggested questions */}
       {questions.length > 0 && (
@@ -271,9 +245,7 @@ export const ChatPromptBar: React.FC<Props> = ({
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={styles.suggestionText}>
-                {question}
-              </Text>
+              <Text style={styles.suggestionText}>{question}</Text>
             </Pressable>
           ))}
         </View>

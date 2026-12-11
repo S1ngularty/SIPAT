@@ -26,7 +26,7 @@ import { RichMessageText } from "../components/RichMessageText";
 import type { ChatMessage } from "../chatTypes";
 import type { UserStackParamList } from "../../../navigations/UserNavigation";
 import { Wave } from "react-native-animated-spinkit";
-import { useTextToSpeech } from "../../../module/text-to-speech/hook/useTextToSpeech";
+import { useTextToSpeech } from "../../../modules/text-to-speech/hook/useTextToSpeech";
 import { useTranslation } from "../../../i18n";
 
 const BORDER = "#E3E8E0";
@@ -116,9 +116,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
             onPress={handleSpeakPress}
             accessibilityRole="button"
             accessibilityLabel={
-              isSpeaking
-                ? t("chat.stopReadingA11y")
-                : t("chat.readAloudA11y")
+              isSpeaking ? t("chat.stopReadingA11y") : t("chat.readAloudA11y")
             }
             accessibilityState={{ selected: isSpeaking }}
             hitSlop={8}
@@ -130,11 +128,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
             {isSpeaking ? (
               <VolumeX size={14} color={colors.green} strokeWidth={2.2} />
             ) : (
-              <Volume2
-                size={14}
-                color={colors.textMuted}
-                strokeWidth={2.2}
-              />
+              <Volume2 size={14} color={colors.textMuted} strokeWidth={2.2} />
             )}
             <Text
               style={[styles.speakLabel, isSpeaking && styles.speakLabelActive]}
@@ -153,7 +147,9 @@ const TypingBubble: React.FC = () => {
 
   return (
     <View style={[styles.row, styles.rowAssistant]}>
-      <View style={[styles.bubble, styles.assistantBubble, styles.typingBubble]}>
+      <View
+        style={[styles.bubble, styles.assistantBubble, styles.typingBubble]}
+      >
         <Wave size={22} color={colors.textMuted} />
         <Text style={styles.typingText}>{t("chat.thinking")}</Text>
       </View>
@@ -216,8 +212,7 @@ export const ChatMessagesScreen: React.FC<Props> = ({ navigation }) => {
   }, [isSpeaking]);
 
   useEffect(() => {
-    if (speechError)
-      showToast("error", t("chat.ttsErrorTitle"), speechError);
+    if (speechError) showToast("error", t("chat.ttsErrorTitle"), speechError);
   }, [speechError, t]);
 
   /**
@@ -267,11 +262,7 @@ export const ChatMessagesScreen: React.FC<Props> = ({ navigation }) => {
         showToast("success", t("chat.copied"), term);
       } catch (error) {
         console.error("Copy highlighted term failed:", error);
-        showToast(
-          "error",
-          t("chat.copyFailedTitle"),
-          t("chat.copyFailedBody"),
-        );
+        showToast("error", t("chat.copyFailedTitle"), t("chat.copyFailedBody"));
       }
     },
     [t],
@@ -385,9 +376,7 @@ export const ChatMessagesScreen: React.FC<Props> = ({ navigation }) => {
                       pressed && styles.pressed,
                     ]}
                   >
-                    <Text style={styles.retryText}>
-                      {t("common.tryAgain")}
-                    </Text>
+                    <Text style={styles.retryText}>{t("common.tryAgain")}</Text>
                   </Pressable>
                 </View>
               </View>

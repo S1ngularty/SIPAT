@@ -1,15 +1,8 @@
-
 import React, { useEffect, useRef, useState } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Mic, MicOff, Send } from "lucide-react-native";
 import { colors, radii, spacing } from "../../../theme";
-import { useSpeechRecognition } from "../../../module/speech-recognition/hooks/useSpeechRecognition";
+import { useSpeechRecognition } from "../../../modules/speech-recognition/hooks/useSpeechRecognition";
 import { useTranslation } from "../../../i18n";
 
 const BORDER = "#E3E8E0";
@@ -125,9 +118,7 @@ export const ChatComposer: React.FC<Props> = ({
                 ),
               );
 
-              setTextHeight((current) =>
-                current === next ? current : next,
-              );
+              setTextHeight((current) => (current === next ? current : next));
             }}
             selectionColor={colors.green}
             editable={!isSending}
@@ -187,11 +178,7 @@ export const ChatComposer: React.FC<Props> = ({
         </Text>
       )} */}
 
-      {error && (
-        <Text style={styles.speechError}>
-          {error}
-        </Text>
-      )}
+      {error && <Text style={styles.speechError}>{error}</Text>}
     </View>
   );
 };

@@ -15,8 +15,8 @@ import Svg, { Path, Circle, Rect } from "react-native-svg";
 
 import { useEvidencePreview } from "../hooks/useEvidencePreview";
 import type { TrackResult } from "../diagnosisTypes";
-import { TextToSpeechProvider } from "../../../module/text-to-speech/context/TextToSpeechProvider";
-import { SpeakButton } from "../../../module/text-to-speech/components/SpeakButton";
+import { TextToSpeechProvider } from "../../../modules/text-to-speech/context/TextToSpeechProvider";
+import { SpeakButton } from "../../../modules/text-to-speech/components/SpeakButton";
 import { useTranslation } from "../../../i18n";
 
 // ==========================================
@@ -313,8 +313,7 @@ export const EvidencePreviewScreen: React.FC = () => {
     diseaseInfo?.name ||
     prettifyLabel(condition) ||
     t("diag.detail.unidentifiedCondition");
-  const cropName =
-    prettifyLabel(crop) || t("diag.detail.cropNotIdentified");
+  const cropName = prettifyLabel(crop) || t("diag.detail.cropNotIdentified");
 
   const hasSafety =
     !!diseaseInfo &&
@@ -342,9 +341,7 @@ export const EvidencePreviewScreen: React.FC = () => {
                 <Text style={styles.averageValue}>
                   {formatPercent(averageConfidence)}
                 </Text>
-                <Text style={styles.averageLabel}>
-                  {t("evidence.average")}
-                </Text>
+                <Text style={styles.averageLabel}>{t("evidence.average")}</Text>
               </View>
             </View>
 
@@ -728,7 +725,6 @@ const styles = StyleSheet.create({
   section: {
     paddingHorizontal: MARGIN,
     paddingTop: 30,
-    
   },
   sectionHeader: {
     flexDirection: "row",

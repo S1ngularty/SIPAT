@@ -36,8 +36,8 @@ import { TermHighlightText } from "../components/TermHighlightText";
 import { diagnosisApi } from "../diagnosisApi";
 import type { TrackResult } from "../diagnosisTypes";
 import showToast from "../../../helper/toast";
-import { TextToSpeechProvider } from "../../../module/text-to-speech/context/TextToSpeechProvider";
-import { SpeakButton } from "../../../module/text-to-speech/components/SpeakButton";
+import { TextToSpeechProvider } from "../../../modules/text-to-speech/context/TextToSpeechProvider";
+import { SpeakButton } from "../../../modules/text-to-speech/components/SpeakButton";
 import { useTranslation, getCropLabel } from "../../../i18n";
 import type { Language } from "../../../i18n/types";
 
@@ -949,9 +949,7 @@ const DiagnosisDetailContent: React.FC = () => {
           ? undefined
           : recommendation.actionRef;
 
-      const reference = actionRef
-        ? actionReferences.get(actionRef)
-        : undefined;
+      const reference = actionRef ? actionReferences.get(actionRef) : undefined;
 
       const action = parseAction(text);
 
@@ -1235,9 +1233,7 @@ const DiagnosisDetailContent: React.FC = () => {
           </View>
 
           {actions.length === 0 ? (
-            <Text style={styles.bodyText}>
-              {t("diag.detail.noActions")}
-            </Text>
+            <Text style={styles.bodyText}>{t("diag.detail.noActions")}</Text>
           ) : (
             actions.map((action, index) => (
               <View key={`${action.title}-${index}`} style={styles.actionRow}>
