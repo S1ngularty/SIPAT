@@ -9,11 +9,14 @@ const { default: connectDB } =
   await import("./core/configs/mongoose.config.js");
 const { attachRealtime } =
   await import("./modules/realtime/realtime.service.js");
+const { startAnnouncementScheduler } =
+  await import("./jobs/schedulers/announcement.scheduler.js");
 
 const server = http.createServer(app);
 
 attachRealtime(server);
 connectDB();
+startAnnouncementScheduler();
 
 const port = Number(process.env.PORT) || 3000;
 

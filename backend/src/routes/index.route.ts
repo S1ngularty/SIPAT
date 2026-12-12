@@ -6,6 +6,8 @@ import chatbotRoutes from "../modules/chatbot/chatbot.route.js";
 import weatherRoutes from "../modules/weather/weather.route.js";
 import actionReferenceRoutes from "../modules/action-reference/actionRef.route.js";
 import adminRoutes from "../modules/admin/admin.route.js";
+import notificationRoutes from "../modules/notification/notification.route.js";
+import announcementRoutes from "../modules/announcement/announcement.route.js";
 
 import { Router } from "express";
 
@@ -27,5 +29,7 @@ router.use("/chatbot", chatbotRoutes);
 router.use("/weather", weatherRoutes);
 router.use("/actionRef", actionReferenceRoutes);
 router.use("/admin", adminRoutes);
+router.use("/notifications", notificationRoutes);
+router.use("/announcements", announcementRoutes);
 
 export default router;

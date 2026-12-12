@@ -13,9 +13,11 @@ import ChangePasswordScreen from "../features/profile/screen/ChangePasswordScree
 import LanguageSettingsScreen from "../features/profile/screen/LanguageSettingsScreen";
 import { NavigatorScreenParams } from "@react-navigation/native";
 import { NotificationProvider } from "../modules/notification/NotificationProvider";
+import { NotificationScreen } from "../features/notification/screens/NotificationScreen";
 
 export type UserStackParamList = {
   HomeTabs: NavigatorScreenParams<TabParamList>;
+  Notifications: undefined;
   Chat: undefined;
   VideoScanning: undefined;
   VideoPreview: {
@@ -67,6 +69,13 @@ export default function UserNavigation() {
       <ChatProvider>
         <UserStack.Navigator screenOptions={{ headerShown: false }}>
           <UserStack.Screen component={HomeTabNavigator} name="HomeTabs" />
+          <UserStack.Screen
+            component={NotificationScreen}
+            name="Notifications"
+            options={{
+              animation: "slide_from_right",
+            }}
+          />
           <UserStack.Screen
             component={ChatMessagesScreen}
             name="Chat"

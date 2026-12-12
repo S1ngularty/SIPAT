@@ -8,6 +8,7 @@ import {
   updatePreferredCropsSchema,
   updateRoleSchema,
   getUsersQuerySchema,
+  updatePushTokenSchema,
   type SignupInput,
 } from "./user.validation.js";
 import type { IUser, IUserListOptions } from "./user.types.js";
@@ -323,6 +324,79 @@ export class UserController {
 
       wrapResponse("Preferred crops updated successfully", 200, res, {
         preferredCrops: user.preferredCrops,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Register the device's Expo push token for the signed-in user.
+   * PUT /api/v1/users/me/push-token
+   *
+   * Called by the mobile app after it obtains a token. The token stays
+   * server-owned and is never echoed back in user responses.
+   */
+  static async updatePushToken(
+    req: Request<{}, {}, { token?: string }>,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      if (!req.auth) {
+        wrapResponse("User not authenticated", 401, res, null);
+        return;
+      }
+
+      const validationResult = updatePushTokenSchema.safeParse(req.body);
+
+      if (!validationResult.success) {
+        wrapResponse(
+          validationResult.error.issues.map((e) => e.message).join(", "),
+          400,
+          res,
+          null,
+        );
+        return;
+      }
+
+      const user = await UserService.updatePushToken(
+        req.auth.userId,
+        validationResult.data.token,
+      );
+
+      if (!user) {
+        wrapResponse("User not found", 404, res, null);
+        return;
+      }
+
+      wrapResponse("Push notifications enabled", 200, res, {
+        registered: true,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Remove this device's Expo push token.
+   * DELETE /api/v1/users/me/push-token
+   */
+  static async clearPushToken(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      if (!req.auth) {
+        wrapResponse("User not authenticated", 401, res, null);
+        return;
+      }
+
+      await UserService.clearPushToken(req.auth.userId);
+
+      wrapResponse("Push notifications disabled", 200, res, {
+        registered: false,
       });
     } catch (error) {
       next(error);

@@ -8,6 +8,7 @@ import {
   normalizeCropLabel,
 } from "../diagnosis/analysis.util.js";
 import { diagnosisService } from "../diagnosis/index.js";
+import { notificationService } from "../notification/index.js";
 import { publishVideoUpdate } from "../realtime/realtime.publisher.js";
 import { VideoRepository } from "./video.repository.js";
 import type { WeatherService } from "../weather/weather.service.js";
@@ -20,6 +21,10 @@ export class AIProcessingService {
   ) {}
 
   async processVideo(videoId: string): Promise<unknown> {
+    // Kept outside the try block so the catch can still tell the owner which
+    // upload failed, even if the failure happened after the status update.
+    let owner: { userId: string; fileName: string } | null = null;
+
     try {
       if (!videoId) throw new Error("Video Id is missing");
 
@@ -29,6 +34,11 @@ export class AIProcessingService {
       });
 
       if (!video) throw new Error("video not found");
+
+      owner = {
+        userId: video.userId,
+        fileName: video.originalFileName,
+      };
 
       publishVideoUpdate({
         videoId: video._id.toString(),
@@ -139,6 +149,22 @@ export class AIProcessingService {
         });
       }
 
+      // In-app notification + push. Best-effort by design: `notify` swallows
+      // provider errors so a push outage never flips a finished analysis.
+      await notificationService
+        .notifyAnalysisCompleted({
+          userId: video.userId,
+          videoId,
+          diagnosisId: createDiagnosis._id.toString(),
+          fileName: video.originalFileName,
+        })
+        .catch((error: unknown) => {
+          console.log(
+            `Failed to notify the owner of video ${videoId}:`,
+            error,
+          );
+        });
+
       return processResult;
       //then return if successfully requested
     } catch (error) {
@@ -163,6 +189,21 @@ export class AIProcessingService {
             `Failed to mark video ${videoId} as failed:`,
             updateError,
           );
+        }
+
+        if (owner) {
+          await notificationService
+            .notifyAnalysisFailed({
+              userId: owner.userId,
+              videoId,
+              fileName: owner.fileName,
+            })
+            .catch((notifyError: unknown) => {
+              console.log(
+                `Failed to notify the owner of video ${videoId}:`,
+                notifyError,
+              );
+            });
         }
       }
 

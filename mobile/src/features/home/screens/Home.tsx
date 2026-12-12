@@ -39,6 +39,7 @@ import { getCropProblemsCopy } from "../../crop-problems/copy";
 import { getCropProblems } from "../../crop-problems/data";
 import type { CropProblem } from "../../crop-problems/types";
 import { HomeHeader } from "../components/HomeHeader";
+import { useNotificationContext } from "../../../modules/notification/NotificationProvider";
 
 /** Home only previews the newest diagnoses; the rest live on the Diagnoses tab. */
 const MAX_HOME_DIAGNOSES = 3;
@@ -108,6 +109,8 @@ const HomeScreen: React.FC = () => {
   const { isOffline } = useNetwork();
   const { t, language } = useTranslation();
   const cropCopy = getCropProblemsCopy(language);
+  const notificationContext = useNotificationContext();
+  const unreadNotifications = notificationContext?.unreadCount ?? 0;
 
   // Suspended while offline: the list is owned data and needs a session.
   const { videos, isLoading, reload } = useVideoList({ enabled: !isOffline });
@@ -159,6 +162,11 @@ const HomeScreen: React.FC = () => {
   const openDiagnoses = useCallback(() => {
     if (isOffline) return;
     navigation.navigate("Diagnoses");
+  }, [isOffline, navigation]);
+
+  const openNotifications = useCallback(() => {
+    if (isOffline) return;
+    navigation.getParent<UserStackNavigation>()?.navigate("Notifications");
   }, [isOffline, navigation]);
 
   const openDiagnosis = useCallback(
@@ -268,7 +276,8 @@ const HomeScreen: React.FC = () => {
       >
         <HomeHeader
           onPressChat={openChat}
-          onPressNotifications={openDiagnoses}
+          onPressNotifications={openNotifications}
+          notificationCount={unreadNotifications}
           isOffline={isOffline}
         />
 

@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   NavigationContainer,
-  useNavigationContainerRef,
-  type ParamListBase,
+  type NavigatorScreenParams,
 } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -10,7 +9,8 @@ import { StatusBar } from "expo-status-bar";
 import { useAuth } from "@clerk/expo";
 
 import AuthNavigator from "./AuthStackNavigation";
-import UserNavigation from "./UserNavigation";
+import UserNavigation, { type UserStackParamList } from "./UserNavigation";
+import { rootNavigationRef } from "./navigationRef";
 import { useNetwork } from "../network/NetworkProvider";
 import { OFFLINE_ROUTE_NAMES } from "./offlineRoutes";
 import WelcomeOnboardingScreen from "../features/onboard/screens/WelcomeOnboardingScreen";
@@ -21,7 +21,7 @@ export type RootStackParamList = {
   Welcome: undefined;
   RegistrationOnboarding: undefined;
   Auth: undefined;
-  User: undefined;
+  User: NavigatorScreenParams<UserStackParamList> | undefined;
 };
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
@@ -36,7 +36,7 @@ export default function RootNavigator() {
   const { hasSeenOnboardRegistration, completeRegistrationOnboarding } =
     useOnboard();
 
-  const navigationRef = useNavigationContainerRef<ParamListBase>();
+  const navigationRef = rootNavigationRef;
 
   const [statusBarStyle, setStatusBarStyle] = useState<"light" | "dark">(
     "dark",
