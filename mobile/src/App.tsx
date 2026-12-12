@@ -14,6 +14,7 @@ import { initDatabase } from "./database/schema";
 import { VideoSyncProvider } from "./features/scan/VideoSyncProvider";
 import { OnboardProvider } from "./features/onboard/context/OnboardContext";
 import { colors } from "./theme";
+import { NotificationProvider } from "./modules/notification/NotificationProvider";
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!;
 
@@ -35,7 +36,7 @@ function AppContent() {
   const { isOffline, isInitialized } = useNetwork();
   const [isSplashVisible, setIsSplashVisible] = useState(true);
 
-  const handleSplashFinish = useCallback(async() => {
+  const handleSplashFinish = useCallback(async () => {
     await initDatabase();
     setIsSplashVisible(false);
   }, []);
@@ -43,9 +44,9 @@ function AppContent() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <VideoSyncProvider>
-        <OnboardProvider>
-          <RootNavigator />
-        </OnboardProvider>
+          <OnboardProvider>
+            <RootNavigator />
+          </OnboardProvider>
       </VideoSyncProvider>
       {isSplashVisible ? (
         <AnimatedSplashScreen
