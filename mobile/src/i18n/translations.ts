@@ -835,6 +835,10 @@ export const translations: TranslationDictionary = {
     tl: "Hindi mahanap ang diagnosis",
     en: "Diagnosis not found",
   },
+  "diag.detail.viewDiagnoses": {
+    tl: "Tingnan ang mga diagnosis",
+    en: "View my diagnoses",
+  },
   "diag.detail.loadError": {
     tl: "Hindi ma-load ang diagnosis",
     en: "Couldn't load the diagnosis",

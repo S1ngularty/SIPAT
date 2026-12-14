@@ -120,6 +120,22 @@ class DiagnosisAPI {
   }
 
   /**
+   * Fetch the diagnosis currently attached to a video. Used as a fallback when
+   * a notification holds a stale diagnosis id but the video still exists.
+   */
+  async diagnosisByVideoId(
+    videoId: string,
+    token?: string | null,
+  ): Promise<VideoAnalysis> {
+    const response = await client.request<VideoAnalysis>(
+      `/api/v1/diagnosis/video/${videoId}`,
+      { method: "GET" },
+      { token },
+    );
+    return response.result;
+  }
+
+  /**
    * Fetch reference guidance (description, symptoms, prevention, treatment)
    * for the condition detected on a crop.
    *

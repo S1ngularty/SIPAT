@@ -173,12 +173,19 @@ const handleNotificationResponse = (
   const type = typeof data?.type === "string" ? data.type : undefined;
   const diagnosisId =
     typeof data?.diagnosisId === "string" ? data.diagnosisId : undefined;
+  const videoId = typeof data?.videoId === "string" ? data.videoId : undefined;
+  const status = typeof data?.status === "string" ? data.status : undefined;
 
   if (type === "analysis") {
-    if (diagnosisId) {
+    const failed = status === "failed";
+
+    if (!failed && (diagnosisId || videoId)) {
       rootNavigationRef.navigate("User", {
         screen: "DiagnosisDetail",
-        params: { videoId: diagnosisId },
+        params: {
+          videoId: diagnosisId || videoId!,
+          fallbackVideoId: videoId,
+        },
       });
     } else {
       rootNavigationRef.navigate("User", {

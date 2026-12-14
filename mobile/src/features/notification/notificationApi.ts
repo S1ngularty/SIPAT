@@ -5,6 +5,13 @@ import type {
   NotificationType,
 } from "./notificationTypes";
 
+/**
+ * The notification list endpoint nests `data` and `meta` inside `result`,
+ * unlike the video endpoints which keep the rows in `result` and the page
+ * fields in the envelope.
+ */
+type NotificationListPayload = NotificationListResult;
+
 class NotificationAPI {
   /** The signed-in user's inbox, newest first. `GET /api/v1/notifications`. */
   async list({
@@ -24,20 +31,22 @@ class NotificationAPI {
     params.append("limit", String(limit));
     if (type) params.append("type", type);
 
-    const response = await client.request<AppNotification[]>(
+    const response = await client.request<NotificationListPayload>(
       `/api/v1/notifications?${params.toString()}`,
       { method: "GET" },
       { token },
     );
 
+    const payload = response.result;
+
     return {
-      data: response.result ?? [],
+      data: Array.isArray(payload?.data) ? payload.data : [],
       meta: {
-        page: Number(response.meta?.page ?? page),
-        limit: Number(response.meta?.limit ?? limit),
-        total: Number(response.meta?.total ?? 0),
-        totalPages: Number(response.meta?.totalPages ?? 1),
-        unread: Number(response.meta?.unread ?? 0),
+        page: Number(payload?.meta?.page ?? page),
+        limit: Number(payload?.meta?.limit ?? limit),
+        total: Number(payload?.meta?.total ?? 0),
+        totalPages: Number(payload?.meta?.totalPages ?? 1),
+        unread: Number(payload?.meta?.unread ?? 0),
       },
     };
   }

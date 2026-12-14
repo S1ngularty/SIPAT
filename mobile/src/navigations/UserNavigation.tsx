@@ -35,7 +35,13 @@ export type UserStackParamList = {
     videoId?: string;
   };
   DiagnosisDetail: {
+    /**
+     * Diagnosis id. Kept as `videoId` for backwards compatibility with the
+     * screen's existing route contract.
+     */
     videoId: string;
+    /** Video id used to re-resolve the diagnosis when the id above is stale. */
+    fallbackVideoId?: string;
   };
   EditProfile: undefined;
   ChangePassword: undefined;

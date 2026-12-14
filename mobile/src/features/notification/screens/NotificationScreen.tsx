@@ -215,9 +215,18 @@ export const NotificationScreen: React.FC = () => {
       if (item.type === "analysis") {
         // Completed analyses have a detail screen. Failed ones never produced
         // a diagnosis, so they land on the list where the farmer can retry.
-        if (item.data.diagnosisId) {
+        //
+        // The detail screen loads by diagnosis id, so pass that id as `videoId`
+        // (the legacy route param name). `fallbackVideoId` lets it recover when
+        // the stored diagnosis id is stale but the video still exists.
+        const diagnosisId = item.data.diagnosisId;
+        const videoId = item.data.videoId;
+        const failed = item.data.status === "failed";
+
+        if (!failed && (diagnosisId || videoId)) {
           navigation.navigate("DiagnosisDetail", {
-            videoId: item.data.diagnosisId,
+            videoId: diagnosisId || videoId!,
+            fallbackVideoId: videoId,
           });
           return;
         }
