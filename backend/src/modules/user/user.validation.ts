@@ -51,6 +51,12 @@ export const updateRoleSchema = z.object({
   role: z.enum(["user", "admin", "city_admin"]),
 });
 
+export const updatePushTokenSchema = z.object({
+  // Expo tokens look like `ExponentPushToken[xxxxxxxx]` (or `ExpoPushToken[...]`).
+  // Accept any non-empty device token so a future format is not rejected.
+  token: z.string().trim().min(1, "Push token is required").max(255),
+});
+
 export const userIdParamSchema = z.object({
   userId: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid user ID"),
 });
@@ -78,3 +84,4 @@ export type UpdatePreferredCropsInput = z.infer<
 >;
 export type UpdateRoleInput = z.infer<typeof updateRoleSchema>;
 export type GetUsersQuery = z.infer<typeof getUsersQuerySchema>;
+export type UpdatePushTokenInput = z.infer<typeof updatePushTokenSchema>;

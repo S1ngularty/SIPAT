@@ -12,17 +12,24 @@ interface UseDiagnosisDetailResult {
   isLoading: boolean;
   isRefreshing: boolean;
   error: string | null;
+  /** True when the diagnosis (and its video) no longer exists. */
+  notFound: boolean;
   refresh: () => Promise<void>;
 }
 
+const isNotFoundError = (error: unknown): boolean =>
+  (error as { status?: number } | null)?.status === 404;
+
 export const useDiagnosisDetail = (
-  videoId: string,
+  diagnosisId: string,
+  fallbackVideoId?: string,
 ): UseDiagnosisDetailResult => {
   const { t } = useTranslation();
   const [analysis, setAnalysis] = useState<VideoAnalysis | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
 
   const { getToken } = useAuth();
 
@@ -43,16 +50,46 @@ export const useDiagnosisDetail = (
         setError(null);
 
         const token = await getTokenRef.current();
-        const data = await diagnosisApi.diagnosisDetail(videoId, token);
+
+        let data: VideoAnalysis;
+
+        try {
+          data = await diagnosisApi.diagnosisDetail(diagnosisId, token);
+        } catch (primaryError) {
+          // A notification can outlive its diagnosis. If the video still
+          // exists, resolve the current diagnosis from it before failing.
+          if (!fallbackVideoId) {
+            throw primaryError;
+          }
+
+          const current = await diagnosisApi.diagnosisByVideoId(
+            fallbackVideoId,
+            token,
+          );
+
+          // The video route returns the bare diagnosis, so re-fetch it by id
+          // to get the signed media URLs the detail screen needs.
+          data = current?._id
+            ? await diagnosisApi.diagnosisDetail(current._id, token)
+            : current;
+        }
+
         setAnalysis(data);
+        setNotFound(false);
       } catch (err: any) {
-        setError(err?.message ?? t("diag.detail.loadError"));
+        const missing = isNotFoundError(err);
+        setNotFound(missing);
+        setError(
+          missing
+            ? t("diag.detail.notFound")
+            : err?.message ?? t("diag.detail.loadError"),
+        );
       } finally {
         setIsLoading(false);
         setIsRefreshing(false);
       }
     },
-    [videoId, t],
+    [diagnosisId, fallbackVideoId, t],
   );
 
   useEffect(() => {
@@ -66,5 +103,5 @@ export const useDiagnosisDetail = (
     [analysis?.analysis?.terms],
   );
 
-  return { analysis, terms, isLoading, isRefreshing, error, refresh };
+  return { analysis, terms, isLoading, isRefreshing, error, notFound, refresh };
 };

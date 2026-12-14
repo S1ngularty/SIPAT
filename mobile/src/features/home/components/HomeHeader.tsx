@@ -14,12 +14,15 @@ import { useTranslation } from "../../../i18n";
 type Props = {
   onPressChat: () => void;
   onPressNotifications: () => void;
+  /** Unread inbox rows; a badge is only drawn when this is above zero. */
+  notificationCount?: number;
   isOffline?: boolean;
 };
 
 export const HomeHeader: React.FC<Props> = ({
   onPressChat,
   onPressNotifications,
+  notificationCount = 0,
   isOffline = false,
 }) => {
   const { t } = useTranslation();
@@ -72,6 +75,13 @@ export const HomeHeader: React.FC<Props> = ({
               color={colors.forest}
               strokeWidth={1.9}
             />
+            {notificationCount > 0 ? (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>
+                  {notificationCount > 9 ? "9+" : notificationCount}
+                </Text>
+              </View>
+            ) : null}
           </Pressable>
         </View>
       ) : null}
@@ -123,6 +133,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.surfaceMuted,
+  },
+  badge: {
+    position: "absolute",
+    top: 4,
+    right: 4,
+    minWidth: 17,
+    height: 17,
+    paddingHorizontal: 4,
+    borderRadius: radii.pill,
+    backgroundColor: colors.danger,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  badgeText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: colors.white,
   },
   pressed: {
     opacity: 0.65,

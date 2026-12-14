@@ -24,6 +24,10 @@ router.get("/me", UserController.getCurrentUser);
 router.patch("/me", UserController.updateCurrentUser);
 router.put("/me/preferred-crops", UserController.updatePreferredCrops);
 
+// Expo push token owned by the signed-in user's device.
+router.put("/me/push-token", UserController.updatePushToken);
+router.delete("/me/push-token", UserController.clearPushToken);
+
 // City admin provisioning for the hidden web workspace. Reads identity data
 // from Clerk, so no body is required.
 router.post("/city-admin/register", UserController.registerCityAdmin);

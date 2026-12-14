@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "44305814860",
+    "project_id": "sipat-edc13",
+    "storage_bucket": "sipat-edc13.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:44305814860:android:a381affe025a6355d12be9",
+        "android_client_info": {
+          "package_name": "com.tupt.sipat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBDjg_MAMZ5QZJT4XRRNJx_xtoURzsmnAc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -186,3 +186,44 @@ export type EvidenceMutationResult = {
   archivedEvidenceKey: string
   archivedEvidenceCopied: boolean
 }
+
+export type AnnouncementStatus = 'draft' | 'scheduled' | 'published'
+
+export type AdminAnnouncement = {
+  id: string
+  title: string
+  body: string
+  status: AnnouncementStatus
+  scheduledAt: string | null
+  publishedAt: string | null
+  createdBy: string
+  createdByName?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type AdminAnnouncementListResult = {
+  data: AdminAnnouncement[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+}
+
+export type CreateAnnouncementInput = {
+  title: string
+  body: string
+  scheduledAt?: string | null
+}
+
+export type UpdateAnnouncementInput = {
+  title?: string
+  body?: string
+  status?: 'draft' | 'scheduled'
+  scheduledAt?: string | null
+}
+
+export type PublishAnnouncementResult = {
+  announcement: AdminAnnouncement
+  recipients: number
+}

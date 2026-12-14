@@ -12,9 +12,12 @@ import EditProfileScreen from "../features/profile/screen/EditProfileScreen";
 import ChangePasswordScreen from "../features/profile/screen/ChangePasswordScreen";
 import LanguageSettingsScreen from "../features/profile/screen/LanguageSettingsScreen";
 import { NavigatorScreenParams } from "@react-navigation/native";
+import { NotificationProvider } from "../modules/notification/NotificationProvider";
+import { NotificationScreen } from "../features/notification/screens/NotificationScreen";
 
 export type UserStackParamList = {
   HomeTabs: NavigatorScreenParams<TabParamList>;
+  Notifications: undefined;
   Chat: undefined;
   VideoScanning: undefined;
   VideoPreview: {
@@ -32,7 +35,13 @@ export type UserStackParamList = {
     videoId?: string;
   };
   DiagnosisDetail: {
+    /**
+     * Diagnosis id. Kept as `videoId` for backwards compatibility with the
+     * screen's existing route contract.
+     */
     videoId: string;
+    /** Video id used to re-resolve the diagnosis when the id above is stale. */
+    fallbackVideoId?: string;
   };
   EditProfile: undefined;
   ChangePassword: undefined;
@@ -62,80 +71,89 @@ const UserStack = createNativeStackNavigator<UserStackParamList>();
 
 export default function UserNavigation() {
   return (
-    <ChatProvider>
-      <UserStack.Navigator screenOptions={{ headerShown: false }}>
-        <UserStack.Screen component={HomeTabNavigator} name="HomeTabs" />
-        <UserStack.Screen
-          component={ChatMessagesScreen}
-          name="Chat"
-          options={{
-            animation: "slide_from_right",
-          }}
-        />
-        <UserStack.Screen
-          component={VideoScanningScreen}
-          name="VideoScanning"
-          options={{
-            animation: "slide_from_left", // Optional: nice animation for scanner
-          }}
-        />
-        <UserStack.Screen
-          component={VideoPreviewScreen}
-          name="VideoPreview"
-          options={{
-            animation: "slide_from_left", // Optional: nice animation for scanner
-          }}
-        />
-        <UserStack.Screen
-          component={DiagnosisDetailScreen}
-          name="DiagnosisDetail"
-          options={{
-            animation: "slide_from_right", // Optional: nice animation for scanner
-          }}
-        />
-        <UserStack.Screen
-          component={EditProfileScreen}
-          name="EditProfile"
-          options={{
-            animation: "slide_from_right",
-          }}
-        />
-        <UserStack.Screen
-          component={ChangePasswordScreen}
-          name="ChangePassword"
-          options={{
-            animation: "slide_from_right",
-          }}
-        />
-        <UserStack.Screen
-          component={LanguageSettingsScreen}
-          name="Language"
-          options={{
-            animation: "slide_from_right",
-          }}
-        />
-        <UserStack.Screen
-          component={EvidencePreviewScreen}
-          name="EvidencePreview"
-          options={{
-            animation: "slide_from_right", // Optional: nice animation for scanner
-          }}
-        />
-        <UserStack.Screen
-          component={CropProblemsScreen}
-          name="CropProblems"
-          options={{
-            animation: "slide_from_right",
-          }}
-        />
-        <UserStack.Screen
-          component={CropProblemDetailScreen}
-          name="CropProblemDetail"
-          options={{
-            animation: "slide_from_right",
-          }}
-        />
-      </UserStack.Navigator>
-    </ChatProvider>
+    <NotificationProvider>
+      <ChatProvider>
+        <UserStack.Navigator screenOptions={{ headerShown: false }}>
+          <UserStack.Screen component={HomeTabNavigator} name="HomeTabs" />
+          <UserStack.Screen
+            component={NotificationScreen}
+            name="Notifications"
+            options={{
+              animation: "slide_from_right",
+            }}
+          />
+          <UserStack.Screen
+            component={ChatMessagesScreen}
+            name="Chat"
+            options={{
+              animation: "slide_from_right",
+            }}
+          />
+          <UserStack.Screen
+            component={VideoScanningScreen}
+            name="VideoScanning"
+            options={{
+              animation: "slide_from_left", // Optional: nice animation for scanner
+            }}
+          />
+          <UserStack.Screen
+            component={VideoPreviewScreen}
+            name="VideoPreview"
+            options={{
+              animation: "slide_from_left", // Optional: nice animation for scanner
+            }}
+          />
+          <UserStack.Screen
+            component={DiagnosisDetailScreen}
+            name="DiagnosisDetail"
+            options={{
+              animation: "slide_from_right", // Optional: nice animation for scanner
+            }}
+          />
+          <UserStack.Screen
+            component={EditProfileScreen}
+            name="EditProfile"
+            options={{
+              animation: "slide_from_right",
+            }}
+          />
+          <UserStack.Screen
+            component={ChangePasswordScreen}
+            name="ChangePassword"
+            options={{
+              animation: "slide_from_right",
+            }}
+          />
+          <UserStack.Screen
+            component={LanguageSettingsScreen}
+            name="Language"
+            options={{
+              animation: "slide_from_right",
+            }}
+          />
+          <UserStack.Screen
+            component={EvidencePreviewScreen}
+            name="EvidencePreview"
+            options={{
+              animation: "slide_from_right", // Optional: nice animation for scanner
+            }}
+          />
+          <UserStack.Screen
+            component={CropProblemsScreen}
+            name="CropProblems"
+            options={{
+              animation: "slide_from_right",
+            }}
+          />
+          <UserStack.Screen
+            component={CropProblemDetailScreen}
+            name="CropProblemDetail"
+            options={{
+              animation: "slide_from_right",
+            }}
+          />
+        </UserStack.Navigator>
+      </ChatProvider>
+    </NotificationProvider>
   );
 }

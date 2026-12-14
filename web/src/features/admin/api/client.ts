@@ -1,12 +1,18 @@
 import type { AdminProfile, UpdateAdminProfileInput } from '../types'
 import type {
+  AdminAnnouncement,
+  AdminAnnouncementListResult,
   AdminDashboard,
   AdminDashboardRange,
   AdminFarmerListResult,
   AdminVideoDetail,
   AdminVideoListResult,
+  AnnouncementStatus,
+  CreateAnnouncementInput,
   EvidenceMutationResult,
   GroqAnalysis,
+  PublishAnnouncementResult,
+  UpdateAnnouncementInput,
 } from './types'
 
 const API_URL =
@@ -252,6 +258,68 @@ export function reanalyzeDiagnosis(
 ): Promise<{ diagnosisId: string; videoId: string; analysis: GroqAnalysis | null }> {
   return adminRequest(
     `/admin/diagnoses/${encodeURIComponent(diagnosisId)}/reanalyze`,
+    token,
+    { method: 'POST' },
+  )
+}
+
+export function fetchAnnouncements(
+  token: string,
+  params: {
+    page?: number
+    limit?: number
+    status?: AnnouncementStatus
+    search?: string
+  },
+): Promise<AdminAnnouncementListResult> {
+  return adminRequest<AdminAnnouncementListResult>(
+    `/announcements${queryString(params)}`,
+    token,
+  )
+}
+
+export function createAnnouncement(
+  token: string,
+  input: CreateAnnouncementInput,
+): Promise<AdminAnnouncement> {
+  return adminRequest<AdminAnnouncement>('/announcements', token, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export function updateAnnouncement(
+  token: string,
+  announcementId: string,
+  input: UpdateAnnouncementInput,
+): Promise<AdminAnnouncement> {
+  return adminRequest<AdminAnnouncement>(
+    `/announcements/${encodeURIComponent(announcementId)}`,
+    token,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    },
+  )
+}
+
+export function deleteAnnouncement(
+  token: string,
+  announcementId: string,
+): Promise<{ deleted: boolean }> {
+  return adminRequest<{ deleted: boolean }>(
+    `/announcements/${encodeURIComponent(announcementId)}`,
+    token,
+    { method: 'DELETE' },
+  )
+}
+
+export function publishAnnouncement(
+  token: string,
+  announcementId: string,
+): Promise<PublishAnnouncementResult> {
+  return adminRequest<PublishAnnouncementResult>(
+    `/announcements/${encodeURIComponent(announcementId)}/publish`,
     token,
     { method: 'POST' },
   )

@@ -7,6 +7,7 @@ import type {
   IUserProjection,
   IUserListOptions,
   IUserListResult,
+  IUserAnnouncementRecipient,
   UserRole,
 } from "./user.types.js";
 import type { UpdateQuery, ProjectionType, SortOrder } from "mongoose";
@@ -157,6 +158,62 @@ export class UserRepository {
       { $set: { preferredCrops: crops } },
       { new: true, runValidators: true },
     ).exec();
+  }
+
+  /**
+   * Store (or clear, with `null`) the Expo push token of the signed-in device.
+   */
+  static async updatePushToken(
+    clerkId: string,
+    token: string | null,
+  ): Promise<IUser | null> {
+    // A device belongs to one signed-in account at a time. Releasing the token
+    // from any previous owner prevents the next farmer's pushes from landing on
+    // a phone that is now signed in as someone else.
+    if (token) {
+      await UserModel.updateMany(
+        { expoPushToken: token, clerkId: { $ne: clerkId } },
+        { $set: { expoPushToken: null } },
+      ).exec();
+    }
+
+    return UserModel.findOneAndUpdate(
+      { clerkId },
+      { $set: { expoPushToken: token } },
+      { new: true, runValidators: true },
+    ).exec();
+  }
+
+  /**
+   * Every active farmer who should receive an announcement. The token may be
+   * empty: those farmers still get an inbox row, they just get no push.
+   */
+  static async getAnnouncementRecipients(
+    role: UserRole = "user",
+  ): Promise<IUserAnnouncementRecipient[]> {
+    const rows = await UserModel.find(
+      { role, isActive: true },
+      { clerkId: 1, expoPushToken: 1, _id: 0 },
+    )
+      .lean<{ clerkId: string; expoPushToken?: string | null }[]>()
+      .exec();
+
+    return rows.map((row) => ({
+      clerkId: row.clerkId,
+      ...(row.expoPushToken ? { expoPushToken: row.expoPushToken } : {}),
+    }));
+  }
+
+  /** Forget tokens Expo reported as no longer registered. */
+  static async clearPushTokens(tokens: string[]): Promise<number> {
+    if (tokens.length === 0) return 0;
+
+    const result = await UserModel.updateMany(
+      { expoPushToken: { $in: tokens } },
+      { $set: { expoPushToken: null } },
+    ).exec();
+
+    return result.modifiedCount ?? 0;
   }
 
   /**

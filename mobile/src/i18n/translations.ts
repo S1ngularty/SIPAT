@@ -835,6 +835,10 @@ export const translations: TranslationDictionary = {
     tl: "Hindi mahanap ang diagnosis",
     en: "Diagnosis not found",
   },
+  "diag.detail.viewDiagnoses": {
+    tl: "Tingnan ang mga diagnosis",
+    en: "View my diagnoses",
+  },
   "diag.detail.loadError": {
     tl: "Hindi ma-load ang diagnosis",
     en: "Couldn't load the diagnosis",
@@ -2082,6 +2086,51 @@ export const translations: TranslationDictionary = {
     tl: "Hindi ka naka-sign in.",
     en: "You're not signed in.",
   },
+
+  // ---------------------------------------------------------------------------
+  // Notifications
+  // ---------------------------------------------------------------------------
+  "notifications.title": { tl: "Mga Notification", en: "Notifications" },
+  "notifications.subtitle": {
+    tl: "Mga update at announcements",
+    en: "Your updates and announcements",
+  },
+  "notifications.markAllRead": {
+    tl: "Markahan lahat na nabasa",
+    en: "Mark all as read",
+  },
+  "notifications.emptyTitle": {
+    tl: "Wala pang notification",
+    en: "No notifications yet",
+  },
+  "notifications.emptyBody": {
+    tl: "Dito lalabas ang mga update sa diagnosis at announcements.",
+    en: "Analysis updates and announcements will appear here.",
+  },
+  "notifications.emptyUnread": {
+    tl: "Wala kang hindi pa nababasa.",
+    en: "You're all caught up.",
+  },
+  "notifications.loadError": {
+    tl: "Hindi ma-load ang notifications",
+    en: "Couldn't load notifications",
+  },
+  "notifications.filterAll": { tl: "Lahat", en: "All" },
+  "notifications.filterUnread": {
+    tl: "Hindi pa nabasa",
+    en: "Unread",
+  },
+  "notifications.filterAnnouncements": {
+    tl: "Announcements",
+    en: "Announcements",
+  },
+  "notifications.filterAnalysis": { tl: "Analysis", en: "Analysis" },
+  "notifications.announcement": {
+    tl: "Announcement",
+    en: "Announcement",
+  },
+  "notifications.analysis": { tl: "Analysis", en: "Analysis" },
+  "notifications.system": { tl: "System", en: "System" },
 
   // ---------------------------------------------------------------------------
   // Crops

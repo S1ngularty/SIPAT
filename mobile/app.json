@@ -10,7 +10,11 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.anonymous.mobile"
+      "bundleIdentifier": "com.tupt.sipat",
+      "infoPlist": {
+        "NSSpeechRecognitionUsageDescription": "Allow $(PRODUCT_NAME) to use speech recognition.",
+        "NSMicrophoneUsageDescription": "Allow $(PRODUCT_NAME) to use the microphone."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -27,7 +31,8 @@
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
       ],
-      "package": "com.anonymous.mobile"
+      "package": "com.tupt.sipat",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "favicon": "./assets/main-icon.png"
@@ -63,6 +68,15 @@
       "expo-speech-recognition",
       "expo-sqlite",
       "expo-background-task"
-    ]
+    ],
+    "extra": {
+      "expo-status-bar": {
+        "style": "dark"
+      },
+      "eas": {
+        "projectId": "2f754803-c2c3-461d-8f70-0584aa0bb8bc"
+      }
+    },
+    "owner": "s1ngularity"
   }
 }

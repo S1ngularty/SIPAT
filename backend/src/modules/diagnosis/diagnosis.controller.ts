@@ -78,40 +78,83 @@ export class DiagnosisController {
   getByVideoId = async (
     req: Request<{ videoId: string }>,
     res: Response,
+    next: NextFunction,
   ): Promise<void> => {
-    const { videoId } = req.params;
+    try {
+      const { videoId } = req.params;
 
-    if (!videoId) throw new Error("video ID is required");
+      if (!videoId || !Types.ObjectId.isValid(videoId)) {
+        res.status(404).json({
+          message: "Diagnosis not found",
+          success: false,
+          result: null,
+        });
+        return;
+      }
 
-    const diagnosis =
-      await this.diagnosisService.getDiagnosisByVideoId(videoId);
+      const diagnosis =
+        await this.diagnosisService.getDiagnosisByVideoId(videoId);
 
-    const response: ApiResponse<typeof diagnosis> = {
-      message: "Diagnosis retrieved successfully",
-      success: true,
-      result: diagnosis,
-    };
+      const response: ApiResponse<typeof diagnosis> = {
+        message: "Diagnosis retrieved successfully",
+        success: true,
+        result: diagnosis,
+      };
 
-    res.status(200).json(response);
+      res.status(200).json(response);
+    } catch (error) {
+      if (error instanceof Error && error.message === "Diagnosis not found") {
+        res.status(404).json({
+          message: "Diagnosis not found",
+          success: false,
+          result: null,
+        });
+        return;
+      }
+
+      next(error);
+    }
   };
 
   getById = async (
     req: Request<{ diagnosisId: string }>,
     res: Response,
+    next: NextFunction,
   ): Promise<void> => {
-    const { diagnosisId } = req.params;
+    try {
+      const { diagnosisId } = req.params;
 
-    if (!diagnosisId) throw new Error("diagosis ID is required");
+      if (!diagnosisId || !Types.ObjectId.isValid(diagnosisId)) {
+        res.status(404).json({
+          message: "Diagnosis not found",
+          success: false,
+          result: null,
+        });
+        return;
+      }
 
-    const diagnosis = await this.diagnosisService.getDiagnosisById(diagnosisId);
+      const diagnosis =
+        await this.diagnosisService.getDiagnosisById(diagnosisId);
 
-    const response: ApiResponse<typeof diagnosis> = {
-      message: "Diagnosis retrieved successfully",
-      success: true,
-      result: diagnosis,
-    };
+      const response: ApiResponse<typeof diagnosis> = {
+        message: "Diagnosis retrieved successfully",
+        success: true,
+        result: diagnosis,
+      };
 
-    res.status(200).json(response);
+      res.status(200).json(response);
+    } catch (error) {
+      if (error instanceof Error && error.message === "Diagnosis not found") {
+        res.status(404).json({
+          message: "Diagnosis not found",
+          success: false,
+          result: null,
+        });
+        return;
+      }
+
+      next(error);
+    }
   };
 
   updateResults = async (

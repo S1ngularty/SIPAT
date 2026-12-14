@@ -9,6 +9,11 @@ export interface IUser extends Document {
   name: string;
   role: UserRole;
   phoneNumber?: string;
+  /**
+   * Expo push token of the device that most recently signed in. Used to notify
+   * the farmer when an analysis finishes or an announcement is published.
+   */
+  expoPushToken?: string | null;
   farmLocation?: {
     province?: string;
     municipality?: string;
@@ -28,6 +33,7 @@ export interface ICreateUser {
   name: string;
   role?: UserRole;
   phoneNumber?: string;
+  expoPushToken?: string | null;
   farmLocation?: {
     province?: string;
     municipality?: string;
@@ -64,6 +70,16 @@ export interface IUserFilter {
   province?: string | undefined;
   municipality?: string | undefined;
   preferredCrops?: string[] | undefined;
+}
+
+/**
+ * Active farmer who should receive an announcement. The push token is optional
+ * because every farmer gets an inbox row, but only devices that registered a
+ * token can be pushed to.
+ */
+export interface IUserAnnouncementRecipient {
+  clerkId: string;
+  expoPushToken?: string | null;
 }
 
 export interface IUserProjection {

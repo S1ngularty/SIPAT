@@ -36,8 +36,8 @@ import { TermHighlightText } from "../components/TermHighlightText";
 import { diagnosisApi } from "../diagnosisApi";
 import type { TrackResult } from "../diagnosisTypes";
 import showToast from "../../../helper/toast";
-import { TextToSpeechProvider } from "../../../module/text-to-speech/context/TextToSpeechProvider";
-import { SpeakButton } from "../../../module/text-to-speech/components/SpeakButton";
+import { TextToSpeechProvider } from "../../../modules/text-to-speech/context/TextToSpeechProvider";
+import { SpeakButton } from "../../../modules/text-to-speech/components/SpeakButton";
 import { useTranslation, getCropLabel } from "../../../i18n";
 import type { Language } from "../../../i18n/types";
 
@@ -839,7 +839,7 @@ const FindingRow: React.FC<FindingRowProps> = ({ group, isLast, onPress }) => {
 // ============================================================
 
 type DiagnosisDetailRoute = RouteProp<
-  { DiagnosisDetail: { videoId: string } },
+  { DiagnosisDetail: { videoId: string; fallbackVideoId?: string } },
   "DiagnosisDetail"
 >;
 
@@ -850,13 +850,13 @@ type DiagnosisDetailRoute = RouteProp<
 const DiagnosisDetailContent: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<DiagnosisDetailRoute>();
-  const { videoId } = route.params;
+  const { videoId, fallbackVideoId } = route.params;
   const insets = useSafeAreaInsets();
   const { getToken } = useAuth();
   const { t, language } = useTranslation();
 
-  const { analysis, terms, isLoading, isRefreshing, error, refresh } =
-    useDiagnosisDetail(videoId);
+  const { analysis, terms, isLoading, isRefreshing, error, notFound, refresh } =
+    useDiagnosisDetail(videoId, fallbackVideoId);
 
   const { activeTerm, segmentsFor, openTerm, closeTerm } = useGlossary(terms);
 
@@ -949,9 +949,7 @@ const DiagnosisDetailContent: React.FC = () => {
           ? undefined
           : recommendation.actionRef;
 
-      const reference = actionRef
-        ? actionReferences.get(actionRef)
-        : undefined;
+      const reference = actionRef ? actionReferences.get(actionRef) : undefined;
 
       const action = parseAction(text);
 
@@ -1063,12 +1061,16 @@ const DiagnosisDetailContent: React.FC = () => {
 
           <TouchableOpacity
             style={styles.errorRetry}
-            onPress={() => refresh()}
+            onPress={notFound ? handleBackToHistory : () => refresh()}
             activeOpacity={0.7}
             accessibilityRole="button"
-            accessibilityLabel={t("common.tryAgain")}
+            accessibilityLabel={
+              notFound ? t("diag.detail.viewDiagnoses") : t("common.tryAgain")
+            }
           >
-            <Text style={styles.errorRetryText}>{t("common.tryAgain")}</Text>
+            <Text style={styles.errorRetryText}>
+              {notFound ? t("diag.detail.viewDiagnoses") : t("common.tryAgain")}
+            </Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -1235,9 +1237,7 @@ const DiagnosisDetailContent: React.FC = () => {
           </View>
 
           {actions.length === 0 ? (
-            <Text style={styles.bodyText}>
-              {t("diag.detail.noActions")}
-            </Text>
+            <Text style={styles.bodyText}>{t("diag.detail.noActions")}</Text>
           ) : (
             actions.map((action, index) => (
               <View key={`${action.title}-${index}`} style={styles.actionRow}>

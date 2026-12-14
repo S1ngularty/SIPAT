@@ -33,6 +33,7 @@ yarn-error.*
 # local env files
 .env*.local
 .env
+sipat-edc13-firebase-adminsdk-fbsvc-1a0c5a2f99.json
 
 # typescript
 *.tsbuildinfo

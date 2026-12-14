@@ -37,6 +37,11 @@ const userSchema = new Schema<IUser>(
       sparse: true,
       trim: true,
     },
+    expoPushToken: {
+      type: String,
+      default: null,
+      trim: true,
+    },
     farmLocation: {
       province: {
         type: String,
@@ -91,6 +96,9 @@ userSchema.index({
   "farmLocation.municipality": 1,
 });
 userSchema.index({ preferredCrops: 1 });
+// Only devices that registered for push notifications have a token; `sparse`
+// keeps the index small and lets non-null lookups stay fast.
+userSchema.index({ expoPushToken: 1 }, { sparse: true });
 
 export type UserDocument = HydratedDocument<IUser>;
 

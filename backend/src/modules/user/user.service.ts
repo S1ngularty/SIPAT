@@ -78,6 +78,40 @@ export class UserService {
   }
 
   /**
+   * Save the Expo push token reported by the mobile app.
+   *
+   * The token is owned by the device, not the profile form, so it has its own
+   * entry point and is never accepted through `PATCH /users/me`.
+   */
+  static async updatePushToken(
+    clerkId: string,
+    token: string,
+  ): Promise<IUser | null> {
+    const trimmed = token.trim();
+
+    if (!trimmed) {
+      throw new Error("Push token is required");
+    }
+
+    return UserRepository.updatePushToken(clerkId, trimmed);
+  }
+
+  /** Clear the device token (sign-out / notifications disabled). */
+  static async clearPushToken(clerkId: string): Promise<IUser | null> {
+    return UserRepository.updatePushToken(clerkId, null);
+  }
+
+  /** Active farmers who should receive announcement inbox rows. */
+  static async getAnnouncementRecipients() {
+    return UserRepository.getAnnouncementRecipients("user");
+  }
+
+  /** Drop tokens Expo rejected so the next fan-out does not retry them. */
+  static async clearInvalidPushTokens(tokens: string[]): Promise<number> {
+    return UserRepository.clearPushTokens(tokens);
+  }
+
+  /**
    * Get user by Clerk ID
    */
   static async getUserByClerkId(clerkId: string): Promise<IUser | null> {

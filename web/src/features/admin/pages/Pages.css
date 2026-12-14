@@ -631,7 +631,178 @@ button.admin-toggle__switch {
   }
 }
 
+/* ------------------------------------------------------------------------- */
+/* Announcements                                                             */
+/* ------------------------------------------------------------------------- */
+
+.admin-button--compact {
+  min-height: 2rem;
+  padding-inline: 0.65rem;
+  font-size: 0.75rem;
+}
+
+.admin-table--announcements td {
+  vertical-align: top;
+}
+
+.admin-announcement-cell {
+  display: grid;
+  gap: 0.2rem;
+  max-width: 34rem;
+  min-width: 14rem;
+}
+
+.admin-announcement-cell strong {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.admin-announcement-cell p {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.admin-announcement-cell small {
+  color: var(--color-text-secondary);
+  font-size: 0.6875rem;
+}
+
+.admin-announcement-dates {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 9rem;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.admin-announcement-dates span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.admin-announcement-dates svg {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.admin-announcement-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  min-width: 13rem;
+}
+
+.admin-muted {
+  color: var(--color-text-secondary);
+  opacity: 0.75;
+}
+
+.admin-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  cursor: pointer;
+}
+
+.admin-field .admin-checkbox input,
+.admin-checkbox input {
+  width: auto;
+  margin-top: 0.15rem;
+  accent-color: var(--color-primary);
+}
+
+.admin-checkbox span {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.admin-checkbox strong {
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.admin-checkbox small {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.admin-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: rgba(14, 26, 18, 0.55);
+  overflow-y: auto;
+}
+
+.admin-modal {
+  width: min(38rem, 100%);
+  max-height: calc(100svh - 3rem);
+  overflow-y: auto;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: 0 24px 60px rgba(14, 26, 18, 0.28);
+}
+
+.admin-modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.admin-modal__header h2 {
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.admin-modal__header p {
+  margin-top: 0.3rem;
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.admin-modal__body {
+  padding: 1.5rem;
+}
+
+.admin-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding-top: 0.5rem;
+}
+
 @media (max-width: 640px) {
+  .admin-modal-backdrop {
+    padding: 1rem;
+  }
+
+  .admin-modal__header,
+  .admin-modal__body {
+    padding: 1.15rem;
+  }
+
   .admin-toolbar {
     padding-inline: 1.15rem;
   }
