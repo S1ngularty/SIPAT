@@ -1,11 +1,16 @@
-import React, { useState, useRef, useEffect, useCallback } from "react";
-import Animated, {
+import { useState, useRef, useEffect, useCallback } from "react";
+import {
   useAnimatedStyle,
   withTiming,
   useSharedValue,
   withSequence,
 } from "react-native-reanimated";
-import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
+import {
+  RouteProp,
+  useFocusEffect,
+  useNavigation,
+  useRoute,
+} from "@react-navigation/native";
 import { NavigationProp } from "../types/navigationTypes";
 import { UserStackParamList } from "../../../navigations/UserNavigation";
 import { useVideoPlayer } from "expo-video";
@@ -14,12 +19,12 @@ import { Alert } from "react-native";
 import { getVideoLocation } from "../utils/videoLocation";
 import { useAuth } from "@clerk/expo";
 import * as VideoThumbnails from "expo-video-thumbnails";
-import { NetworkStatus, useNetwork } from "../../../network/NetworkProvider";
+import { useNetwork } from "../../../network/NetworkProvider";
 import {
   discardQueuedVideo,
   handleVideoForUpload,
 } from "../services/videoQueue";
-import type { VideoLocation } from "../../../types/video";
+import { deleteLocalMediaFile } from "../services/videoUpload";
 import { useTranslation } from "../../../i18n";
 
 type VideoScanningRouteProp = RouteProp<UserStackParamList, "VideoPreview">;
@@ -35,14 +40,8 @@ export default function usePreview() {
   const uploadState = route.params.uploadState;
   const localVideoId = route.params.localVideoId;
 
-  const { getToken, isLoaded, isSignedIn, userId, sessionId } = useAuth();
+  const { getToken, userId } = useAuth();
 
-  // console.log("[CLERK STATE]", {
-  //   isLoaded,
-  //   isSignedIn,
-  //   userId,
-  //   sessionId,
-  // });
   const { isConnected, isInternetReachable, isServerReachable } = useNetwork();
 
   const [isPlaying, setIsPlaying] = useState(false);
@@ -66,6 +65,16 @@ export default function usePreview() {
   const isPlayerValid = useRef(true);
   // Use a ref to track if component is mounted
   const isMounted = useRef(true);
+  // The "save draft" delay is cancelled on unmount so it cannot fire later.
+  const draftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Set once the queue/upload owns the clip. Until then the recording is still
+  // an orphan in the cache directory and must be removed when the screen goes.
+  const mediaHandedOffRef = useRef(false);
+  const thumbnailUriRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    thumbnailUriRef.current = thumbnailUri;
+  }, [thumbnailUri]);
 
   const animatedButtonStyle = useAnimatedStyle(() => {
     return {
@@ -92,10 +101,9 @@ export default function usePreview() {
         isInternetReachable == true &&
         isServerReachable == true;
 
-      console.log(`preview: ${online}`);
       setIsOnline(online);
     })();
-  }, [isConnected, isServerReachable, isInternetReachable, useNetwork]);
+  }, [isConnected, isServerReachable, isInternetReachable]);
 
   // Listen to player status changes
   useEffect(() => {
@@ -150,7 +158,15 @@ export default function usePreview() {
       quality: THUMBNAIL_QUALITY,
     })
       .then(({ uri }) => {
-        if (isMounted.current) setThumbnailUri(uri);
+        // The screen left (or the upload already took the clip) while the
+        // native decoder was still rendering: the frame is unreachable, so
+        // remove it instead of leaving it in the cache.
+        if (!isMounted.current || mediaHandedOffRef.current) {
+          deleteLocalMediaFile(uri);
+          return;
+        }
+
+        setThumbnailUri(uri);
       })
       .catch((error) => {
         // A missing preview image must never block previewing or uploading.
@@ -158,16 +174,53 @@ export default function usePreview() {
       });
   }, [videoUri, videoDuration]);
 
-  // Cleanup on unmount
+  // Cleanup on unmount: stop playback so the native player/decoder is released
+  // with the screen, cancel pending timers, and ignore late async callbacks.
   useEffect(() => {
+    isMounted.current = true;
+    isPlayerValid.current = true;
+
     return () => {
       isMounted.current = false;
       isPlayerValid.current = false;
 
-      // Don't try to pause the player directly - let expo-video handle cleanup
-      // The player will be released automatically when the component unmounts
+      if (draftTimerRef.current) {
+        clearTimeout(draftTimerRef.current);
+        draftTimerRef.current = null;
+      }
+
+      try {
+        player?.pause();
+      } catch (error) {
+        console.error("Error pausing video during cleanup:", error);
+      }
+
+      // Discarded / un-analyzed recordings would otherwise stay in the cache
+      // (one file per scan). `deleteLocalMediaFile` only touches app-owned
+      // storage, so gallery picks outside the sandbox are left alone.
+      if (!mediaHandedOffRef.current && !uploadState) {
+        deleteLocalMediaFile(videoUri);
+        deleteLocalMediaFile(thumbnailUriRef.current);
+      }
+
+      // expo-video releases the player itself when the component unmounts.
     };
-  }, []);
+  }, [player, uploadState, videoUri]);
+
+  // A screen pushed on top of the preview must not leave the decoder running.
+  useFocusEffect(
+    useCallback(() => {
+      return () => {
+        try {
+          player?.pause();
+        } catch (error) {
+          console.error("Error pausing video on blur:", error);
+        }
+
+        if (isMounted.current) setIsPlaying(false);
+      };
+    }, [player]),
+  );
 
   const pausePlayback = () => {
     if (isPlaying && player && isPlayerValid.current) {
@@ -225,7 +278,10 @@ export default function usePreview() {
    */
   const handleAlreadyHandled = () => {
     if (uploadState === "uploaded") {
-      navigation.navigate("HomeTabs", { screen: "Diagnoses" });
+      // `popTo` (not `navigate`): React Navigation 7's navigate pushes a new
+      // screen when the target isn't current, which would leave this preview —
+      // and the scanner's camera behind it — mounted forever.
+      navigation.popTo("HomeTabs", { screen: "Diagnoses" });
       showToast(
         "info",
         t("preview.alreadyUploaded"),
@@ -234,7 +290,7 @@ export default function usePreview() {
       return;
     }
 
-    navigation.navigate("HomeTabs", { screen: "Home" });
+    navigation.popTo("HomeTabs", { screen: "Home" });
     showToast(
       "info",
       t("preview.savedForUpload"),
@@ -249,7 +305,7 @@ export default function usePreview() {
 
     // Already uploaded videos should not be uploaded again.
     if (isUploaded) {
-      navigation.navigate("HomeTabs", {
+      navigation.popTo("HomeTabs", {
         screen: "Diagnoses",
       });
       return;
@@ -270,43 +326,10 @@ export default function usePreview() {
       if (!videoUri) {
         throw new Error("Missing video URI");
       }
-      // console.log("[DEBUG] Starting token retrieval");
-
-      // const tokenPromise = getToken()
-      //   .then((value) => {
-      //     console.log("[DEBUG] Token resolved:", Boolean(value));
-      //     return value;
-      //   })
-      //   .catch((error) => {
-      //     console.log("[DEBUG] Token failed:", error);
-      //     return null;
-      //   });
-
-      // console.log("[DEBUG] Starting location retrieval");
-
-      // const locationPromise = getVideoLocation()
-      //   .then((value) => {
-      //     console.log("[DEBUG] Location resolved:", value);
-      //     return value;
-      //   })
-      //   .catch((error) => {
-      //     console.log("[DEBUG] Location failed:", error);
-      //     return undefined;
-      //   });
-
-      // const [token, location] = await Promise.all([
-      //   tokenPromise,
-      //   locationPromise,
-      // ]);
-
-      // console.log("[DEBUG] Both resolved");
-
       const [location, token] = await Promise.all([
         getVideoLocation(),
         getToken(),
       ]);
-
-      // console.log(`location: ${location}    token:${token}`);
 
       // 3. Check whether the application can communicate
       // with the backend.
@@ -314,6 +337,11 @@ export default function usePreview() {
         isConnected !== false &&
         isInternetReachable !== false &&
         isServerReachable === true;
+
+      // From here the queue owns the recording — even if the user leaves while
+      // the upload is still running. Deleting the source in this screen's
+      // cleanup would otherwise break an in-flight upload.
+      mediaHandedOffRef.current = true;
 
       // 4. Queue or upload the video.
       const outcome = await handleVideoForUpload({
@@ -335,7 +363,9 @@ export default function usePreview() {
           t("preview.uploadedSuccessBody"),
         );
 
-        navigation.navigate("HomeTabs", {
+        // Pops this preview *and* the scanner underneath (releasing the
+        // camera); `navigate` would push a second tab navigator instead.
+        navigation.popTo("HomeTabs", {
           screen: "Diagnoses",
         });
       } else {
@@ -345,7 +375,7 @@ export default function usePreview() {
           t("preview.savedForUploadToastBody"),
         );
 
-        navigation.navigate("HomeTabs", {
+        navigation.popTo("HomeTabs", {
           screen: "Home",
         });
       }
@@ -393,7 +423,9 @@ export default function usePreview() {
               console.error("Error pausing video:", error);
             }
           }
-          navigation.navigate("VideoScanning");
+          // Going back to the scanner must pop this preview: `navigate` would
+          // push a second scanner and keep the player mounted underneath.
+          navigation.popTo("VideoScanning");
         },
       },
     ]);
@@ -408,7 +440,11 @@ export default function usePreview() {
     pausePlayback();
 
     // Simulate saving
-    setTimeout(() => {
+    if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+
+    draftTimerRef.current = setTimeout(() => {
+      draftTimerRef.current = null;
+
       if (!isMounted.current) return;
 
       setIsSaving(false);
@@ -418,7 +454,7 @@ export default function usePreview() {
         t("preview.draftSavedTitle"),
         t("preview.draftSavedBody"),
       );
-      navigation.navigate("HomeTabs", {
+      navigation.popTo("HomeTabs", {
         screen: "Home",
       });
     }, 1500);

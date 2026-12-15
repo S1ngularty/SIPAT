@@ -188,9 +188,13 @@ const handleNotificationResponse = (
         },
       });
     } else {
+      // `pop: true` makes the User stack return to its existing HomeTabs
+      // instead of pushing a second one (React Navigation 7 navigate default)
+      // when the notification is opened from a detail screen.
       rootNavigationRef.navigate("User", {
         screen: "HomeTabs",
         params: { screen: "Diagnoses" },
+        pop: true,
       });
     }
   } else if (type === "announcement") {

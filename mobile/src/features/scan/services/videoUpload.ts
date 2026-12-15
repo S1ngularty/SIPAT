@@ -1,4 +1,4 @@
-import { File } from "expo-file-system";
+import { File, Paths } from "expo-file-system";
 import * as VideoThumbnails from "expo-video-thumbnails";
 
 import type { VideoLocation } from "../../../types/video";
@@ -57,6 +57,29 @@ export function readLocalFileSize(uri: string): number {
     return file.exists ? file.size : 0;
   } catch {
     return 0;
+  }
+}
+
+/**
+ * Deletes a recording/thumbnail this app created once its remote copy exists.
+ *
+ * Only files inside the app's own cache/documents directories are removed, so
+ * a media-library URI that points outside the sandbox is never touched.
+ */
+export function deleteLocalMediaFile(uri?: string | null): void {
+  if (!uri) return;
+
+  try {
+    const inAppStorage =
+      uri.startsWith(Paths.cache.uri) || uri.startsWith(Paths.document.uri);
+
+    if (!inAppStorage) return;
+
+    const file = new File(uri);
+
+    if (file.exists) file.delete();
+  } catch (error) {
+    console.error("Failed to delete a local media file:", error);
   }
 }
 
@@ -156,15 +179,26 @@ export async function uploadVideoToServer(
     }
   }
 
+  // A frame rendered here is only needed for this upload, so it is removed
+  // afterwards. The caller's own thumbnail is cleaned up by the queue/sync.
+  let generatedThumbnail = false;
+
   if (!thumbnailUri) {
     thumbnailUri = await createVideoThumbnail(input.localUri);
+    generatedThumbnail = Boolean(thumbnailUri);
   }
 
   if (thumbnailUri) {
-    await uploadThumbnail(upload.videoId, thumbnailUri, input.token);
-  }
+    try {
+      await uploadThumbnail(upload.videoId, thumbnailUri, input.token);
 
-  await videoApi.completeVideoUpload(upload.videoId, input.token);
+      await videoApi.completeVideoUpload(upload.videoId, input.token);
+    } finally {
+      if (generatedThumbnail) deleteLocalMediaFile(thumbnailUri);
+    }
+  } else {
+    await videoApi.completeVideoUpload(upload.videoId, input.token);
+  }
 
   return { videoId: upload.videoId };
 }
