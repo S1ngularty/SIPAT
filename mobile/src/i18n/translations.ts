@@ -86,6 +86,16 @@ export const translations: TranslationDictionary = {
     tl: "Pwede ka pa ring magbasa ng gabay sa pag-aalaga at mag-record ng scan offline. Awtomatikong mau-upload ang mga na-save na recording. Babalik ang diagnosis, Flora, at profile kapag online ka na.",
     en: "Browse crop care guides and record scans offline. Saved recordings upload automatically. Diagnoses, Flora and your profile come back when you're online.",
   },
+  /** Shorter body used in the "you went offline" toast. */
+  "common.offlineToastBody": {
+    tl: "Naka-save ang mga recording at awtomatiko itong mau-upload kapag bumalik ang signal.",
+    en: "Saved recordings will upload automatically when your connection returns.",
+  },
+  "common.onlineTitle": { tl: "Balik online", en: "Back online" },
+  "common.onlineMessage": {
+    tl: "Bumalik na ang koneksyon. Available na muli ang diagnosis, Flora, at profile.",
+    en: "Your connection is back. Diagnoses, Flora and your profile are available again.",
+  },
   "common.updatedJustNow": {
     tl: "Karara-update lang",
     en: "Updated just now",

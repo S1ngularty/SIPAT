@@ -10,6 +10,9 @@ import React, {
 } from "react";
 import { AppState, type AppStateStatus } from "react-native";
 
+import showToast from "../helper/toast";
+import { useTranslation } from "../i18n";
+
 /**
  * Lightweight backend health endpoint. It must be derived from the public API
  * URL the rest of the app already uses; a separate variable that is never
@@ -19,6 +22,13 @@ const API_URL = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, "") ?? "";
 const SERVER_HEALTH_URL = API_URL ? `${API_URL}/api/v1/health` : "";
 const HEALTH_CHECK_TIMEOUT_MS = 5000;
 const POLL_INTERVAL_MS = 30000; // Check every 30s while app is active
+
+/**
+ * How long a connectivity change has to hold before it is applied and
+ * announced. Brief drops (walking past a dead spot, switching cell towers,
+ * flaky health checks) are absorbed while the current UI state persists.
+ */
+const NETWORK_SETTLE_DELAY_MS = 3000;
 
 export type NetworkStatus = {
   /** `null` until the first NetInfo reading arrives. */
@@ -38,7 +48,9 @@ export type NetworkStatus = {
   recheckServer: () => Promise<boolean>;
 };
 
-const INITIAL_STATUS: Omit<NetworkStatus, "recheckServer"> = {
+type NetworkSnapshot = Omit<NetworkStatus, "recheckServer">;
+
+const INITIAL_STATUS: NetworkSnapshot = {
   isConnected: null,
   isInternetReachable: null,
   isServerReachable: null,
@@ -57,11 +69,132 @@ const computeIsOffline = (
   isInternetReachable === false ||
   isServerReachable === false;
 
+const snapshotsEqual = (a: NetworkSnapshot, b: NetworkSnapshot): boolean =>
+  a.isConnected === b.isConnected &&
+  a.isInternetReachable === b.isInternetReachable &&
+  a.isServerReachable === b.isServerReachable &&
+  a.isOffline === b.isOffline &&
+  a.isInitialized === b.isInitialized;
+
 export const NetworkProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [status, setStatus] = useState(INITIAL_STATUS);
+  const { t } = useTranslation();
+
+  // Read through a ref inside timers so the toast always uses the language the
+  // user has currently settled on.
+  const tRef = useRef(t);
+  tRef.current = t;
+
+  const [status, setStatus] = useState<NetworkSnapshot>(INITIAL_STATUS);
+
+  /** Last raw reading, including changes still waiting to settle. */
+  const latestRawRef = useRef<NetworkSnapshot>(INITIAL_STATUS);
+  /** State actually exposed to the app (persists until a change settles). */
+  const committedRef = useRef<NetworkSnapshot>(INITIAL_STATUS);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMountedRef = useRef(true);
   const isCheckingRef = useRef(false);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+
+    return () => {
+      isMountedRef.current = false;
+
+      if (settleTimerRef.current) {
+        clearTimeout(settleTimerRef.current);
+        settleTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const commitSnapshot = useCallback((snapshot: NetworkSnapshot) => {
+    committedRef.current = snapshot;
+
+    if (isMountedRef.current) {
+      setStatus(snapshot);
+    }
+  }, []);
+
+  /**
+   * Feed a raw connectivity reading into the settling logic.
+   *
+   * - Same offline/online mode as the committed state: apply immediately (the
+   *   extra fields like server reachability stay fresh) and cancel any pending
+   *   flip — this is how quick flaps are ignored.
+   * - Different mode: keep the committed state for NETWORK_SETTLE_DELAY_MS.
+   *   Only if the new mode still holds after the delay do we commit it and
+   *   announce it with a localized toast.
+   */
+  const pushRawStatus = useCallback(
+    (raw: NetworkSnapshot, options?: { skipSettle?: boolean }) => {
+      latestRawRef.current = raw;
+
+      const committed = committedRef.current;
+
+      // Cold start: the very first reading is applied immediately so splash
+      // and bootstrap can proceed, and first server health result is applied
+      // without a toast — otherwise every launch would announce a state the
+      // user did not change. Later transitions are debounced and announced.
+      const isInitialSnapshot =
+        !committed.isInitialized || options?.skipSettle === true;
+
+      if (isInitialSnapshot && raw.isInitialized) {
+        if (settleTimerRef.current) {
+          clearTimeout(settleTimerRef.current);
+          settleTimerRef.current = null;
+        }
+
+        commitSnapshot(raw);
+        return;
+      }
+
+      if (raw.isOffline === committed.isOffline) {
+        if (settleTimerRef.current) {
+          clearTimeout(settleTimerRef.current);
+          settleTimerRef.current = null;
+        }
+
+        if (!snapshotsEqual(committed, raw)) {
+          commitSnapshot(raw);
+        }
+
+        return;
+      }
+
+      // A flip is already counting down; the callback reads the latest raw
+      // reading, so newer updates don't need to restart the window.
+      if (settleTimerRef.current) return;
+
+      settleTimerRef.current = setTimeout(() => {
+        settleTimerRef.current = null;
+
+        const latest = latestRawRef.current;
+        const current = committedRef.current;
+
+        // Flapped back while we were waiting: keep the old state silently.
+        if (latest.isOffline === current.isOffline) return;
+
+        commitSnapshot(latest);
+
+        if (latest.isOffline) {
+          showToast(
+            "warning",
+            tRef.current("common.offlineTitle"),
+            tRef.current("common.offlineToastBody"),
+          );
+        } else {
+          showToast(
+            "success",
+            tRef.current("common.onlineTitle"),
+            tRef.current("common.onlineMessage"),
+          );
+        }
+      }, NETWORK_SETTLE_DELAY_MS);
+    },
+    [commitSnapshot],
+  );
 
   const checkServer = useCallback(async (): Promise<boolean> => {
     if (isCheckingRef.current) return false;
@@ -84,32 +217,46 @@ export const NetworkProvider: React.FC<{ children: React.ReactNode }> = ({
       });
 
       const reachable = response.ok; // True for 200–299 status codes
-      setStatus((prev) => ({
-        ...prev,
-        isServerReachable: reachable,
-        isOffline: computeIsOffline(
-          prev.isConnected,
-          prev.isInternetReachable,
-          reachable,
-        ),
-      }));
+      const previous = latestRawRef.current;
+      const skipSettle = committedRef.current.isServerReachable === null;
+
+      pushRawStatus(
+        {
+          ...previous,
+          isServerReachable: reachable,
+          isOffline: computeIsOffline(
+            previous.isConnected,
+            previous.isInternetReachable,
+            reachable,
+          ),
+          isInitialized: true,
+        },
+        { skipSettle },
+      );
       return reachable;
     } catch {
-      setStatus((prev) => ({
-        ...prev,
-        isServerReachable: false,
-        isOffline: computeIsOffline(
-          prev.isConnected,
-          prev.isInternetReachable,
-          false,
-        ),
-      }));
+      const previous = latestRawRef.current;
+      const skipSettle = committedRef.current.isServerReachable === null;
+
+      pushRawStatus(
+        {
+          ...previous,
+          isServerReachable: false,
+          isOffline: computeIsOffline(
+            previous.isConnected,
+            previous.isInternetReachable,
+            false,
+          ),
+          isInitialized: true,
+        },
+        { skipSettle },
+      );
       return false;
     } finally {
       clearTimeout(timeoutId);
       isCheckingRef.current = false;
     }
-  }, []);
+  }, [pushRawStatus]);
 
   useEffect(() => {
     let isActive = true;
@@ -120,23 +267,22 @@ export const NetworkProvider: React.FC<{ children: React.ReactNode }> = ({
       const deviceOffline =
         state.isConnected === false || state.isInternetReachable === false;
 
-      setStatus((prev) => {
-        // If the device just went offline, clear previous server reachability
-        const nextServerReachable = deviceOffline
-          ? false
-          : prev.isServerReachable;
+      const previous = latestRawRef.current;
+      // If the device just went offline, clear previous server reachability
+      const nextServerReachable = deviceOffline
+        ? false
+        : previous.isServerReachable;
 
-        return {
-          isConnected: state.isConnected,
-          isInternetReachable: state.isInternetReachable,
-          isServerReachable: nextServerReachable,
-          isOffline: computeIsOffline(
-            state.isConnected,
-            state.isInternetReachable,
-            nextServerReachable,
-          ),
-          isInitialized: true,
-        };
+      pushRawStatus({
+        isConnected: state.isConnected,
+        isInternetReachable: state.isInternetReachable,
+        isServerReachable: nextServerReachable,
+        isOffline: computeIsOffline(
+          state.isConnected,
+          state.isInternetReachable,
+          nextServerReachable,
+        ),
+        isInitialized: true,
       });
 
       // Only ping your server when the device has network connectivity
@@ -174,7 +320,7 @@ export const NetworkProvider: React.FC<{ children: React.ReactNode }> = ({
       appStateSub.remove();
       clearInterval(intervalId);
     };
-  }, [checkServer]);
+  }, [checkServer, pushRawStatus]);
 
   const value = useMemo(
     () => ({

@@ -54,8 +54,8 @@ export default function useScanning() {
   const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isMountedRef = useRef(true);
   const isRecordingRef = useRef(false);
-  /** Skips the first focus so the initial camera mount is not resumed twice. */
-  const hasFocusedOnceRef = useRef(false);
+  /** False while another screen covers the scanner (e.g. the preview). */
+  const isFocusedRef = useRef(true);
 
   const recordButtonScale = useSharedValue(1);
 
@@ -159,38 +159,30 @@ export default function useScanning() {
   }, []);
 
   /**
-   * The camera view stays mounted while the preview screen is on top (native
-   * stacks keep inactive screens mounted). Pausing the preview on blur stops
-   * the capture session from running behind other screens, and resuming on
-   * focus brings the viewfinder back without a full re-initialization.
+   * A blur while capturing (hardware back, notification deep link) has to end
+   * the capture so the native recorder is released; the resolved clip is then
+   * discarded instead of navigating from behind another screen.
+   *
+   * We intentionally do NOT call `pausePreview()` / `resumePreview()` here:
+   * on Android expo-camera implements resume by unbinding and re-binding the
+   * CameraX use cases, which intermittently leaves the preview stretched to
+   * the view. The scanner is popped (and the camera unmounted) as soon as the
+   * preview navigates home, so there is no long-lived hidden session.
    */
   useFocusEffect(
     useCallback(() => {
-      const camera = cameraRef.current;
-
-      if (hasFocusedOnceRef.current && camera) {
-        camera.resumePreview().catch(() => undefined);
-      }
-
-      hasFocusedOnceRef.current = true;
+      isFocusedRef.current = true;
 
       return () => {
-        const current = cameraRef.current;
+        isFocusedRef.current = false;
 
-        if (!current) return;
+        if (!isRecordingRef.current) return;
 
-        if (isRecordingRef.current) {
-          // A blur while capturing (hardware back, notification deep link) has
-          // to end the capture; the recorder resolves and drops the clip.
-          try {
-            void current.stopRecording();
-          } catch (error) {
-            console.error("Failed to stop the recording on blur:", error);
-          }
-          return;
+        try {
+          void cameraRef.current?.stopRecording();
+        } catch (error) {
+          console.error("Failed to stop the recording on blur:", error);
         }
-
-        current.pausePreview().catch(() => undefined);
       };
     }, []),
   );
@@ -241,9 +233,9 @@ export default function useScanning() {
         maxDuration: MAX_DURATION,
       });
 
-      // The user left the scanner mid-capture: do not navigate (the screen is
-      // gone) and do not leave the clip behind in the cache directory.
-      if (!isMountedRef.current) {
+      // The user left the scanner (or another screen covered it) mid-capture:
+      // do not navigate and do not leave the clip behind in the cache.
+      if (!isMountedRef.current || !isFocusedRef.current) {
         deleteAbandonedRecording(video?.uri);
         return;
       }

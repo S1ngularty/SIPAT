@@ -50,7 +50,6 @@ export default function usePreview() {
   const [currentPosition, setCurrentPosition] = useState(0);
   const [hasEnded, setHasEnded] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
   const [thumbnailUri, setThumbnailUri] = useState<string | null>(null);
 
   const [isOnline, setIsOnline] = useState(false);
@@ -65,8 +64,6 @@ export default function usePreview() {
   const isPlayerValid = useRef(true);
   // Use a ref to track if component is mounted
   const isMounted = useRef(true);
-  // The "save draft" delay is cancelled on unmount so it cannot fire later.
-  const draftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Set once the queue/upload owns the clip. Until then the recording is still
   // an orphan in the cache directory and must be removed when the screen goes.
   const mediaHandedOffRef = useRef(false);
@@ -174,8 +171,10 @@ export default function usePreview() {
       });
   }, [videoUri, videoDuration]);
 
-  // Cleanup on unmount: stop playback so the native player/decoder is released
-  // with the screen, cancel pending timers, and ignore late async callbacks.
+  // Cleanup on unmount: ignore late async callbacks and drop unreachable files.
+  // NOTE: never call `player.pause()` here. `useVideoPlayer` releases the
+  // underlying native shared object in its own cleanup effect before this one,
+  // so touching the player on unmount throws "shared object already released".
   useEffect(() => {
     isMounted.current = true;
     isPlayerValid.current = true;
@@ -183,17 +182,6 @@ export default function usePreview() {
     return () => {
       isMounted.current = false;
       isPlayerValid.current = false;
-
-      if (draftTimerRef.current) {
-        clearTimeout(draftTimerRef.current);
-        draftTimerRef.current = null;
-      }
-
-      try {
-        player?.pause();
-      } catch (error) {
-        console.error("Error pausing video during cleanup:", error);
-      }
 
       // Discarded / un-analyzed recordings would otherwise stay in the cache
       // (one file per scan). `deleteLocalMediaFile` only touches app-owned
@@ -203,14 +191,17 @@ export default function usePreview() {
         deleteLocalMediaFile(thumbnailUriRef.current);
       }
 
-      // expo-video releases the player itself when the component unmounts.
+      // expo-video releases the player (and its decoder) automatically.
     };
   }, [player, uploadState, videoUri]);
 
-  // A screen pushed on top of the preview must not leave the decoder running.
+  // A screen pushed on top of the preview must not leave playback running.
+  // Skip on unmount: the player may already be released by expo-video.
   useFocusEffect(
     useCallback(() => {
       return () => {
+        if (!isMounted.current || !isPlayerValid.current) return;
+
         try {
           player?.pause();
         } catch (error) {
@@ -431,35 +422,6 @@ export default function usePreview() {
     ]);
   };
 
-  const handleSaveDraft = async () => {
-    if (!isMounted.current) return;
-
-    setIsSaving(true);
-    buttonScale.value = withTiming(0.95, { duration: 100 });
-
-    pausePlayback();
-
-    // Simulate saving
-    if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
-
-    draftTimerRef.current = setTimeout(() => {
-      draftTimerRef.current = null;
-
-      if (!isMounted.current) return;
-
-      setIsSaving(false);
-      buttonScale.value = withTiming(1, { duration: 100 });
-      showToast(
-        "success",
-        t("preview.draftSavedTitle"),
-        t("preview.draftSavedBody"),
-      );
-      navigation.popTo("HomeTabs", {
-        screen: "Home",
-      });
-    }, 1500);
-  };
-
   return {
     isPlaying,
     isLoading,
@@ -467,7 +429,6 @@ export default function usePreview() {
     currentPosition,
     hasEnded,
     isAnalyzing,
-    isSaving,
     uploadState,
     buttonScale,
     playButtonScale,
@@ -482,6 +443,5 @@ export default function usePreview() {
     handlePlayPause,
     handleRecapture,
     handleAnalyze,
-    handleSaveDraft,
   };
 }
