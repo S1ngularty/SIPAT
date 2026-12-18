@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ExpoSpeechRecognitionModule,
   useSpeechRecognitionEvent,
@@ -114,6 +114,21 @@ export function useSpeechRecognition() {
     setIsListening(false);
     setError(event.message || event.error);
   });
+
+  // Leaving the screen must not keep the microphone / native recognizer alive.
+  useEffect(() => {
+    return () => {
+      if (!listeningRef.current) return;
+
+      listeningRef.current = false;
+
+      try {
+        ExpoSpeechRecognitionModule.stop();
+      } catch (error) {
+        console.error("Failed to stop speech recognition on unmount:", error);
+      }
+    };
+  }, []);
 
   const startListening = useCallback(async () => {
     if (listeningRef.current) return;

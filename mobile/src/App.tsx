@@ -65,13 +65,13 @@ function AppContent() {
 
 export default function App() {
   return (
-    <NetworkProvider>
-      <LanguageProvider>
+    <LanguageProvider>
+      <NetworkProvider>
         <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
           <AppContent />
         </ClerkProvider>
-      </LanguageProvider>
-    </NetworkProvider>
+      </NetworkProvider>
+    </LanguageProvider>
   );
 }
 

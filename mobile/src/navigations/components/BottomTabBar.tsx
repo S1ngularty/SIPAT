@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { BottomTabBarHeightCallbackContext } from "@react-navigation/bottom-tabs";
 import {
+  Bell,
   History,
   Home,
   Microscope,
@@ -36,7 +37,7 @@ const TAB_ITEMS: TabItemConfig[] = [
   { name: "Home", label: "Home", Icon: Home },
   { name: "Diagnoses", label: "Diagnoses", Icon: Microscope },
   { name: "Scan", label: "Scan", Icon: ScanLine },
-  { name: "History", label: "History", Icon: History },
+  { name: "Notification", label: "Notification", Icon: Bell },
   { name: "Profile", label: "Profile", Icon: User },
 ];
 
@@ -81,8 +82,8 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
         return t("nav.diagnoses");
       case "Scan":
         return t("nav.scan");
-      case "History":
-        return t("nav.history");
+      case "Notification":
+        return t("nav.notification");
       case "Profile":
         return t("nav.profile");
       default:
@@ -132,7 +133,11 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
     onHeightChange?.(event.nativeEvent.layout.height);
   };
 
-  const handlePress = (routeName: string, routeKey: string, focused: boolean) => {
+  const handlePress = (
+    routeName: string,
+    routeKey: string,
+    focused: boolean,
+  ) => {
     // Defensive: the item is hidden in limited mode, but a programmatic press
     // should never open an online-only tab.
     if (isOffline && !OFFLINE_ROUTE_NAMES.has(routeName)) return;
@@ -160,7 +165,10 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
 
   return (
     <View
-      style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}
+      style={[
+        styles.wrapper,
+        { paddingBottom: Math.max(insets.bottom, spacing.md) },
+      ]}
       onLayout={handleLayout}
       pointerEvents="box-none"
     >
@@ -197,7 +205,10 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
                 accessibilityLabel={
                   isCenter ? t("nav.startScan") : labelFor(route.name)
                 }
-                style={({ pressed }) => [styles.item, pressed && styles.pressed]}
+                style={({ pressed }) => [
+                  styles.item,
+                  pressed && styles.pressed,
+                ]}
               >
                 <config.Icon
                   size={ICON_SIZE}

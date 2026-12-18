@@ -41,6 +41,7 @@ const VideoScanningScreen = () => {
 
   const {
     hasPermission,
+    canAskAgain,
     isRecording,
     recordingTime,
     isProcessing,
@@ -49,6 +50,7 @@ const VideoScanningScreen = () => {
     cameraRef,
     animatedRecordButton,
 
+    retryPermissions,
     startRecording,
     stopRecording,
     toggleMute,
@@ -57,7 +59,6 @@ const VideoScanningScreen = () => {
   // Hand off the picked video to your preview screen.
   const handleVideoReady = useCallback(
     (uri: string, uploaded: boolean) => {
-      console.log("Video ready for processing:", uri);
       navigation.navigate("VideoPreview", { videoUri: uri, uploaded: false });
     },
     [navigation],
@@ -117,11 +118,25 @@ const VideoScanningScreen = () => {
           {t("scan.permissionsRequired")}
         </Text>
         <Text style={styles.permissionText}>{t("scan.permissionsBody")}</Text>
+        {canAskAgain && (
+          <TouchableOpacity
+            style={styles.permissionButton}
+            onPress={retryPermissions}
+          >
+            <Text style={styles.permissionButtonText}>
+              {t("scan.permissionGrant")}
+            </Text>
+          </TouchableOpacity>
+        )}
         <TouchableOpacity
-          style={styles.permissionButton}
+          style={[styles.permissionButton, styles.secondaryButton]}
           onPress={() => navigation.goBack()}
         >
-          <Text style={styles.permissionButtonText}>{t("scan.goBack")}</Text>
+          <Text
+            style={[styles.permissionButtonText, styles.secondaryButtonText]}
+          >
+            {t("scan.goBack")}
+          </Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -146,9 +161,6 @@ const VideoScanningScreen = () => {
         mute={isMuted}
         ratio="16:9"
         autofocus="off"
-        onCameraReady={() => {
-          console.log("Camera is ready");
-        }}
         onMountError={(event) => {
           console.error("Camera mount error:", event.message);
         }}
@@ -348,11 +360,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xxxl,
     paddingVertical: spacing.md,
     borderRadius: radii.pill,
+    marginBottom: spacing.md,
   },
   permissionButtonText: {
     color: colors.forest,
     fontSize: 16,
     fontWeight: "700",
+  },
+  /** Outline variant, so "Go Back" is clearly the secondary action. */
+  secondaryButton: {
+    backgroundColor: "transparent",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.45)",
+  },
+  secondaryButtonText: {
+    color: colors.white,
   },
 
   // Top overlay

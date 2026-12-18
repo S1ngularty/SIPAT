@@ -2,6 +2,7 @@ import { File } from "expo-file-system";
 
 import { videoRepository } from "../../../database/videoRepository";
 import {
+  deleteLocalMediaFile,
   readLocalFileSize,
   uploadVideoToServer,
   videoContentType,
@@ -111,6 +112,12 @@ async function runSync(
 
       await videoRepository.markUploaded(record.id, videoId);
       uploaded += 1;
+
+      // The queued recording (and its preview frame) is only needed until the
+      // upload succeeds; keeping it made the app's documents directory grow
+      // by one video per scan for the lifetime of the install.
+      deleteLocalMediaFile(record.localUri);
+      deleteLocalMediaFile(record.thumbnailUri);
     } catch (error) {
       await videoRepository.markFailed(record.id, toMessage(error));
       failed += 1;

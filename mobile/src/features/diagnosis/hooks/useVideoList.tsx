@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useAuth } from "@clerk/expo";
+import { useIsFocused } from "@react-navigation/native";
 import { diagnosisApi } from "../diagnosisApi";
 import type { VideoListItem } from "../diagnosisTypes";
 
@@ -29,12 +30,25 @@ export const useVideoList = ({
   enabled = true,
 }: UseVideoListOptions = {}) => {
   const { getToken } = useAuth();
+  // Only the visible tab should poll. Home and Diagnoses both stay mounted, so
+  // without this each hidden screen kept its own 15 s interval alive forever.
+  const isFocused = useIsFocused();
 
   const [videos, setVideos] = useState<VideoListItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
+
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   // Keep the latest value readable from stable callbacks without making them
   // change identity (the polling and focus effects depend on those callbacks).
@@ -69,6 +83,8 @@ export const useVideoList = ({
         });
 
         const fetched = result.data ?? [];
+
+        if (!isMountedRef.current) return;
 
         setVideos((prev) => {
           if (mode === "replace") return fetched;
@@ -109,7 +125,8 @@ export const useVideoList = ({
     (async () => {
       setIsLoading(true);
       await fetchVideos(1, "replace");
-      setIsLoading(false);
+
+      if (isMountedRef.current) setIsLoading(false);
     })();
   }, [enabled, fetchVideos]);
 
@@ -119,23 +136,25 @@ export const useVideoList = ({
   const hasProcessing = videos.some(isInPipeline);
 
   // Silent background poll. Merges page 1 in place: no skeleton, no spinner, no
-  // scroll jump. Stops on its own once nothing is left in the pipeline.
+  // scroll jump. Stops on its own once nothing is left in the pipeline, and
+  // stays paused while this screen is not the focused tab.
   useEffect(() => {
-    if (!enabled || !hasProcessing) return;
+    if (!enabled || !hasProcessing || !isFocused) return;
 
     const interval = setInterval(() => {
-      fetchVideos(1, "merge");
+      void fetchVideos(1, "merge");
     }, POLL_INTERVAL);
 
     return () => clearInterval(interval);
-  }, [enabled, hasProcessing, fetchVideos]);
+  }, [enabled, hasProcessing, isFocused, fetchVideos]);
 
   /** Pull-to-refresh: native spinner only, no skeleton. */
   const refresh = useCallback(async () => {
     setIsRefreshing(true);
     setPage(1);
     await fetchVideos(1, "replace");
-    setIsRefreshing(false);
+
+    if (isMountedRef.current) setIsRefreshing(false);
   }, [fetchVideos]);
 
   /**

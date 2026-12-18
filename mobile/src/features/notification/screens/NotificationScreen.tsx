@@ -231,7 +231,7 @@ export const NotificationScreen: React.FC = () => {
           return;
         }
 
-        navigation.navigate("HomeTabs", { screen: "Diagnoses" });
+        navigation.popTo("HomeTabs", { screen: "Diagnoses" });
       }
     },
     [markRead, navigation, notificationContext],

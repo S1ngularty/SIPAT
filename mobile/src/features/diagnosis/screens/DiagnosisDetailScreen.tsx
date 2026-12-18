@@ -1029,7 +1029,9 @@ const DiagnosisDetailContent: React.FC = () => {
 
   const handleBackToHistory = useCallback(() => {
     try {
-      navigation.navigate("HomeTabs", { screen: "Diagnoses" });
+      // popTo: navigating while the list is already in the stack must return to
+      // it instead of pushing a second tab navigator on top of this detail.
+      navigation.popTo("HomeTabs", { screen: "Diagnoses" });
     } catch {
       navigation.goBack();
     }

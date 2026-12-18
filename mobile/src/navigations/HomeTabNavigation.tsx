@@ -8,6 +8,7 @@ import {
   User,
   LucideIcon,
   Microscope,
+  Bell,
 } from "lucide-react-native";
 import {
   useBottomTabBarHeight,
@@ -26,13 +27,14 @@ import AccountSettingsScreen from "../features/profile/screen/AccountSettingsScr
 import { useNetwork } from "../network/NetworkProvider";
 import { OFFLINE_ROUTE_NAMES } from "./offlineRoutes";
 import { useTranslation } from "../i18n";
+import { NotificationScreen } from "../features/notification/screens/NotificationScreen";
 
 // Define types for navigation
 export type TabParamList = {
   Home: undefined;
   Diagnoses: undefined;
   Scan: undefined;
-  History: undefined;
+  Notification: undefined;
   Profile: undefined;
 };
 
@@ -59,10 +61,10 @@ const PlaceholderScreen: React.FC<PlaceholderScreenProps> = ({ route }) => {
       title: t("nav.home"),
       subtitle: t("nav.placeholder.homeSubtitle"),
     },
-    History: {
-      icon: History,
-      title: t("nav.history"),
-      subtitle: t("nav.placeholder.historySubtitle"),
+    Notification: {
+      icon: Bell,
+      title: t("nav.notification"),
+      subtitle: t("nav.placeholder.notificatoinSubtitle"),
     },
     Scan: {
       icon: ScanLine,
@@ -177,9 +179,9 @@ const HomeTabNavigator: React.FC = () => {
         options={{ tabBarLabel: t("nav.scan"), animation: "shift" }}
       />
       <Tab.Screen
-        name="History"
-        component={PlaceholderScreen}
-        options={{ tabBarLabel: t("nav.history"), animation: "shift" }}
+        name="Notification"
+        component={NotificationScreen}
+        options={{ tabBarLabel: t("nav.notification"), animation: "shift" }}
       />
       <Tab.Screen
         name="Profile"

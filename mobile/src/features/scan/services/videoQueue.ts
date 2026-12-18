@@ -7,6 +7,7 @@ import {
 } from "../../../database/videoRepository";
 import type { VideoLocation } from "../../../types/video";
 import {
+  deleteLocalMediaFile,
   readLocalFileSize,
   uploadVideoToServer,
   videoContentType,
@@ -81,6 +82,10 @@ async function persistVideoRecording(
 
     await source.copy(destination, { overwrite: true });
 
+    // The durable copy owns the clip now; leaving the source in the cache put
+    // one extra recording per scan there until the OS decided to evict it.
+    if (localUri.startsWith(Paths.cache.uri)) deleteLocalMediaFile(localUri);
+
     return { uri: destination.uri, storageKind: "documents" };
   } catch (error) {
     console.error("Failed to persist recording for later upload:", error);
@@ -100,13 +105,6 @@ async function persistVideoRecording(
 export async function handleVideoForUpload(
   input: HandleVideoForUploadInput,
 ): Promise<VideoUploadOutcome> {
-  console.log("[VIDEO QUEUE] Function entered", {
-    online: input.online,
-    ownerId: input.ownerId,
-    hasToken: Boolean(input.token),
-    localUri: input.localUri,
-  });
-
   const id = Crypto.randomUUID();
   const idempotencyKey = Crypto.randomUUID();
   const contentType = videoContentType(input.localUri);
@@ -153,6 +151,11 @@ export async function handleVideoForUpload(
 
       await videoRepository.markUploaded(id, videoId);
 
+      // The remote copy is authoritative now. Drop the transient recording and
+      // its local preview frame so repeated scans do not fill the cache.
+      deleteLocalMediaFile(input.localUri);
+      deleteLocalMediaFile(input.thumbnailUri);
+
       return {
         localVideoId: id,
         localUri: input.localUri,
@@ -191,19 +194,13 @@ export async function handleVideoForUpload(
     }
   }
 
-  console.log("[VIDEO QUEUE] Starting offline persistence");
-
   const persisted = await persistVideoRecording(
     input.localUri,
     id,
     contentType,
   );
 
-  console.log("[VIDEO QUEUE] Recording persisted:", persisted);
-
   const fileSize = readLocalFileSize(persisted.uri) || capturedFileSize;
-
-  console.log("[VIDEO QUEUE] Inserting SQLite record");
 
   await videoRepository.insert({
     id,
@@ -220,8 +217,6 @@ export async function handleVideoForUpload(
     storageKind: persisted.storageKind,
     createdAt,
   });
-
-  console.log("[VIDEO QUEUE] SQLite record inserted");
 
   return {
     localVideoId: id,

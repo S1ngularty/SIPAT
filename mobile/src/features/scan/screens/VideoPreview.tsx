@@ -16,7 +16,6 @@ import {
   Pause,
   RotateCcw,
   ScanLine,
-  Save,
   Leaf,
 } from "lucide-react-native";
 import { formatTime } from "../../../utils/formatTime";
@@ -38,7 +37,6 @@ const VideoPreviewScreen = () => {
     currentPosition,
     hasEnded,
     isAnalyzing,
-    isSaving,
     uploadState,
     animatedPlayButtonStyle,
     animatedButtonStyle,
@@ -51,10 +49,9 @@ const VideoPreviewScreen = () => {
     handlePlayPause,
     handleRecapture,
     handleAnalyze,
-    handleSaveDraft,
   } = usePreview();
 
-  const isBusy = isAnalyzing || isSaving;
+  const isBusy = isAnalyzing;
   const analyzeLabel =
     uploadState === "uploaded"
       ? t("preview.viewDiagnoses")
@@ -255,30 +252,6 @@ const VideoPreviewScreen = () => {
             <Text style={styles.secondaryButtonText}>
               {t("preview.recapture")}
             </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.secondaryButton, isBusy && styles.buttonDisabled]}
-            onPress={handleSaveDraft}
-            disabled={isBusy}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel={t("preview.saveDraftA11y")}
-          >
-            {isSaving ? (
-              <ActivityIndicator color={colors.green} size="small" />
-            ) : (
-              <>
-                <Save
-                  size={18}
-                  color={colors.green}
-                  strokeWidth={ICON_STROKE}
-                />
-                <Text style={styles.secondaryButtonText}>
-                  {t("preview.saveToDraft")}
-                </Text>
-              </>
-            )}
           </TouchableOpacity>
         </View>
       </Animated.View>

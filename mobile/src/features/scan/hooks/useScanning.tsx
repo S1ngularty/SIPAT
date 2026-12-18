@@ -1,7 +1,7 @@
-
-import React, { useState, useRef, useEffect } from "react";
-import { useNavigation } from "@react-navigation/native";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Camera, CameraView } from "expo-camera";
+import { File } from "expo-file-system";
 import {
   useAnimatedStyle,
   useSharedValue,
@@ -14,9 +14,35 @@ import { useTranslation } from "../../../i18n";
 
 const MAX_DURATION = 15;
 
+/**
+ * Last known grant, remembered for the lifetime of the JS session.
+ *
+ * Re-reading the permission is cheap, but starting the screen from `null`
+ * forces the "requesting permission" screen on every visit even when the user
+ * granted access long ago. With this cache the camera renders immediately; the
+ * stored status is still re-checked (without prompting) on every mount.
+ */
+let rememberedPermissionGranted: boolean | null = null;
+
+/** Removes a recording the user abandoned by leaving mid-capture. */
+const deleteAbandonedRecording = (uri?: string | null) => {
+  if (!uri) return;
+
+  try {
+    const file = new File(uri);
+
+    if (file.exists) file.delete();
+  } catch (error) {
+    console.error("Failed to delete an abandoned recording:", error);
+  }
+};
+
 export default function useScanning() {
   const { t } = useTranslation();
-  const [hasPermission, setHasPermission] = useState<boolean | null>(null);
+  const [hasPermission, setHasPermission] = useState<boolean | null>(
+    rememberedPermissionGranted,
+  );
+  const [canAskAgain, setCanAskAgain] = useState(true);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -27,6 +53,9 @@ export default function useScanning() {
   const cameraRef = useRef<CameraView | null>(null);
   const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isMountedRef = useRef(true);
+  const isRecordingRef = useRef(false);
+  /** False while another screen covers the scanner (e.g. the preview). */
+  const isFocusedRef = useRef(true);
 
   const recordButtonScale = useSharedValue(1);
 
@@ -35,50 +64,143 @@ export default function useScanning() {
   }));
 
   useEffect(() => {
-    (async () => {
-      try {
-        const { status: cameraStatus } =
-          await Camera.requestCameraPermissionsAsync();
+    isRecordingRef.current = isRecording;
+  }, [isRecording]);
 
-        const { status: micStatus } =
-          await Camera.requestMicrophonePermissionsAsync();
+  useEffect(() => {
+    // Effects can run twice in development (and a screen can be re-mounted):
+    // always reset the flag before starting async work.
+    isMountedRef.current = true;
+
+    const resolvePermissions = async () => {
+      try {
+        const [cameraPermission, microphonePermission] = await Promise.all([
+          Camera.getCameraPermissionsAsync(),
+          Camera.getMicrophonePermissionsAsync(),
+        ]);
+
+        let cameraFinal = cameraPermission;
+        let microphoneFinal = microphonePermission;
+
+        // Only prompt when the OS has never been asked. `canAskAgain` stays
+        // true on Android after one denial, so re-prompting on every mount was
+        // what made the scanner look like it re-requested access each visit.
+        if (cameraFinal.status === "undetermined") {
+          cameraFinal = await Camera.requestCameraPermissionsAsync();
+        }
+
+        if (microphoneFinal.status === "undetermined") {
+          microphoneFinal = await Camera.requestMicrophonePermissionsAsync();
+        }
+
+        const granted = cameraFinal.granted && microphoneFinal.granted;
+
+        rememberedPermissionGranted = granted;
 
         if (isMountedRef.current) {
-          setHasPermission(
-            cameraStatus === "granted" &&
-            micStatus === "granted"
+          setHasPermission(granted);
+          setCanAskAgain(
+            cameraFinal.canAskAgain || microphoneFinal.canAskAgain,
           );
         }
       } catch (error) {
         console.error("Permission request failed:", error);
 
-        if (isMountedRef.current) {
-          setHasPermission(false);
-        }
+        if (isMountedRef.current) setHasPermission(false);
       }
-    })();
+    };
+
+    void resolvePermissions();
 
     return () => {
       isMountedRef.current = false;
 
       if (recordingTimerRef.current) {
         clearInterval(recordingTimerRef.current);
+        recordingTimerRef.current = null;
+      }
+
+      // Leaving while recording must end the capture so the native camera
+      // session is released with the screen.
+      try {
+        cameraRef.current?.stopRecording();
+      } catch (error) {
+        console.error("Failed to stop the recording on unmount:", error);
       }
     };
   }, []);
 
+  /**
+   * Explicit retry from the denied screen. Only a tap may prompt, so revisiting
+   * the scanner never re-asks on its own.
+   */
+  const retryPermissions = useCallback(async () => {
+    try {
+      const [cameraPermission, microphonePermission] = await Promise.all([
+        Camera.requestCameraPermissionsAsync(),
+        Camera.requestMicrophonePermissionsAsync(),
+      ]);
+
+      const granted = cameraPermission.granted && microphonePermission.granted;
+
+      rememberedPermissionGranted = granted;
+
+      if (!isMountedRef.current) return;
+
+      setHasPermission(granted);
+      setCanAskAgain(
+        cameraPermission.canAskAgain || microphonePermission.canAskAgain,
+      );
+    } catch (error) {
+      console.error("Permission request failed:", error);
+
+      if (isMountedRef.current) setHasPermission(false);
+    }
+  }, []);
+
+  /**
+   * A blur while capturing (hardware back, notification deep link) has to end
+   * the capture so the native recorder is released; the resolved clip is then
+   * discarded instead of navigating from behind another screen.
+   *
+   * We intentionally do NOT call `pausePreview()` / `resumePreview()` here:
+   * on Android expo-camera implements resume by unbinding and re-binding the
+   * CameraX use cases, which intermittently leaves the preview stretched to
+   * the view. The scanner is popped (and the camera unmounted) as soon as the
+   * preview navigates home, so there is no long-lived hidden session.
+   */
+  useFocusEffect(
+    useCallback(() => {
+      isFocusedRef.current = true;
+
+      return () => {
+        isFocusedRef.current = false;
+
+        if (!isRecordingRef.current) return;
+
+        try {
+          void cameraRef.current?.stopRecording();
+        } catch (error) {
+          console.error("Failed to stop the recording on blur:", error);
+        }
+      };
+    }, []),
+  );
+
   const resetRecordingUi = () => {
+    if (recordingTimerRef.current) {
+      clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+
+    if (!isMountedRef.current) return;
+
     setIsRecording(false);
     setRecordingTime(0);
 
     recordButtonScale.value = withTiming(1, {
       duration: 200,
     });
-
-    if (recordingTimerRef.current) {
-      clearInterval(recordingTimerRef.current);
-      recordingTimerRef.current = null;
-    }
   };
 
   const startRecording = async () => {
@@ -111,25 +233,28 @@ export default function useScanning() {
         maxDuration: MAX_DURATION,
       });
 
+      // The user left the scanner (or another screen covered it) mid-capture:
+      // do not navigate and do not leave the clip behind in the cache.
+      if (!isMountedRef.current || !isFocusedRef.current) {
+        deleteAbandonedRecording(video?.uri);
+        return;
+      }
+
       resetRecordingUi();
 
       if (!video?.uri) {
         throw new Error("Recording did not produce a video URI");
       }
 
-      console.log("Video recorded:", video.uri);
-
       // No upload, queue insertion, token, or location request here.
       // Just navigate to the local video preview.
-      if (isMountedRef.current) {
-        navigation.navigate("VideoPreview", {
-          videoUri: video.uri,
-          uploaded: false,
-          uploadState: undefined,
-          localVideoId: undefined,
-          videoId: undefined,
-        });
-      }
+      navigation.navigate("VideoPreview", {
+        videoUri: video.uri,
+        uploaded: false,
+        uploadState: undefined,
+        localVideoId: undefined,
+        videoId: undefined,
+      });
     } catch (error) {
       console.error("Recording error:", error);
 
@@ -157,6 +282,7 @@ export default function useScanning() {
 
   return {
     hasPermission,
+    canAskAgain,
     isRecording,
     recordingTime,
     isProcessing,
@@ -165,6 +291,7 @@ export default function useScanning() {
     cameraRef,
     animatedRecordButton,
 
+    retryPermissions,
     startRecording,
     stopRecording,
     toggleMute,
