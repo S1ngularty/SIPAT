@@ -1298,6 +1298,53 @@ export const translations: TranslationDictionary = {
     tl: "Hindi na-record ang video. Subukan ulit.",
     en: "Failed to record video. Please try again.",
   },
+  "scan.trimHeader": { tl: "I-trim ang video", en: "Trim video" },
+  "scan.trimSave": { tl: "I-trim", en: "Trim" },
+  "scan.trimming": {
+    tl: "Tine-trim ang video...",
+    en: "Trimming video...",
+  },
+  "scan.trimTooLongTitle": {
+    tl: "Masyadong mahaba ang video",
+    en: "Video is too long",
+  },
+  "scan.trimTooLongBody": {
+    tl: (p) =>
+      `Hanggang ${p.seconds} segundo lang ang pwedeng i-scan. I-trim muna ang video para magpatuloy.`,
+    en: (p) =>
+      `Scans can be up to ${p.seconds} seconds. Trim the video first to continue.`,
+  },
+  "scan.trimFailedTitle": {
+    tl: "Hindi na-trim ang video",
+    en: "Couldn't trim the video",
+  },
+  "scan.trimFailedBody": {
+    tl: "Subukan ulit o pumili ng ibang video.",
+    en: "Try again or pick a different video.",
+  },
+  "scan.trimDiscardTitle": {
+    tl: "Itapon ang pag-trim?",
+    en: "Discard trimming?",
+  },
+  "scan.trimDiscardBody": {
+    tl: "Mawawala ang mga pagbabago at hindi makakalipat sa preview.",
+    en: "Your changes will be lost and you'll stay on the scanner.",
+  },
+  "scan.trimKeepEditing": {
+    tl: "Magpatuloy",
+    en: "Keep editing",
+  },
+  "scan.trimDiscardConfirm": { tl: "Itapon", en: "Discard" },
+  "scan.trimAbortTitle": {
+    tl: "Itigil ang pag-trim?",
+    en: "Stop trimming?",
+  },
+  "scan.trimAbortBody": {
+    tl: "Hindi pa tapos ang pag-trim. Itigil ito?",
+    en: "The trim hasn't finished yet. Stop it?",
+  },
+  "scan.trimAbortStay": { tl: "Maghintay", en: "Keep waiting" },
+  "scan.trimAbortConfirm": { tl: "Itigil", en: "Stop" },
   "scan.uploadsSyncedTitle": {
     tl: "Na-upload ang mga scan",
     en: "Scans uploaded",

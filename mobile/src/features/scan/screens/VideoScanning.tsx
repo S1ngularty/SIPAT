@@ -25,11 +25,12 @@ import {
   Image as ImageIcon,
 } from "lucide-react-native";
 import useScanning from "../hooks/useScanning";
+import useVideoTrim from "../hooks/useVideoTrim";
 import { formatTime } from "../../../utils/formatTime";
 import { colors, radii, spacing } from "../../../theme";
 import { useTranslation } from "../../../i18n";
+import { MAX_VIDEO_DURATION_SECONDS } from "../constants";
 
-const MAX_DURATION = 15; // seconds
 /** Diameter of the round top controls (close / mute), in px. */
 const TOP_CONTROL_SIZE = 40;
 const { width, height } = Dimensions.get("window");
@@ -38,6 +39,7 @@ const VideoScanningScreen = () => {
   const [isPickingVideo, setPickingVideo] = useState(false);
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
+  const { resolveVideoUri } = useVideoTrim();
 
   const {
     hasPermission,
@@ -56,15 +58,16 @@ const VideoScanningScreen = () => {
     toggleMute,
   } = useScanning();
 
-  // Hand off the picked video to your preview screen.
+  // Hand off the picked video to the preview screen.
   const handleVideoReady = useCallback(
-    (uri: string, uploaded: boolean) => {
+    (uri: string) => {
       navigation.navigate("VideoPreview", { videoUri: uri, uploaded: false });
     },
     [navigation],
   );
 
-  // Pick a video from the user's gallery using expo-image-picker.
+  // Pick a video from the user's gallery using expo-image-picker. Clips longer
+  // than the 15-second cap are routed through the native trim editor first.
   const handlePickVideo = useCallback(async () => {
     if (isRecording || isProcessing || isPickingVideo) return;
 
@@ -89,15 +92,26 @@ const VideoScanningScreen = () => {
 
       if (result.canceled || !result.assets?.length) return;
 
-      const asset = result.assets[0];
-      handleVideoReady(asset.uri, true);
+      const videoUri = await resolveVideoUri(result.assets[0]);
+
+      // Cancelled trimming (or it failed): stay on the scanner.
+      if (!videoUri) return;
+
+      handleVideoReady(videoUri);
     } catch (error) {
       console.error("Failed to pick video:", error);
       Alert.alert(t("scan.pickerErrorTitle"), t("scan.pickerErrorBody"));
     } finally {
       setPickingVideo(false);
     }
-  }, [isRecording, isProcessing, isPickingVideo, handleVideoReady, t]);
+  }, [
+    isRecording,
+    isProcessing,
+    isPickingVideo,
+    resolveVideoUri,
+    handleVideoReady,
+    t,
+  ]);
 
   if (hasPermission === null) {
     return (
@@ -263,10 +277,12 @@ const VideoScanningScreen = () => {
             <Text
               style={[
                 styles.timerText,
-                recordingTime >= MAX_DURATION - 5 && styles.timerWarning,
+                recordingTime >= MAX_VIDEO_DURATION_SECONDS - 5 &&
+                  styles.timerWarning,
               ]}
             >
-              {formatTime(recordingTime)} / {formatTime(MAX_DURATION)}
+              {formatTime(recordingTime)} /{" "}
+              {formatTime(MAX_VIDEO_DURATION_SECONDS)}
             </Text>
           </View>
         )}
@@ -322,7 +338,9 @@ const VideoScanningScreen = () => {
             ? t("scan.tapToStopScanning")
             : isProcessing
               ? t("scan.savingScan")
-              : t("scan.tapToStartScanning", { seconds: MAX_DURATION })}
+              : t("scan.tapToStartScanning", {
+                  seconds: MAX_VIDEO_DURATION_SECONDS,
+                })}
         </Text>
       </Animated.View>
     </View>
