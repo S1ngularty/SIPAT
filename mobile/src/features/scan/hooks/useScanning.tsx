@@ -11,8 +11,7 @@ import {
 import showToast from "../../../helper/toast";
 import { NavigationProp } from "../types/navigationTypes";
 import { useTranslation } from "../../../i18n";
-
-const MAX_DURATION = 15;
+import { MAX_VIDEO_DURATION_SECONDS } from "../constants";
 
 /**
  * Last known grant, remembered for the lifetime of the JS session.
@@ -215,7 +214,7 @@ export default function useScanning() {
 
     recordingTimerRef.current = setInterval(() => {
       setRecordingTime((previous) => {
-        if (previous >= MAX_DURATION) {
+        if (previous >= MAX_VIDEO_DURATION_SECONDS) {
           if (recordingTimerRef.current) {
             clearInterval(recordingTimerRef.current);
             recordingTimerRef.current = null;
@@ -230,7 +229,7 @@ export default function useScanning() {
 
     try {
       const video = await cameraRef.current.recordAsync({
-        maxDuration: MAX_DURATION,
+        maxDuration: MAX_VIDEO_DURATION_SECONDS,
       });
 
       // The user left the scanner (or another screen covered it) mid-capture:

@@ -82,9 +82,10 @@ async function persistVideoRecording(
 
     await source.copy(destination, { overwrite: true });
 
-    // The durable copy owns the clip now; leaving the source in the cache put
-    // one extra recording per scan there until the OS decided to evict it.
-    if (localUri.startsWith(Paths.cache.uri)) deleteLocalMediaFile(localUri);
+    // The durable copy owns the clip now; drop the temporary source wherever
+    // the app keeps it (cache for recordings/picks, documents root for trimmed
+    // outputs) so repeated scans do not leave duplicate files behind.
+    deleteLocalMediaFile(localUri);
 
     return { uri: destination.uri, storageKind: "documents" };
   } catch (error) {
