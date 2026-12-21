@@ -25,6 +25,8 @@ type Props = {
   placeholder?: string;
   suggestions?: readonly string[];
   isSending?: boolean;
+  /** Attached to the prompt bar so the tour guide can highlight it. */
+  tourRef?: React.Ref<View>;
 };
 
 export const ChatPromptBar: React.FC<Props> = ({
@@ -34,6 +36,7 @@ export const ChatPromptBar: React.FC<Props> = ({
   placeholder,
   suggestions,
   isSending = false,
+  tourRef,
 }) => {
   const { t, language } = useTranslation();
   const resolvedLabel = label ?? t("home.flora");
@@ -141,7 +144,7 @@ export const ChatPromptBar: React.FC<Props> = ({
   };
 
   return (
-    <View style={styles.wrapper}>
+    <View style={styles.wrapper} ref={tourRef}>
       <View style={styles.labelRow}>
         <Text style={styles.label}>{resolvedLabel}</Text>
         <Text style={styles.hint} numberOfLines={1}>

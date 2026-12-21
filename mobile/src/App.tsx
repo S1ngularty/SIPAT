@@ -15,6 +15,8 @@ import { VideoSyncProvider } from "./features/scan/VideoSyncProvider";
 import { OnboardProvider } from "./features/onboard/context/OnboardContext";
 import { colors } from "./theme";
 import { NotificationProvider } from "./modules/notification/NotificationProvider";
+import AppTourProvider from "./modules/tour-guide/TourGuideProvider";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!;
 
@@ -44,9 +46,13 @@ function AppContent() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <VideoSyncProvider>
+        <SafeAreaProvider>
           <OnboardProvider>
-            <RootNavigator />
+            <AppTourProvider>
+              <RootNavigator />
+            </AppTourProvider>
           </OnboardProvider>
+        </SafeAreaProvider>
       </VideoSyncProvider>
       {isSplashVisible ? (
         <AnimatedSplashScreen

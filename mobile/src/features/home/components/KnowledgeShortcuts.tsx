@@ -19,6 +19,8 @@ type BrowseCropProblemsProps = {
   seeMoreLabel: string;
   onPressProblem: (problem: CropProblem) => void;
   onPressSeeMore: () => void;
+  /** Attached to the grid so the tour guide can highlight it. */
+  tourRef?: React.Ref<View>;
 };
 
 export const BrowseCropProblems: React.FC<BrowseCropProblemsProps> = ({
@@ -26,6 +28,7 @@ export const BrowseCropProblems: React.FC<BrowseCropProblemsProps> = ({
   seeMoreLabel,
   onPressProblem,
   onPressSeeMore,
+  tourRef,
 }) => {
   const { width } = useWindowDimensions();
 
@@ -37,7 +40,7 @@ export const BrowseCropProblems: React.FC<BrowseCropProblemsProps> = ({
   const tileHeight = tileWidth;
 
   return (
-    <View style={styles.grid}>
+    <View style={styles.grid} ref={tourRef}>
       {problems.map((problem) => (
         <Pressable
           key={problem.id}

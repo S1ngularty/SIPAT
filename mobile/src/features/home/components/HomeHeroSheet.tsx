@@ -29,6 +29,8 @@ type Props = {
   weather: WeatherState;
   onPressWeatherRetry?: () => void;
   isOffline?: boolean;
+  /** Attached to the card so the tour guide can highlight it. */
+  tourRef?: React.Ref<View>;
 };
 
 const getConditionIcon = (condition: string) => {
@@ -69,6 +71,7 @@ export const HomeHeroSheet: React.FC<Props> = ({
   weather,
   onPressWeatherRetry,
   isOffline = false,
+  tourRef,
 }) => {
   const { t } = useTranslation();
   const isWeatherLoading = weather.status === "loading";
@@ -117,131 +120,137 @@ export const HomeHeroSheet: React.FC<Props> = ({
     : [];
 
   return (
-    <LinearGradient
-      colors={[colors.forest, colors.charcoal]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.card}
-    >
-      <View style={styles.topRow}>
-        <View style={styles.locationContainer}>
-          <MapPin
-            size={16}
-            color={colors.lime}
-            strokeWidth={2}
-          />
-          <Text style={styles.locationText} numberOfLines={1}>
-            {locationLabel}
-          </Text>
-        </View>
-
-        {!isOffline && onPressWeatherRetry ? (
-          <Pressable
-            onPress={onPressWeatherRetry}
-            accessibilityRole="button"
-            accessibilityLabel={t("weather.refresh")}
-            hitSlop={8}
-            style={({ pressed }) => [
-              styles.refreshButton,
-              pressed && styles.pressed,
-            ]}
-          >
-            <RefreshCw
+    <View ref={tourRef} style={styles.cardWrap}>
+      <LinearGradient
+        colors={[colors.forest, colors.charcoal]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.card}
+      >
+        <View style={styles.topRow}>
+          <View style={styles.locationContainer}>
+            <MapPin
               size={16}
-              color={colors.textOnDark}
-              strokeWidth={1.8}
+              color={colors.lime}
+              strokeWidth={2}
             />
-          </Pressable>
-        ) : null}
-      </View>
-
-      <View style={styles.weatherContent}>
-        {isOffline ? (
-          <View style={styles.messageRow}>
-            <CloudOff size={22} color={colors.lime} />
-            <View style={styles.messageContent}>
-              <Text style={styles.messageTitle}>
-                {t("common.offlineTitle")}
-              </Text>
-              <Text style={styles.messageDescription}>
-                {t("weather.offlineBody")}
-              </Text>
-            </View>
-          </View>
-        ) : isWeatherLoading ? (
-          <View style={styles.messageRow}>
-            <ActivityIndicator color={colors.lime} size="small" />
-            <Text style={styles.messageDescription}>
-              {t("weather.loadingLocal")}
+            <Text style={styles.locationText} numberOfLines={1}>
+              {locationLabel}
             </Text>
           </View>
-        ) : isWeatherUnavailable ? (
-          <View style={styles.messageRow}>
-            <CloudOff size={22} color={colors.lime} />
-            <View style={styles.messageContent}>
-              <Text style={styles.messageTitle}>
-                {t("weather.offlineTitle")}
-              </Text>
+
+          {!isOffline && onPressWeatherRetry ? (
+            <Pressable
+              onPress={onPressWeatherRetry}
+              accessibilityRole="button"
+              accessibilityLabel={t("weather.refresh")}
+              hitSlop={8}
+              style={({ pressed }) => [
+                styles.refreshButton,
+                pressed && styles.pressed,
+              ]}
+            >
+              <RefreshCw
+                size={16}
+                color={colors.textOnDark}
+                strokeWidth={1.8}
+              />
+            </Pressable>
+          ) : null}
+        </View>
+
+        <View style={styles.weatherContent}>
+          {isOffline ? (
+            <View style={styles.messageRow}>
+              <CloudOff size={22} color={colors.lime} />
+              <View style={styles.messageContent}>
+                <Text style={styles.messageTitle}>
+                  {t("common.offlineTitle")}
+                </Text>
+                <Text style={styles.messageDescription}>
+                  {t("weather.offlineBody")}
+                </Text>
+              </View>
+            </View>
+          ) : isWeatherLoading ? (
+            <View style={styles.messageRow}>
+              <ActivityIndicator color={colors.lime} size="small" />
               <Text style={styles.messageDescription}>
-                {weather.message ?? t("weather.cannotDisplay")}
+                {t("weather.loadingLocal")}
               </Text>
             </View>
-          </View>
-        ) : weatherData ? (
-          <>
-            <View style={styles.mainWeather}>
-              <View>
-                <Text style={styles.temperature}>
-                  {Math.round(weatherData.temperatureC)}°
+          ) : isWeatherUnavailable ? (
+            <View style={styles.messageRow}>
+              <CloudOff size={22} color={colors.lime} />
+              <View style={styles.messageContent}>
+                <Text style={styles.messageTitle}>
+                  {t("weather.offlineTitle")}
                 </Text>
-                <Text style={styles.condition}>
-                  {weatherData.condition}
+                <Text style={styles.messageDescription}>
+                  {weather.message ?? t("weather.cannotDisplay")}
                 </Text>
-              </View>
-
-              <View style={styles.weatherIcon}>
-                <ConditionIcon
-                  size={42}
-                  color={colors.lime}
-                  strokeWidth={1.5}
-                />
               </View>
             </View>
+          ) : weatherData ? (
+            <>
+              <View style={styles.mainWeather}>
+                <View>
+                  <Text style={styles.temperature}>
+                    {Math.round(weatherData.temperatureC)}°
+                  </Text>
+                  <Text style={styles.condition}>
+                    {weatherData.condition}
+                  </Text>
+                </View>
 
-            {metrics.length > 0 ? (
-              <View style={styles.metrics}>
-                {metrics.map(({ label, value, Icon }) => (
-                  <View key={label} style={styles.metric}>
-                    <Icon
-                      size={15}
-                      color={colors.lime}
-                      strokeWidth={1.8}
-                    />
-                    <View>
-                      <Text style={styles.metricValue}>{value}</Text>
-                      <Text style={styles.metricLabel}>{label}</Text>
+                <View style={styles.weatherIcon}>
+                  <ConditionIcon
+                    size={42}
+                    color={colors.lime}
+                    strokeWidth={1.5}
+                  />
+                </View>
+              </View>
+
+              {metrics.length > 0 ? (
+                <View style={styles.metrics}>
+                  {metrics.map(({ label, value, Icon }) => (
+                    <View key={label} style={styles.metric}>
+                      <Icon
+                        size={15}
+                        color={colors.lime}
+                        strokeWidth={1.8}
+                      />
+                      <View>
+                        <Text style={styles.metricValue}>{value}</Text>
+                        <Text style={styles.metricLabel}>{label}</Text>
+                      </View>
                     </View>
-                  </View>
-                ))}
-              </View>
-            ) : null}
+                  ))}
+                </View>
+              ) : null}
 
-            {formatUpdatedAt(weatherData.observedAt, t) ? (
-              <Text style={styles.updated}>
-                {formatUpdatedAt(weatherData.observedAt, t)}
-              </Text>
-            ) : null}
-          </>
-        ) : null}
-      </View>
-    </LinearGradient>
+              {formatUpdatedAt(weatherData.observedAt, t) ? (
+                <Text style={styles.updated}>
+                  {formatUpdatedAt(weatherData.observedAt, t)}
+                </Text>
+              ) : null}
+            </>
+          ) : null}
+        </View>
+      </LinearGradient>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  card: {
+  cardWrap: {
     marginHorizontal: spacing.sm,
     marginTop: spacing.sm,
+    borderRadius: radii.xl,
+    overflow: "hidden",
+  },
+  card: {
     padding: spacing.xl,
     borderRadius: radii.xl,
     overflow: "hidden",

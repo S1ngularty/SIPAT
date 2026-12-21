@@ -1,4 +1,3 @@
-
 import React from "react";
 import {
   Image,
@@ -17,6 +16,10 @@ type Props = {
   /** Unread inbox rows; a badge is only drawn when this is above zero. */
   notificationCount?: number;
   isOffline?: boolean;
+  propRefs: {
+    messages: React.Ref<View> | undefined;
+    notifications: React.Ref<View> | undefined;
+  };
 };
 
 export const HomeHeader: React.FC<Props> = ({
@@ -24,8 +27,10 @@ export const HomeHeader: React.FC<Props> = ({
   onPressNotifications,
   notificationCount = 0,
   isOffline = false,
+  propRefs,
 }) => {
   const { t } = useTranslation();
+  const { messages, notifications } = propRefs;
 
   return (
     <View style={styles.container}>
@@ -52,12 +57,9 @@ export const HomeHeader: React.FC<Props> = ({
               styles.iconButton,
               pressed && styles.pressed,
             ]}
+            ref={messages}
           >
-            <MessageCircle
-              size={21}
-              color={colors.forest}
-              strokeWidth={1.9}
-            />
+            <MessageCircle size={21} color={colors.forest} strokeWidth={1.9} />
           </Pressable>
 
           <Pressable
@@ -69,12 +71,9 @@ export const HomeHeader: React.FC<Props> = ({
               styles.iconButton,
               pressed && styles.pressed,
             ]}
+            ref={notifications}
           >
-            <Bell
-              size={21}
-              color={colors.forest}
-              strokeWidth={1.9}
-            />
+            <Bell size={21} color={colors.forest} strokeWidth={1.9} />
             {notificationCount > 0 ? (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>
