@@ -35,10 +35,10 @@ export default function useOnceTour(
 
       const timer = setTimeout(async () => {
         const key = seenKey(tourId);
-        // const seen = await AsyncStorage.getItem(key).catch(() => null);
-        // if (seen || cancelled) return;
+        const seen = await AsyncStorage.getItem(key).catch(() => null);
+        if (seen || cancelled) return;
 
-        // void AsyncStorage.setItem(key, "1").catch(() => undefined);
+        void AsyncStorage.setItem(key, "1").catch(() => undefined);
         startRef.current(tourId);
       }, delayMs);
 
