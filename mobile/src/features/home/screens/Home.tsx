@@ -40,6 +40,9 @@ import { getCropProblems } from "../../crop-problems/data";
 import type { CropProblem } from "../../crop-problems/types";
 import { HomeHeader } from "../components/HomeHeader";
 import { useNotificationContext } from "../../../modules/notification/NotificationProvider";
+import useHomeTour from "../hooks/useTour";
+import { HOME_TOUR_ID } from "../../../modules/tour-guide/tours/homeTour";
+import useOnceTour from "../../../modules/tour-guide/hooks/useOnceTour";
 
 /** Home only previews the newest diagnoses; the rest live on the Diagnoses tab. */
 const MAX_HOME_DIAGNOSES = 3;
@@ -111,6 +114,16 @@ const HomeScreen: React.FC = () => {
   const cropCopy = getCropProblemsCopy(language);
   const notificationContext = useNotificationContext();
   const unreadNotifications = notificationContext?.unreadCount ?? 0;
+  const {
+    scrollRef,
+    chatHeaderTarget,
+    notificationHeaderTarget,
+    weatherTarget,
+    chatPromptTarget,
+    recentDiagnosesTarget,
+    browseProblemsTarget,
+    startHomeTour,
+  } = useHomeTour();
 
   // Suspended while offline: the list is owned data and needs a session.
   const { videos, isLoading, reload } = useVideoList({ enabled: !isOffline });
@@ -133,9 +146,7 @@ const HomeScreen: React.FC = () => {
     locationLabel: location.place?.label,
     pending: location.status === "loading",
     unavailableMessage:
-      location.status === "denied"
-        ? t("weather.locationNeeded")
-        : undefined,
+      location.status === "denied" ? t("weather.locationNeeded") : undefined,
     enabled: !isOffline,
   });
 
@@ -148,6 +159,9 @@ const HomeScreen: React.FC = () => {
       if (!isOffline) reload();
     }, [isOffline, reload]),
   );
+
+  // First online visit to Home walks the user through the screen once.
+  useOnceTour(HOME_TOUR_ID, startHomeTour, { enabled: !isOffline });
 
   const openVideoScan = useCallback(() => {
     if (isOffline) return;
@@ -261,6 +275,7 @@ const HomeScreen: React.FC = () => {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: tabBarHeight + spacing.xxl }}
         refreshControl={
@@ -279,6 +294,10 @@ const HomeScreen: React.FC = () => {
           onPressNotifications={openNotifications}
           notificationCount={unreadNotifications}
           isOffline={isOffline}
+          propRefs={{
+            messages: chatHeaderTarget,
+            notifications: notificationHeaderTarget,
+          }}
         />
 
         <HomeHeroSheet
@@ -286,12 +305,17 @@ const HomeScreen: React.FC = () => {
           weather={weather.state}
           onPressWeatherRetry={retryWeather}
           isOffline={isOffline}
+          tourRef={weatherTarget}
         />
 
         {isOffline ? <OfflineNotice /> : null}
 
         {isOffline ? null : (
-          <ChatPromptBar onSend={handleChatSend} isSending={isChatSending} />
+          <ChatPromptBar
+            onSend={handleChatSend}
+            isSending={isChatSending}
+            tourRef={chatPromptTarget}
+          />
         )}
 
         {/* <SectionHeader title="Agri Tips" />
@@ -299,7 +323,7 @@ const HomeScreen: React.FC = () => {
         {tip ? <AgriTipCard tip={tip} /> : null} */}
 
         {isOffline ? null : (
-          <>
+          <View ref={recentDiagnosesTarget}>
             <SectionHeader
               title={t("home.recentDiagnoses")}
               actionLabel={hasMoreDiagnoses ? t("home.seeMore") : undefined}
@@ -326,7 +350,7 @@ const HomeScreen: React.FC = () => {
                 ))}
               </View>
             )}
-          </>
+          </View>
         )}
 
         <SectionHeader title={cropCopy.browseTitle} />
@@ -336,6 +360,7 @@ const HomeScreen: React.FC = () => {
           seeMoreLabel={cropCopy.seeMore}
           onPressProblem={openProblem}
           onPressSeeMore={openAllProblems}
+          tourRef={browseProblemsTarget}
         />
       </ScrollView>
     </SafeAreaView>

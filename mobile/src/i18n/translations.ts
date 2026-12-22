@@ -2229,6 +2229,102 @@ export const translations: TranslationDictionary = {
   "nav.startScan": { tl: "Magsimula ng scan", en: "Start scanning" },
 
   // ---------------------------------------------------------------------------
+  // Tour guide
+  // ---------------------------------------------------------------------------
+  "tour.next": { tl: "Susunod", en: "Next" },
+  "tour.back": { tl: "Bumalik", en: "Back" },
+  "tour.skip": { tl: "Laktawan", en: "Skip" },
+  "tour.done": { tl: "Tapos", en: "Done" },
+  "tour.progress": {
+    tl: (p) => `Hakbang ${p.current} ng ${p.total}`,
+    en: (p) => `Step ${p.current} of ${p.total}`,
+  },
+  "tour.home.chat.title": { tl: "Chat", en: "Chat" },
+  "tour.home.chat.body": {
+    tl: "Buksan dito ang usapan mo kay Flora at tingnan ang mga nakaraang mensahe.",
+    en: "Open your conversation with Flora and see your past messages here.",
+  },
+  "tour.home.notifications.title": {
+    tl: "Mga notification",
+    en: "Notifications",
+  },
+  "tour.home.notifications.body": {
+    tl: "Dito makikita ang mga update tungkol sa iyong mga diagnosis at iba pang abiso.",
+    en: "See updates about your diagnoses and other alerts here.",
+  },
+  "tour.home.weather.title": {
+    tl: "Panahon sa lugar mo",
+    en: "Weather in your area",
+  },
+  "tour.home.weather.body": {
+    tl: "Nakikita dito ang lokasyon mo at ang kasalukuyang panahon sa iyong lugar: temperatura, halumigmig, tsansa ng ulan, at hangin.",
+    en: "Your location and the current weather in your area: temperature, humidity, rain chance, and wind.",
+  },
+  "tour.home.flora.title": {
+    tl: "Tanungin si Flora",
+    en: "Ask Flora",
+  },
+  "tour.home.flora.body": {
+    tl: "Mag-type o magsalita ng tanong tungkol sa pananim, o pumili ng suggestion para mabilis na makapag-usap kay Flora.",
+    en: "Type or speak a question about your crops, or pick a suggestion to quickly chat with Flora.",
+  },
+  "tour.home.recent.title": {
+    tl: "Mga nakaraang diagnosis",
+    en: "Recent diagnoses",
+  },
+  "tour.home.recent.body": {
+    tl: "Dito nakalista ang pinakahuling diagnosis ng iyong mga video. Pindutin ang isa para makita ang detalye, o ang \"Tingnan lahat\" para sa lahat ng resulta.",
+    en: "Your latest video diagnoses are listed here. Tap one to see the details, or tap \"See all\" for every result.",
+  },
+  "tour.home.browse.title": {
+    tl: "Mga problema sa pananim",
+    en: "Crop problems",
+  },
+  "tour.home.browse.body": {
+    tl: "Mag-browse ng mga karaniwang sakit at peste ng pananim para matutunan ang palatandaan at solusyon.",
+    en: "Browse common crop diseases and pests to learn their signs and treatments.",
+  },
+  "tour.account.profile.title": {
+    tl: "Iyong profile",
+    en: "Your profile",
+  },
+  "tour.account.profile.body": {
+    tl: "Nakikita dito ang iyong pangalan, email, at lokasyon ng bukid. Pindutin ang \"I-edit\" para baguhin ang mga ito.",
+    en: "Your name, email, and farm location are shown here. Tap \"Edit\" to change them.",
+  },
+  "tour.account.account.title": { tl: "Account", en: "Account" },
+  "tour.account.account.body": {
+    tl: "Dito makikita ang pag-edit ng profile, ang email mo, at ang pagpapalit ng password.",
+    en: "Edit your profile, see your email, and change your password here.",
+  },
+  "tour.account.farm.title": {
+    tl: "Bukid at pananim",
+    en: "Farm and crops",
+  },
+  "tour.account.farm.body": {
+    tl: "Ang numero ng telepono, lokasyon ng bukid, at mga paboritong pananim mo ay nakasave dito.",
+    en: "Your phone number, farm location, and preferred crops are saved here.",
+  },
+  "tour.account.preferences.title": {
+    tl: "Preferences",
+    en: "Preferences",
+  },
+  "tour.account.preferences.body": {
+    tl: "Pamahalaan dito ang iyong mga notification, wika ng app, at privacy.",
+    en: "Manage your notifications, app language, and privacy here.",
+  },
+  "tour.account.support.title": { tl: "Suporta", en: "Support" },
+  "tour.account.support.body": {
+    tl: "Kung may tanong ka, buksan ang Tulong at FAQ o tingnan ang tungkol sa SIPAT.",
+    en: "If you have questions, open Help and FAQ or see about SIPAT.",
+  },
+  "tour.account.logout.title": { tl: "Mag-log out", en: "Log out" },
+  "tour.account.logout.body": {
+    tl: "Pindutin ito para lumabas sa iyong account.",
+    en: "Tap here to sign out of your account.",
+  },
+
+  // ---------------------------------------------------------------------------
   // Splash
   // ---------------------------------------------------------------------------
   "splash.tagline": {

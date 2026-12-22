@@ -29,6 +29,9 @@ import {
 
 import { colors, radii, spacing } from "../../../theme";
 import useAccountSettings from "../hooks/useAccountSettings";
+import useAccountSettingsTour from "../hooks/useAccountSettingsTour";
+import { ACCOUNT_SETTINGS_TOUR_ID } from "../../../modules/tour-guide/tours/accountSettingsTour";
+import useOnceTour from "../../../modules/tour-guide/hooks/useOnceTour";
 import { useTranslation } from "../../../i18n";
 
 interface SettingsItemProps {
@@ -113,12 +116,26 @@ const AccountSettingsScreen: React.FC = () => {
   } = useAccountSettings();
 
   const { t, language } = useTranslation();
+  const {
+    scrollRef,
+    profileTarget,
+    accountTarget,
+    farmTarget,
+    preferencesTarget,
+    supportTarget,
+    logoutTarget,
+    startTour,
+  } = useAccountSettingsTour();
+
+  // First visit to Account walks the user through each section once.
+  useOnceTour(ACCOUNT_SETTINGS_TOUR_ID, startTour);
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <StatusBar barStyle="dark-content" />
 
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
@@ -131,7 +148,7 @@ const AccountSettingsScreen: React.FC = () => {
         </View>
 
         {/* Profile */}
-        <View style={styles.profileCard}>
+        <View style={styles.profileCard} ref={profileTarget}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{userInitial}</Text>
           </View>
@@ -174,7 +191,7 @@ const AccountSettingsScreen: React.FC = () => {
 
         {/* Account */}
         <Text style={styles.sectionTitle}>{t("settings.accountSection")}</Text>
-        <View style={styles.card}>
+        <View style={styles.card} ref={accountTarget}>
           <SettingsItem
             icon={User}
             label={t("settings.editProfile")}
@@ -195,7 +212,7 @@ const AccountSettingsScreen: React.FC = () => {
 
         {/* Farm Profile */}
         <Text style={styles.sectionTitle}>{t("settings.farmSection")}</Text>
-        <View style={styles.card}>
+        <View style={styles.card} ref={farmTarget}>
           <SettingsItem
             icon={Phone}
             label={t("settings.phone")}
@@ -218,7 +235,7 @@ const AccountSettingsScreen: React.FC = () => {
         <Text style={styles.sectionTitle}>
           {t("settings.preferencesSection")}
         </Text>
-        <View style={styles.card}>
+        <View style={styles.card} ref={preferencesTarget}>
           <SettingsItem
             icon={Bell}
             label={t("settings.notifications")}
@@ -242,7 +259,7 @@ const AccountSettingsScreen: React.FC = () => {
 
         {/* Support */}
         <Text style={styles.sectionTitle}>{t("settings.supportSection")}</Text>
-        <View style={styles.card}>
+        <View style={styles.card} ref={supportTarget}>
           <SettingsItem
             icon={HelpCircle}
             label={t("settings.help")}
@@ -258,7 +275,7 @@ const AccountSettingsScreen: React.FC = () => {
         </View>
 
         {/* Logout */}
-        <View style={styles.logoutCard}>
+        <View style={styles.logoutCard} ref={logoutTarget}>
           <SettingsItem
             icon={LogOut}
             label={

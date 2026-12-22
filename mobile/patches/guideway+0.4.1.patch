@@ -1,0 +1,146 @@
+diff --git a/node_modules/guideway/lib/commonjs/TourProvider.js b/node_modules/guideway/lib/commonjs/TourProvider.js
+index 25c544c..f6c6a93 100644
+--- a/node_modules/guideway/lib/commonjs/TourProvider.js
++++ b/node_modules/guideway/lib/commonjs/TourProvider.js
+@@ -107,12 +107,7 @@ function TourProvider({
+     const entry = registry.current.get(step.id);
+     const reveal = rect => {
+       if (cancelled || !rect) return;
+-      // Android draws the overlay edge-to-edge from the screen top, but measureInWindow
+-      // reports coordinates relative to below the status bar - add the top inset back.
+-      const measured = _reactNative.Platform.OS === 'android' ? {
+-        ...rect,
+-        y: rect.y + (insets?.top ?? 0)
+-      } : rect;
++      const measured = rect;
+       const cut = {
+         ...resolvedCutout,
+         ...step.cutout
+diff --git a/node_modules/guideway/lib/commonjs/overlay/Cutout.js b/node_modules/guideway/lib/commonjs/overlay/Cutout.js
+index 3399f0f..d4c0180 100644
+--- a/node_modules/guideway/lib/commonjs/overlay/Cutout.js
++++ b/node_modules/guideway/lib/commonjs/overlay/Cutout.js
+@@ -23,8 +23,10 @@ function Cutout({
+   color,
+   screen
+ }) {
++  const width = Math.ceil(screen.width);
++  const height = Math.ceil(screen.height);
+   const animatedProps = (0, _reactNativeReanimated.useAnimatedProps)(() => ({
+-    d: (0, _paths.buildSpotlightPath)(screen.width, screen.height, {
++    d: (0, _paths.buildSpotlightPath)(width, height, {
+       x: shared.x.value,
+       y: shared.y.value,
+       w: shared.w.value,
+@@ -34,8 +36,8 @@ function Cutout({
+     fillOpacity: shared.opacity.value
+   }));
+   return /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNativeSvg.default, {
+-    width: screen.width,
+-    height: screen.height,
++    width: width,
++    height: height,
+     style: _reactNative.StyleSheet.absoluteFill,
+     pointerEvents: "none",
+     children: /*#__PURE__*/(0, _jsxRuntime.jsx)(AnimatedPath, {
+diff --git a/node_modules/guideway/lib/module/TourProvider.js b/node_modules/guideway/lib/module/TourProvider.js
+index bdc6474..a10e83f 100644
+--- a/node_modules/guideway/lib/module/TourProvider.js
++++ b/node_modules/guideway/lib/module/TourProvider.js
+@@ -102,12 +102,7 @@ export function TourProvider({
+     const entry = registry.current.get(step.id);
+     const reveal = rect => {
+       if (cancelled || !rect) return;
+-      // Android draws the overlay edge-to-edge from the screen top, but measureInWindow
+-      // reports coordinates relative to below the status bar - add the top inset back.
+-      const measured = Platform.OS === 'android' ? {
+-        ...rect,
+-        y: rect.y + (insets?.top ?? 0)
+-      } : rect;
++      const measured = rect;
+       const cut = {
+         ...resolvedCutout,
+         ...step.cutout
+diff --git a/node_modules/guideway/lib/module/overlay/Cutout.js b/node_modules/guideway/lib/module/overlay/Cutout.js
+index 63e7e11..5757b07 100644
+--- a/node_modules/guideway/lib/module/overlay/Cutout.js
++++ b/node_modules/guideway/lib/module/overlay/Cutout.js
+@@ -17,8 +17,10 @@ export function Cutout({
+   color,
+   screen
+ }) {
++  const width = Math.ceil(screen.width);
++  const height = Math.ceil(screen.height);
+   const animatedProps = useAnimatedProps(() => ({
+-    d: buildSpotlightPath(screen.width, screen.height, {
++    d: buildSpotlightPath(width, height, {
+       x: shared.x.value,
+       y: shared.y.value,
+       w: shared.w.value,
+@@ -28,8 +30,8 @@ export function Cutout({
+     fillOpacity: shared.opacity.value
+   }));
+   return /*#__PURE__*/_jsx(Svg, {
+-    width: screen.width,
+-    height: screen.height,
++    width: width,
++    height: height,
+     style: StyleSheet.absoluteFill,
+     pointerEvents: "none",
+     children: /*#__PURE__*/_jsx(AnimatedPath, {
+diff --git a/node_modules/guideway/src/TourProvider.tsx b/node_modules/guideway/src/TourProvider.tsx
+index c988cc7..ddf4aaf 100644
+--- a/node_modules/guideway/src/TourProvider.tsx
++++ b/node_modules/guideway/src/TourProvider.tsx
+@@ -1,5 +1,5 @@
+ import React, { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+-import { Keyboard, Platform, useColorScheme, useWindowDimensions } from 'react-native';
++import { Keyboard, useColorScheme, useWindowDimensions } from 'react-native';
+ import { useSharedValue, withTiming } from 'react-native-reanimated';
+ import {
+   reducer,
+@@ -129,10 +129,10 @@ export function TourProvider({
+ 
+     const reveal = (rect: TargetRect | null) => {
+       if (cancelled || !rect) return;
+-      // Android draws the overlay edge-to-edge from the screen top, but measureInWindow
+-      // reports coordinates relative to below the status bar - add the top inset back.
+-      const measured =
+-        Platform.OS === 'android' ? { ...rect, y: rect.y + (insets?.top ?? 0) } : rect;
++      // measureInWindow already reports window coordinates on both platforms. Adding
++      // the top inset on Android pushed the spotlight down by the status bar height in
++      // edge-to-edge apps (Expo SDK 53+ / RN 0.76+), so the hole missed its target.
++      const measured = rect;
+       const cut = { ...resolvedCutout, ...step.cutout };
+       const padded = padRect(measured, cut.padding);
+       const rad = radiusForShape(cut.shape, padded.width, padded.height, cut.radius);
+diff --git a/node_modules/guideway/src/overlay/Cutout.tsx b/node_modules/guideway/src/overlay/Cutout.tsx
+index 9ec1840..7b738d6 100644
+--- a/node_modules/guideway/src/overlay/Cutout.tsx
++++ b/node_modules/guideway/src/overlay/Cutout.tsx
+@@ -19,8 +19,13 @@ interface CutoutProps {
+  * and reshapes entirely on the UI thread.
+  */
+ export function Cutout({ shared, color, screen }: CutoutProps) {
++  // react-native-svg truncates numeric width/height with parseInt, so fractional
++  // window sizes (e.g. 1080 / 2.75 = 392.72dp) leave a sub-pixel uncovered strip
++  // along the right/bottom edge. Round up so the scrim always covers the screen.
++  const width = Math.ceil(screen.width);
++  const height = Math.ceil(screen.height);
+   const animatedProps = useAnimatedProps(() => ({
+-    d: buildSpotlightPath(screen.width, screen.height, {
++    d: buildSpotlightPath(width, height, {
+       x: shared.x.value,
+       y: shared.y.value,
+       w: shared.w.value,
+@@ -32,8 +37,8 @@ export function Cutout({ shared, color, screen }: CutoutProps) {
+ 
+   return (
+     <Svg
+-      width={screen.width}
+-      height={screen.height}
++      width={width}
++      height={height}
+       style={StyleSheet.absoluteFill}
+       pointerEvents="none"
+     >
