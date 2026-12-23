@@ -10,6 +10,12 @@ import cv2
 import requests
 
 from models.ai import AIModels
+from services.crop_validation import (
+    CropExistenceValidator,
+    CropPresenceAccumulator,
+    get_crop_class_config,
+    resolve_crop_label,
+)
 
 
 # ============================================================
@@ -167,6 +173,8 @@ class DetectionService:
 
         completed_results = []
 
+        crop_evidence = CropPresenceAccumulator()
+
         frame_index = 0
 
         while True:
@@ -222,6 +230,15 @@ class DetectionService:
                 )
             )
 
+            # Crop evidence is accumulated independently of disease
+            # tracking so existence validation never depends on whether
+            # a pest/disease track survives persistence rules.
+            crop_evidence.record_sampled_frame(
+                frame_index,
+                timestamp,
+                crop_detections,
+            )
+
             # ------------------------------------------------
             # Process disease tracks
             # ------------------------------------------------
@@ -264,7 +281,33 @@ class DetectionService:
 
                 track.observations += 1
 
-                
+                # Provisional spatial crop association is recorded for
+                # every observation, not only when a new best disease
+                # detection is found.
+                if crop is not None:
+
+                    crop_identity = crop["crop"]
+
+                    track.crop_votes[
+                        crop_identity
+                    ] = (
+                        track.crop_votes.get(
+                            crop_identity,
+                            0,
+                        )
+                        + 1
+                    )
+
+                    track.crop_confidences[
+                        crop_identity
+                    ] = max(
+                        track.crop_confidences.get(
+                            crop_identity,
+                            0.0,
+                        ),
+                        crop["confidence"],
+                    )
+
                 if detection["confidence"] > track.best_confidence:
 
                     track.best_confidence = detection["confidence"]
@@ -273,31 +316,11 @@ class DetectionService:
 
                     track.best_bbox = detection["bbox"]
 
-                    if crop is not None:
-
-                        track.best_crop_bbox = crop["bbox"]
-
-                        crop_label = crop["label"]
-
-                        track.crop_votes[
-                            crop_label
-                        ] = (
-                            track.crop_votes.get(
-                                crop_label,
-                                0,
-                            )
-                            + 1
-                        )
-
-                        track.crop_confidences[
-                            crop_label
-                        ] = max(
-                            track.crop_confidences.get(
-                                crop_label,
-                                0.0,
-                            ),
-                            crop["confidence"],
-                        )
+                    track.best_crop_bbox = (
+                        crop["bbox"]
+                        if crop is not None
+                        else None
+                    )
 
             # ------------------------------------------------
             # Handle tracks that weren't detected this frame
@@ -360,12 +383,34 @@ class DetectionService:
                     result
                 )
 
+        # ----------------------------------------------------
+        # Validate crop existence using the whole recording,
+        # then resolve every finalized track's crop label.
+        # ----------------------------------------------------
+
+        crop_validation = CropExistenceValidator().validate(
+            crop_evidence
+        )
+
+        validated_crops = crop_validation.validated_crops
+
+        for result in completed_results:
+
+            result["crop"] = resolve_crop_label(
+                result["crop"],
+                validated_crops,
+            )
+
         return {
             "success": True,
             "video_duration": round(
                 duration,
                 2,
             ),
+            "validated_crops": sorted(
+                validated_crops
+            ),
+            "crop_validation": crop_validation.to_dict(),
             "results": completed_results,
         }
 
@@ -485,8 +530,17 @@ class DetectionService:
                     .names[class_id]
                 )
 
+                crop_config = get_crop_class_config(label)
+
+                if crop_config is None:
+                    continue
+
                 detections.append({
                     "label": label,
+
+                    "crop": crop_config.crop,
+
+                    "evidence_type": crop_config.evidence_type,
 
                     "confidence": float(
                         confidence
@@ -580,11 +634,9 @@ class DetectionService:
         return {
             "track_id": track.track_id,
 
-            "crop": (
-                crop_label
-                if crop_label is not None
-                else "unknown"
-            ),
+            # Provisional crop identity from spatial association.
+            # Resolved against video-level validated crops later.
+            "crop": crop_label,
 
             "condition": track.condition,
 
