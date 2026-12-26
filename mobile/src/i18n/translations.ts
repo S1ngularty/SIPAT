@@ -1910,7 +1910,7 @@ export const translations: TranslationDictionary = {
     en: "Privacy and security",
   },
   "settings.supportSection": { tl: "Suporta", en: "Support" },
-  "settings.help": { tl: "Tulong at FAQ", en: "Help and FAQ" },
+  "settings.help": { tl: "Gabay", en: "Guide" },
   "settings.about": { tl: "Tungkol sa SIPAT", en: "About SIPAT" },
   "settings.logout": { tl: "Mag-log out", en: "Log out" },
   "settings.loggingOut": {

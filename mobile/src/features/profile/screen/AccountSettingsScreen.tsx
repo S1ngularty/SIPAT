@@ -249,12 +249,6 @@ const AccountSettingsScreen: React.FC = () => {
             )}
             onPress={handleLanguage}
           />
-          <SettingsItem
-            icon={Shield}
-            label={t("settings.privacy")}
-            onPress={handlePrivacy}
-            isLast
-          />
         </View>
 
         {/* Support */}
