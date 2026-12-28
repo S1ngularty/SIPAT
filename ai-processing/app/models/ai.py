@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from ultralytics import YOLO
 
 
@@ -44,6 +44,9 @@ class DetectionRequest(BaseModel):
 
 class DetectionResponse(BaseModel):
     success: bool
+    video_duration: float = 0.0
+    validated_crops: list[str] = Field(default_factory=list)
+    crop_validation: dict[str, dict] = Field(default_factory=dict)
     results: list
 
     
