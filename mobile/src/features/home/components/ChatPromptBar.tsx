@@ -63,8 +63,8 @@ export const ChatPromptBar: React.FC<Props> = ({
   const questions = useRotatingQuestions(pool, {
     enabled: suggestions === undefined,
     intervalMs: 15_000,
-    minCount: 2,
-    maxCount: 4,
+    minCount: 3,
+    maxCount: 3,
   });
 
   // Synchronize speech recognition with the existing draft.
@@ -376,7 +376,7 @@ const styles = StyleSheet.create({
 
   suggestionText: {
     flexShrink: 1,
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: "500",
     color: colors.textMuted,
   },
