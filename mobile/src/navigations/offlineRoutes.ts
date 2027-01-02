@@ -21,4 +21,6 @@ export const OFFLINE_ROUTE_NAMES: ReadonlySet<string> = new Set([
   "VideoPreview",
   "CropProblems",
   "CropProblemDetail",
+  "HowToUse",
+  "About",
 ]);

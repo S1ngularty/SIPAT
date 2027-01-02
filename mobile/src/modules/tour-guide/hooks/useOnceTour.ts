@@ -7,6 +7,29 @@ const SEEN_PREFIX = "sipat:tour:seen:";
 const seenKey = (tourId: string) => `${SEEN_PREFIX}${tourId}`;
 
 /**
+ * Clears the "already seen" flags so tours can start again. With no `tourId`
+ * every SIPAT tour is reset; the screen `useOnceTour` hooks then replay their
+ * tour the next time they are focused.
+ */
+export async function resetTourSeen(tourId?: string): Promise<void> {
+  try {
+    if (tourId) {
+      await AsyncStorage.removeItem(seenKey(tourId));
+      return;
+    }
+
+    const keys = await AsyncStorage.getAllKeys();
+    const tourKeys = keys.filter((key) => key.startsWith(SEEN_PREFIX));
+
+    if (tourKeys.length > 0) {
+      await AsyncStorage.multiRemove(tourKeys);
+    }
+  } catch (error) {
+    console.warn("Failed to reset tour guide state:", error);
+  }
+}
+
+/**
  * Starts a tour the first time its screen is focused, then remembers it so it
  * does not show again. The seen flag is stored before starting so leaving the
  * screen mid-tour does not replay it on every visit.
