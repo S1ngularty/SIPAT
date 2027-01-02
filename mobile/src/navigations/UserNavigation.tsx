@@ -97,7 +97,9 @@ export default function UserNavigation() {
             component={VideoScanningScreen}
             name="VideoScanning"
             options={{
-              animation: "slide_from_left", // Optional: nice animation for scanner
+              // animation: "slide_from_left", // Optional: nice animation for scanner
+              animation: "none",
+              freezeOnBlur: false,
             }}
           />
           <UserStack.Screen

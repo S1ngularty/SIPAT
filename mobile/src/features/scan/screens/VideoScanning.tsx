@@ -30,6 +30,7 @@ import { formatTime } from "../../../utils/formatTime";
 import { colors, radii, spacing } from "../../../theme";
 import { useTranslation } from "../../../i18n";
 import { MAX_VIDEO_DURATION_SECONDS } from "../constants";
+import { useFocusEffect } from "@react-navigation/native";
 
 /** Diameter of the round top controls (close / mute), in px. */
 const TOP_CONTROL_SIZE = 40;
@@ -40,6 +41,25 @@ const VideoScanningScreen = () => {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const { resolveVideoUri } = useVideoTrim();
+
+  const [cameraMounted, setCameraMounted] = useState(false);
+  const [cameraSessionKey, setCameraSessionKey] = useState(0);
+
+  useFocusEffect(
+    useCallback(() => {
+      setCameraMounted(false);
+
+      const timeout = setTimeout(() => {
+        setCameraSessionKey((previous) => previous + 1);
+        setCameraMounted(true);
+      }, 500);
+
+      return () => {
+        clearTimeout(timeout);
+        setCameraMounted(false);
+      };
+    }, []),
+  );
 
   const {
     hasPermission,
@@ -166,19 +186,24 @@ const VideoScanningScreen = () => {
         (The previous `focusable` prop is not part of expo-camera and was being
         swallowed by React Native's generic View prop.)
       */}
-      <CameraView
-        ref={cameraRef}
-        mode="video"
-        style={StyleSheet.absoluteFill}
-        facing="back"
-        videoQuality="720p"
-        mute={isMuted}
-        ratio="16:9"
-        autofocus="off"
-        onMountError={(event) => {
-          console.error("Camera mount error:", event.message);
-        }}
-      />
+      {cameraMounted && hasPermission && (
+        <CameraView
+          key={cameraSessionKey}
+          ref={cameraRef}
+          mode="video"
+          style={StyleSheet.absoluteFill}
+          facing="back"
+          videoQuality="1080p"
+          mute={isMuted}
+          autofocus="off"
+          onCameraReady={() => {
+            console.log("CAMERA READY:", cameraSessionKey);
+          }}
+          onMountError={(event) => {
+            console.error("CAMERA ERROR:", event.message);
+          }}
+        />
+      )}
 
       {/* Top Overlay */}
       <Animated.View
