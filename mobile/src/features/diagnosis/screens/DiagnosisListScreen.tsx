@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
-import {Bounce, Chase, Swing, Wander} from "react-native-animated-spinkit"
+import { Swing } from "react-native-animated-spinkit";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import Animated, {
   useSharedValue,
@@ -44,15 +44,41 @@ import { CategoryFilterList } from "../../../components/ui/CategoryFilterList";
 import { colors, radii, spacing } from "../../../theme";
 import { scheduleOnRN } from "react-native-worklets";
 import { useNetwork } from "../../../network/NetworkProvider";
-import { useTranslation, translate, getCropLabel, type TranslationKey } from "../../../i18n";
+import {
+  useTranslation,
+  translate,
+  getCropLabel,
+  type TranslationKey,
+} from "../../../i18n";
 import type { Language } from "../../../i18n/types";
 
 // ==========================================
-// ICONS
+// CONSTANTS
 // ==========================================
 
-/** Slim outline weight shared by every icon on this screen (§11). */
-const ICON_STROKE = 1.5;
+const ICON_STROKE = 1.7;
+const ACTION_WIDTH = 76;
+const RIPPLE_SIZE = 300;
+const RIPPLE_DURATION = 450;
+
+const STATUS_COLORS = {
+  completed: {
+    background: "#E8F3EA",
+    text: "#28633D",
+  },
+  processing: {
+    background: "#FFF3D9",
+    text: "#946200",
+  },
+  failed: {
+    background: "#FCE8E8",
+    text: "#B42318",
+  },
+  neutral: {
+    background: "#EEEEEE",
+    text: "#666666",
+  },
+};
 
 // ==========================================
 // HELPERS
@@ -63,7 +89,9 @@ const getDisplayName = (
   language: Language = "en",
 ): string => {
   const named = item.diagnosis?.diagnosisName?.trim();
+
   if (named) return named;
+
   return item.originalFileName || translate(language, "diag.untitledVideo");
 };
 
@@ -84,24 +112,36 @@ const formatRelativeTime = (
   language: Language = "en",
 ): string => {
   const date = new Date(dateString);
-  const diffMs = Date.now() - date.getTime();
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  const diffMs = Math.max(0, Date.now() - date.getTime());
   const diffMins = Math.floor(diffMs / 60000);
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
 
   if (diffMins < 1) return translate(language, "common.justNow");
-  if (diffMins < 60)
-    return translate(language, "common.minutesAgo", { count: diffMins });
-  if (diffHours < 24)
-    return translate(language, "common.hoursAgo", { count: diffHours });
-  if (diffDays < 7)
-    return translate(language, "common.daysAgo", { count: diffDays });
+
+  if (diffMins < 60) {
+    return translate(language, "common.minutesAgo", {
+      count: diffMins,
+    });
+  }
+
+  if (diffHours < 24) {
+    return translate(language, "common.hoursAgo", {
+      count: diffHours,
+    });
+  }
+
+  if (diffDays < 7) {
+    return translate(language, "common.daysAgo", {
+      count: diffDays,
+    });
+  }
+
   return date.toLocaleDateString();
 };
-
-// ==========================================
-// DATE BUCKETS
-// ==========================================
 
 type DateBucket = "today" | "yesterday" | "last3Days" | "last7Days" | "older";
 
@@ -123,46 +163,69 @@ const BUCKET_KEYS: Record<DateBucket, TranslationKey> = {
 
 const getDateBucket = (dateString: string): DateBucket => {
   const date = new Date(dateString);
+
+  if (Number.isNaN(date.getTime())) return "older";
+
   const now = new Date();
 
-  const startOfToday = new Date(
+  const dateOrdinal = Date.UTC(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  );
+
+  const todayOrdinal = Date.UTC(
     now.getFullYear(),
     now.getMonth(),
     now.getDate(),
-  ).getTime();
+  );
 
-  const startOfYesterday = startOfToday - 86400000;
-  const startOf3DaysAgo = startOfToday - 2 * 86400000;
-  const startOf7DaysAgo = startOfToday - 6 * 86400000;
+  const daysAgo = Math.floor((todayOrdinal - dateOrdinal) / 86400000);
 
-  const ts = date.getTime();
-
-  if (ts >= startOfToday) return "today";
-  if (ts >= startOfYesterday) return "yesterday";
-  if (ts >= startOf3DaysAgo) return "last3Days";
-  if (ts >= startOf7DaysAgo) return "last7Days";
+  if (daysAgo <= 0) return "today";
+  if (daysAgo === 1) return "yesterday";
+  if (daysAgo <= 2) return "last3Days";
+  if (daysAgo <= 6) return "last7Days";
 
   return "older";
 };
 
+const getStatusColors = (status: VideoListItem["status"]) => {
+  switch (status) {
+    case "completed":
+      return STATUS_COLORS.completed;
+
+    case "pending_upload":
+    case "uploaded":
+    case "processing":
+      return STATUS_COLORS.processing;
+
+    case "failed":
+    case "cancelled":
+      return STATUS_COLORS.failed;
+
+    default:
+      return STATUS_COLORS.neutral;
+  }
+};
+
+// ==========================================
+// SKELETON
+// ==========================================
+
 const DiagnosisItemSkeleton: React.FC = () => (
   <View style={styles.skeletonItem}>
-    {/* Video thumbnail placeholder */}
-    <Skeleton width={42} height={42} borderRadius={10} />
+    <Skeleton width={68} height={68} borderRadius={radii.md} />
 
-    {/* Diagnosis title and metadata placeholders */}
     <View style={styles.skeletonContent}>
-      <Skeleton width="75%" height={14} borderRadius={4} />
-
+      <Skeleton width="75%" height={16} borderRadius={4} />
       <Skeleton width="90%" height={12} borderRadius={4} />
-
       <Skeleton width="45%" height={10} borderRadius={4} />
     </View>
 
-    {/* Confidence placeholder */}
     <View style={styles.skeletonTrailing}>
-      <Skeleton width={34} height={14} borderRadius={4} />
-      <Skeleton width={48} height={8} borderRadius={4} />
+      <Skeleton width={38} height={16} borderRadius={4} />
+      <Skeleton width={48} height={10} borderRadius={4} />
     </View>
   </View>
 );
@@ -185,12 +248,10 @@ const DiagnosisListSkeleton: React.FC = () => (
 
 type FilterValue = "all" | DateBucket;
 
-/**
- * Date buckets offered as filters. They are rendered by the shared
- * `CategoryFilterList`, so the Diagnoses chips match Home exactly
- * (lime fill + check glyph for the active chip).
- */
-const FILTERS: { value: FilterValue; labelKey: TranslationKey }[] = [
+const FILTERS: {
+  value: FilterValue;
+  labelKey: TranslationKey;
+}[] = [
   { value: "all", labelKey: "diag.filterAll" },
   { value: "today", labelKey: "diag.filterToday" },
   { value: "yesterday", labelKey: "diag.filterYesterday" },
@@ -203,9 +264,6 @@ const FILTERS: { value: FilterValue; labelKey: TranslationKey }[] = [
 // RIPPLE
 // ==========================================
 
-const RIPPLE_SIZE = 300;
-const RIPPLE_DURATION = 450;
-
 interface RippleProps {
   x: number;
   y: number;
@@ -214,24 +272,36 @@ interface RippleProps {
 
 const Ripple: React.FC<RippleProps> = ({ x, y, onDone }) => {
   const progress = useSharedValue(0);
-  const opacity = useSharedValue(0.15);
+  const opacity = useSharedValue(0.12);
 
   React.useEffect(() => {
     progress.value = withTiming(
       1,
-      { duration: RIPPLE_DURATION, easing: Easing.out(Easing.quad) },
+      {
+        duration: RIPPLE_DURATION,
+        easing: Easing.out(Easing.quad),
+      },
       (finished) => {
-        if (finished) scheduleOnRN(onDone);
+        if (finished) {
+          scheduleOnRN(onDone);
+        }
       },
     );
+
     opacity.value = withTiming(0, {
       duration: RIPPLE_DURATION,
       easing: Easing.out(Easing.quad),
     });
+
+    return () => {
+      cancelAnimation(progress);
+      cancelAnimation(opacity);
+    };
   }, [progress, opacity, onDone]);
 
-  const style = useAnimatedStyle(() => {
+  const animatedStyle = useAnimatedStyle(() => {
     const size = RIPPLE_SIZE * progress.value;
+
     return {
       position: "absolute",
       left: x - size / 2,
@@ -244,21 +314,17 @@ const Ripple: React.FC<RippleProps> = ({ x, y, onDone }) => {
     };
   });
 
-  return <Animated.View pointerEvents="none" style={style} />;
+  return <Animated.View pointerEvents="none" style={animatedStyle} />;
 };
 
 // ==========================================
-// SWIPEABLE WRAPPER
+// SWIPEABLE ROW
 // ==========================================
 
-const ACTION_WIDTH = 76;
-
-/** One action revealed by swiping a row left (edit / retry / delete). */
 interface SwipeAction {
   key: string;
   label: string;
   icon: React.ReactNode;
-  /** Background of the action tile; delete uses the stronger border token. */
   backgroundColor: string;
   onPress: () => void;
 }
@@ -267,7 +333,6 @@ interface SwipeableProps {
   children: React.ReactNode;
   actions: SwipeAction[];
   onLongPress: () => void;
-  /** Omitted for rows that have no detail screen (e.g. failed videos). */
   onPress?: () => void;
 }
 
@@ -279,15 +344,15 @@ const SwipeableRow: React.FC<SwipeableProps> = ({
 }) => {
   const translateX = useSharedValue(0);
   const startX = useSharedValue(0);
+
   const [isRevealed, setIsRevealed] = useState(false);
+
   const [ripple, setRipple] = useState<{
     x: number;
     y: number;
     key: number;
   } | null>(null);
 
-  // Rows carry a different number of actions (failed/cancelled rows swap
-  // "rename" for "retry"), so the reveal distance follows the action count.
   const actionsWidth = actions.length * ACTION_WIDTH;
 
   const springConfig = {
@@ -307,7 +372,11 @@ const SwipeableRow: React.FC<SwipeableProps> = ({
   };
 
   const triggerRipple = (x: number, y: number) => {
-    setRipple({ x, y, key: Date.now() });
+    setRipple({
+      x,
+      y,
+      key: Date.now(),
+    });
   };
 
   const panGesture = Gesture.Pan()
@@ -315,10 +384,9 @@ const SwipeableRow: React.FC<SwipeableProps> = ({
     .failOffsetY([-12, 12])
     .onStart(() => {
       startX.value = translateX.value;
-      scheduleOnRN(showActions, true);
     })
-    .onUpdate((e) => {
-      const next = startX.value + e.translationX;
+    .onUpdate((event) => {
+      const next = startX.value + event.translationX;
 
       if (next > 0) {
         translateX.value = 0;
@@ -328,9 +396,9 @@ const SwipeableRow: React.FC<SwipeableProps> = ({
         translateX.value = next;
       }
     })
-    .onEnd((e) => {
+    .onEnd((event) => {
       const shouldOpen =
-        translateX.value < -actionsWidth / 2 || e.velocityX < -500;
+        translateX.value < -actionsWidth / 2 || event.velocityX < -500;
 
       if (shouldOpen) {
         translateX.value = withSpring(-actionsWidth, springConfig);
@@ -343,9 +411,18 @@ const SwipeableRow: React.FC<SwipeableProps> = ({
 
   const tapGesture = Gesture.Tap()
     .maxDuration(250)
-    .onEnd((e, success) => {
-      if (!success || !onPress) return;
-      scheduleOnRN(triggerRipple, e.x, e.y);
+    .onEnd((event, success) => {
+      if (!success) return;
+
+      if (translateX.value < 0) {
+        translateX.value = withSpring(0, springConfig);
+        scheduleOnRN(showActions, false);
+        return;
+      }
+
+      if (!onPress) return;
+
+      scheduleOnRN(triggerRipple, event.x, event.y);
       scheduleOnRN(onPress);
     });
 
@@ -408,7 +485,7 @@ const SwipeableRow: React.FC<SwipeableProps> = ({
 };
 
 // ==========================================
-// LIST ITEM
+// DIAGNOSIS ITEM
 // ==========================================
 
 interface DiagnosisItemProps {
@@ -436,18 +513,15 @@ const DiagnosisItem: React.FC<DiagnosisItemProps> = ({
   const topFinding = getTopFinding(item);
   const status = item.status;
 
-  // A failed or cancelled analysis cannot make progress on its own: offer a
-  // retry plus a delete right on the row. This is also the only way to get rid
-  // of a video that never produced a diagnosis.
   const needsRetry = status === "failed" || status === "cancelled";
 
-  // A video without a diagnosis is still moving through the pipeline and gets
-  // a spinner; once it has a diagnosis the card shows its confidence instead.
   const isProcessing =
     !hasDiagnosis &&
     (status === "pending_upload" ||
       status === "uploaded" ||
       status === "processing");
+
+  const statusColors = getStatusColors(status);
 
   React.useEffect(() => {
     if (!isProcessing) {
@@ -457,6 +531,7 @@ const DiagnosisItem: React.FC<DiagnosisItemProps> = ({
     }
 
     rotation.value = 0;
+
     rotation.value = withRepeat(
       withTiming(360, {
         duration: 1200,
@@ -471,43 +546,28 @@ const DiagnosisItem: React.FC<DiagnosisItemProps> = ({
     };
   }, [isProcessing, rotation]);
 
-  const spinnerStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${rotation.value}deg` }],
-  }));
-
-  const getStatusLabel = (): string => {
-    if (diagnosis && topFinding) {
-      return `${getCropLabel(language, topFinding.crop)} · ${topFinding.condition}`;
-    }
-
+  const getStatusText = (): string => {
     switch (status) {
       case "pending_upload":
         return t("diag.waitingUpload");
+
       case "uploaded":
         return t("diag.queuedAnalysis");
+
       case "processing":
         return t("diag.analyzingVideo");
+
       case "completed":
         return t("diag.analysisComplete");
+
       case "failed":
         return t("diag.analysisFailed");
+
       case "cancelled":
         return t("diag.analysisCancelled");
+
       default:
         return t("diag.unknownStatus");
-    }
-  };
-
-  const getStatusColor = (): string => {
-    if (hasDiagnosis) return colors.success;
-
-    switch (status) {
-      case "failed":
-        return colors.danger;
-      case "cancelled":
-        return colors.warning;
-      default:
-        return colors.textMuted;
     }
   };
 
@@ -521,7 +581,7 @@ const DiagnosisItem: React.FC<DiagnosisItemProps> = ({
             resizeMode="cover"
           />
         ) : (
-          <Video size={19} color={colors.textMuted} strokeWidth={ICON_STROKE} />
+          <Video size={23} color={colors.textMuted} strokeWidth={ICON_STROKE} />
         )}
       </View>
 
@@ -530,12 +590,25 @@ const DiagnosisItem: React.FC<DiagnosisItemProps> = ({
           {getDisplayName(item, language)}
         </Text>
 
-        <View style={styles.subtitleRow}>
-          <View
-            style={[styles.statusDot, { backgroundColor: getStatusColor() }]}
-          />
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {getStatusLabel()}
+        {hasDiagnosis && topFinding ? (
+          <Text style={styles.diagnosisInfo} numberOfLines={2}>
+            {getCropLabel(language, topFinding.crop)}
+            {" · "}
+            {topFinding.condition}
+          </Text>
+        ) : null}
+
+        <View
+          style={[
+            styles.statusTag,
+            { backgroundColor: statusColors.background },
+          ]}
+        >
+          <Text
+            style={[styles.statusText, { color: statusColors.text }]}
+            numberOfLines={1}
+          >
+            {getStatusText()}
           </Text>
         </View>
 
@@ -555,29 +628,26 @@ const DiagnosisItem: React.FC<DiagnosisItemProps> = ({
             <Text style={styles.percent}>
               {Math.round(topFinding.confidence * 100)}%
             </Text>
+
             <Text style={styles.confidenceLabel}>
               {t("diag.confidenceLabel")}
             </Text>
           </View>
         )}
 
-        {isProcessing && (
-         <Swing size={28} color={colors.lime}/>
-        )}
+        {isProcessing && <Swing size={25} color="#946200" />}
       </View>
     </View>
   );
 
-  // Failed / cancelled rows swap the "rename" action for a "retry": they have
-  // no diagnosis to rename, and retrying is the only useful action there.
   const actions: SwipeAction[] = [];
 
   if (hasDiagnosis) {
     actions.push({
       key: "rename",
       label: t("diag.renameAction"),
-      backgroundColor: colors.surfaceMuted,
-      icon: <Pencil size={22} color={colors.text} strokeWidth={ICON_STROKE} />,
+      backgroundColor: "#E8F3EA",
+      icon: <Pencil size={21} color="#28633D" strokeWidth={ICON_STROKE} />,
       onPress: () => onRename(item),
     });
   }
@@ -586,10 +656,8 @@ const DiagnosisItem: React.FC<DiagnosisItemProps> = ({
     actions.push({
       key: "retry",
       label: t("diag.retryAnalysis"),
-      backgroundColor: colors.surfaceMuted,
-      icon: (
-        <RotateCcw size={22} color={colors.green} strokeWidth={ICON_STROKE} />
-      ),
+      backgroundColor: "#FFF3D9",
+      icon: <RotateCcw size={21} color="#946200" strokeWidth={ICON_STROKE} />,
       onPress: () => onRetry(item),
     });
   }
@@ -598,16 +666,12 @@ const DiagnosisItem: React.FC<DiagnosisItemProps> = ({
     actions.push({
       key: "delete",
       label: t("diag.deleteVideo"),
-      backgroundColor: colors.borderStrong,
-      icon: (
-        <Trash2 size={22} color={colors.danger} strokeWidth={ICON_STROKE} />
-      ),
+      backgroundColor: "#FCE8E8",
+      icon: <Trash2 size={21} color="#B42318" strokeWidth={ICON_STROKE} />,
       onPress: () => onDelete(item),
     });
   }
 
-  // Rows still in the pipeline stay non-actionable: deleting them mid-analysis
-  // would race the worker. Only finished / failed rows can be swiped.
   if (actions.length === 0) {
     return <View style={styles.staticWrapper}>{content}</View>;
   }
@@ -615,7 +679,6 @@ const DiagnosisItem: React.FC<DiagnosisItemProps> = ({
   return (
     <SwipeableRow
       actions={actions}
-      // Only videos that already have a diagnosis have a detail screen.
       onPress={hasDiagnosis ? () => onPress(item) : undefined}
       onLongPress={() => onOpenMenu(item)}
     >
@@ -633,11 +696,10 @@ const SectionHeader: React.FC<{
   count: number;
 }> = ({ title, count }) => (
   <View style={styles.sectionHeader}>
-    <View style={styles.sectionHeaderLeft}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      <View style={styles.sectionCountContainer}>
-        <Text style={styles.sectionCount}>{count}</Text>
-      </View>
+    <Text style={styles.sectionTitle}>{title}</Text>
+
+    <View style={styles.sectionCountContainer}>
+      <Text style={styles.sectionCount}>{count}</Text>
     </View>
   </View>
 );
@@ -663,7 +725,9 @@ const RenameModal: React.FC<RenameModalProps> = ({
   const { t } = useTranslation();
 
   React.useEffect(() => {
-    if (visible) setValue(initialValue);
+    if (visible) {
+      setValue(initialValue);
+    }
   }, [visible, initialValue]);
 
   return (
@@ -684,7 +748,7 @@ const RenameModal: React.FC<RenameModalProps> = ({
             placeholder={t("diag.renamePlaceholder")}
             placeholderTextColor={colors.textMuted}
             style={styles.modalInput}
-            selectionColor={colors.green}
+            selectionColor="#28633D"
           />
 
           <View style={styles.modalActions}>
@@ -699,8 +763,12 @@ const RenameModal: React.FC<RenameModalProps> = ({
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.modalButton, styles.modalButtonPrimary]}
-              onPress={() => onSubmit(value)}
+              style={[
+                styles.modalButton,
+                styles.modalButtonPrimary,
+                !value.trim() && styles.modalButtonDisabled,
+              ]}
+              onPress={() => onSubmit(value.trim())}
               activeOpacity={0.8}
               disabled={!value.trim()}
             >
@@ -716,7 +784,7 @@ const RenameModal: React.FC<RenameModalProps> = ({
 };
 
 // ==========================================
-// ACTION SHEET (long-press menu)
+// ACTION SHEET
 // ==========================================
 
 interface ActionSheetProps {
@@ -762,11 +830,8 @@ const ActionSheet: React.FC<ActionSheetProps> = ({
               }}
               activeOpacity={0.7}
             >
-              <RotateCcw
-                size={18}
-                color={colors.green}
-                strokeWidth={ICON_STROKE}
-              />
+              <RotateCcw size={18} color="#946200" strokeWidth={ICON_STROKE} />
+
               <Text style={styles.sheetActionText}>
                 {t("diag.retryAnalysis")}
               </Text>
@@ -781,6 +846,7 @@ const ActionSheet: React.FC<ActionSheetProps> = ({
               activeOpacity={0.7}
             >
               <Pencil size={18} color={colors.text} strokeWidth={ICON_STROKE} />
+
               <Text style={styles.sheetActionText}>
                 {t("diag.renameAction")}
               </Text>
@@ -797,11 +863,8 @@ const ActionSheet: React.FC<ActionSheetProps> = ({
             }}
             activeOpacity={0.7}
           >
-            <Trash2
-              size={18}
-              color={colors.danger}
-              strokeWidth={ICON_STROKE}
-            />
+            <Trash2 size={18} color="#B42318" strokeWidth={ICON_STROKE} />
+
             <Text
               style={[styles.sheetActionText, styles.sheetActionTextDanger]}
             >
@@ -830,9 +893,9 @@ const EmptyState: React.FC<EmptyStateProps> = ({ onRecord, hasFilter }) => {
     <View style={styles.empty}>
       <View style={styles.emptyIconContainer}>
         {hasFilter ? (
-          <Search size={26} color={colors.green} strokeWidth={1.8} />
+          <Search size={25} color="#28633D" strokeWidth={1.8} />
         ) : (
-          <Leaf size={26} color={colors.green} strokeWidth={1.8} />
+          <Leaf size={25} color="#28633D" strokeWidth={1.8} />
         )}
       </View>
 
@@ -851,7 +914,8 @@ const EmptyState: React.FC<EmptyStateProps> = ({ onRecord, hasFilter }) => {
         accessibilityRole="button"
         accessibilityLabel={t("diag.recordVideo")}
       >
-        <ScanLine size={18} color={colors.forest} strokeWidth={2.2} />
+        <ScanLine size={18} color="#FFFFFF" strokeWidth={2} />
+
         <Text style={styles.emptyButtonText}>{t("diag.recordVideo")}</Text>
       </TouchableOpacity>
     </View>
@@ -868,6 +932,7 @@ const Header: React.FC = () => {
   return (
     <View style={styles.header}>
       <Text style={styles.headerTitle}>{t("diag.title")}</Text>
+
       <Text style={styles.headerSubtitle}>{t("diag.headerSubtitle")}</Text>
     </View>
   );
@@ -894,24 +959,28 @@ export const DiagnosisListScreen: React.FC = () => {
     renameVideo,
     deleteVideo,
     retryVideo,
-  } = useVideoList({ enabled: !isOffline });
+  } = useVideoList({
+    enabled: !isOffline,
+  });
 
   const [activeFilter, setActiveFilter] = useState<FilterValue>("all");
+
   const [menuTarget, setMenuTarget] = useState<VideoListItem | null>(null);
+
   const [renameTarget, setRenameTarget] = useState<VideoListItem | null>(null);
 
-  // Silent on focus: update rows in place instead of flashing the skeleton.
   useFocusEffect(
     useCallback(() => {
-      if (!isOffline) reload();
+      if (!isOffline) {
+        reload();
+      }
     }, [isOffline, reload]),
   );
 
   const handleItemPress = (item: VideoListItem) => {
-    // Only videos that already have a diagnosis open the detail screen.
     if (!item.diagnosis) return;
 
-    navigation.getParent().navigate("DiagnosisDetail", {
+    navigation.getParent()?.navigate("DiagnosisDetail", {
       videoId: item.diagnosis._id,
     });
   };
@@ -935,7 +1004,9 @@ export const DiagnosisListScreen: React.FC = () => {
     }
 
     const diagnosisId = renameTarget.diagnosis._id;
+
     setRenameTarget(null);
+
     await renameVideo(diagnosisId, value);
   };
 
@@ -946,7 +1017,10 @@ export const DiagnosisListScreen: React.FC = () => {
         name: getDisplayName(item, language),
       }),
       [
-        { text: t("diag.cancel"), style: "cancel" },
+        {
+          text: t("diag.cancel"),
+          style: "cancel",
+        },
         {
           text: t("diag.deleteConfirm"),
           style: "destructive",
@@ -958,29 +1032,15 @@ export const DiagnosisListScreen: React.FC = () => {
     );
   };
 
-  /**
-   * Re-queues a failed / cancelled analysis. The row flips back to "Queued for
-   * analysis" immediately, so the poller takes over from there.
-   */
   const handleRetry = async (item: VideoListItem) => {
     const ok = await retryVideo(item._id);
 
     if (!ok) {
-      Alert.alert(
-        t("diag.retryFailedTitle"),
-        t("diag.retryFailedBody"),
-      );
+      Alert.alert(t("diag.retryFailedTitle"), t("diag.retryFailedBody"));
     }
   };
 
   const sections = useMemo(() => {
-    const filtered =
-      activeFilter === "all"
-        ? videos
-        : videos.filter(
-            (item) => getDateBucket(item.createdAt) === activeFilter,
-          );
-
     const grouped: Record<DateBucket, VideoListItem[]> = {
       today: [],
       yesterday: [],
@@ -989,8 +1049,12 @@ export const DiagnosisListScreen: React.FC = () => {
       older: [],
     };
 
-    filtered.forEach((item) => {
-      grouped[getDateBucket(item.createdAt)].push(item);
+    videos.forEach((item) => {
+      const bucket = getDateBucket(item.createdAt);
+
+      if (activeFilter === "all" || activeFilter === bucket) {
+        grouped[bucket].push(item);
+      }
     });
 
     return BUCKET_ORDER.filter((bucket) => grouped[bucket].length > 0).map(
@@ -1017,6 +1081,7 @@ export const DiagnosisListScreen: React.FC = () => {
     return (
       <SafeAreaView style={styles.safe} edges={["top"]}>
         <Header />
+
         <View style={styles.filters}>
           <CategoryFilterList
             categories={filterCategories}
@@ -1025,7 +1090,12 @@ export const DiagnosisListScreen: React.FC = () => {
             accessibilityLabel={t("diag.filterByDate")}
           />
         </View>
-        <View style={{ paddingBottom: tabBarHeight }}>
+
+        <View
+          style={{
+            paddingBottom: tabBarHeight,
+          }}
+        >
           <DiagnosisListSkeleton />
         </View>
       </SafeAreaView>
@@ -1035,6 +1105,7 @@ export const DiagnosisListScreen: React.FC = () => {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <Header />
+
       <View style={styles.filters}>
         <CategoryFilterList
           categories={filterCategories}
@@ -1057,20 +1128,23 @@ export const DiagnosisListScreen: React.FC = () => {
             onOpenMenu={handleOpenMenu}
           />
         )}
+        ItemSeparatorComponent={() => <View style={styles.itemSeparator} />}
         renderSectionHeader={({ section }) => (
           <SectionHeader title={section.title} count={section.data.length} />
         )}
         stickySectionHeadersEnabled={false}
         contentContainerStyle={[
           sections.length === 0 ? styles.listEmpty : styles.list,
-          { paddingBottom: tabBarHeight + spacing.xl },
+          {
+            paddingBottom: tabBarHeight + spacing.xl,
+          },
         ]}
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
             onRefresh={refresh}
-            tintColor={colors.green}
-            colors={[colors.green]}
+            tintColor="#28633D"
+            colors={["#28633D"]}
           />
         }
         onEndReached={hasMore && activeFilter === "all" ? loadMore : undefined}
@@ -1081,7 +1155,7 @@ export const DiagnosisListScreen: React.FC = () => {
         ListFooterComponent={
           hasMore && activeFilter === "all" ? (
             <View style={styles.footer}>
-              <ActivityIndicator color={colors.textMuted} />
+              <ActivityIndicator color="#28633D" />
             </View>
           ) : undefined
         }
@@ -1121,74 +1195,80 @@ export const DiagnosisListScreen: React.FC = () => {
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: "#FFFFFF",
   },
 
   // Header
   header: {
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.lg,
-    paddingBottom: spacing.sm,
-    backgroundColor: colors.white,
+    paddingBottom: spacing.md,
+    backgroundColor: "#FFFFFF",
   },
+
   headerTitle: {
-    fontSize: 24,
+    fontSize: 25,
     fontWeight: "700",
-    color: colors.text,
-    letterSpacing: -0.6,
+    color: "#202B24",
+    letterSpacing: -0.7,
   },
+
   headerSubtitle: {
     fontSize: 13,
-    color: colors.textMuted,
+    color: "#7B847E",
     marginTop: spacing.xs,
   },
 
-  // Filters (chips themselves come from the shared CategoryFilterList)
+  // Filters
   filters: {
-    paddingBottom: spacing.md,
+    paddingBottom: spacing.sm,
+    backgroundColor: "#FFFFFF",
   },
 
-  // Section header
+  // Section headers
   sectionHeader: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.xs,
-    backgroundColor: colors.white,
-  },
-  sectionHeaderLeft: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.sm,
+    backgroundColor: "#FFFFFF",
   },
+
   sectionTitle: {
     fontSize: 11,
     fontWeight: "700",
-    color: colors.textMuted,
-    letterSpacing: 0.7,
+    color: "#78827B",
+    letterSpacing: 0.8,
     textTransform: "uppercase",
   },
+
   sectionCountContainer: {
-    minWidth: 20,
-    height: 20,
+    minWidth: 21,
+    height: 21,
     paddingHorizontal: spacing.xs,
     borderRadius: radii.sm,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: "#F0F2F0",
     justifyContent: "center",
     alignItems: "center",
   },
+
   sectionCount: {
     fontSize: 10,
-    fontWeight: "600",
-    color: colors.textMuted,
+    fontWeight: "700",
+    color: "#59645C",
   },
 
   // List
   list: {
     paddingBottom: spacing.xl,
   },
+
   listEmpty: {
     flexGrow: 1,
   },
+
   sectionSeparator: {
     height: spacing.sm,
   },
@@ -1196,119 +1276,138 @@ const styles = StyleSheet.create({
   // Swipeable wrapper
   swipeWrapper: {
     marginHorizontal: spacing.xl,
-    marginVertical: spacing.xs,
-    borderRadius: radii.md,
+    marginVertical: 3,
     overflow: "hidden",
-    backgroundColor: colors.white,
+    backgroundColor: "#FFFFFF",
+    borderRadius: radii.md,
   },
-  // Rows still in the pipeline: no swipe actions.
+
   staticWrapper: {
     marginHorizontal: spacing.xl,
-    marginVertical: spacing.xs,
+    marginVertical: 3,
+    backgroundColor: "#FFFFFF",
     borderRadius: radii.md,
-    overflow: "hidden",
-    backgroundColor: colors.white,
   },
+
   swipeContent: {
-    backgroundColor: colors.white,
-    borderRadius: radii.md,
+    backgroundColor: "#FFFFFF",
     overflow: "hidden",
   },
+
   actionsContainer: {
     ...StyleSheet.absoluteFill,
     flexDirection: "row",
     justifyContent: "flex-end",
   },
+
   action: {
     width: ACTION_WIDTH,
     justifyContent: "center",
     alignItems: "center",
   },
 
-  // Item
+  // Diagnosis item
   item: {
-    minHeight: 68,
+    minHeight: 100,
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.sm,
     paddingVertical: spacing.md,
-    borderRadius: radii.md,
-    backgroundColor: colors.white,
+    backgroundColor: "#FFFFFF",
     gap: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E9ECE9",
   },
+
   thumbnail: {
-    width: 42,
-    height: 42,
-    borderRadius: radii.sm,
-    backgroundColor: colors.surfaceMuted,
+    width: 68,
+    height: 68,
+    borderRadius: radii.md,
+    backgroundColor: "#F0F2F0",
     justifyContent: "center",
     alignItems: "center",
     flexShrink: 0,
     overflow: "hidden",
   },
+
   thumbnailImage: {
     width: "100%",
     height: "100%",
   },
+
   content: {
     flex: 1,
     minWidth: 0,
-    gap: 3,
+    justifyContent: "center",
+    gap: 5,
   },
+
   title: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.text,
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#202B24",
+    letterSpacing: -0.2,
   },
-  subtitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  statusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    flexShrink: 0,
-  },
-  subtitle: {
-    flex: 1,
+
+  diagnosisInfo: {
     fontSize: 12,
-    color: colors.textMuted,
+    fontWeight: "500",
+    color: "#59645C",
+    lineHeight: 17,
   },
+
+  // Status
+  statusTag: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: radii.sm,
+  },
+
+  statusText: {
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 0.1,
+  },
+
   meta: {
     fontSize: 11,
-    color: colors.textMuted,
+    color: "#89918B",
   },
 
   // Trailing
   trailing: {
-    width: 58,
+    width: 55,
     alignItems: "flex-end",
     justifyContent: "center",
     flexShrink: 0,
   },
-  spinner: {
-    fontSize: 18,
-    color: colors.textMuted,
-  },
+
   confidenceContainer: {
     alignItems: "flex-end",
   },
+
   percent: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.green,
-  },
-  confidenceLabel: {
-    fontSize: 8,
-    color: colors.textMuted,
-    marginTop: 1,
+    fontSize: 17,
+    fontWeight: "800",
+    color: "#28633D",
+    letterSpacing: -0.5,
   },
 
-  // Empty
+  confidenceLabel: {
+    fontSize: 9,
+    fontWeight: "600",
+    color: "#89918B",
+    marginTop: 2,
+  },
+
+  itemSeparator: {
+    height: 0.8,
+    backgroundColor: "#E5EAE6",
+    marginHorizontal: spacing.xl,
+  },
+
+  // Empty state
   empty: {
     flex: 1,
     justifyContent: "center",
@@ -1316,41 +1415,47 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xxxl,
     paddingBottom: spacing.xxxl,
   },
+
   emptyIconContainer: {
-    width: 60,
-    height: 60,
+    width: 58,
+    height: 58,
     borderRadius: radii.pill,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: "#E8F3EA",
     justifyContent: "center",
     alignItems: "center",
     marginBottom: spacing.md,
   },
+
   emptyTitle: {
     fontSize: 16,
     fontWeight: "700",
-    color: colors.text,
+    color: "#202B24",
     marginBottom: spacing.xs,
   },
+
   emptyText: {
     maxWidth: 280,
     fontSize: 13,
-    color: colors.textMuted,
+    color: "#7B847E",
     textAlign: "center",
     marginBottom: spacing.lg,
     lineHeight: 19,
   },
+
   emptyButton: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: spacing.sm,
-    backgroundColor: colors.lime,
+    backgroundColor: "#28633D",
     paddingHorizontal: spacing.xxl,
     height: 46,
-    borderRadius: radii.pill,
+    borderRadius: radii.md,
   },
+
   emptyButtonText: {
-    color: colors.forest,
-    fontSize: 15,
+    color: "#FFFFFF",
+    fontSize: 14,
     fontWeight: "700",
   },
 
@@ -1362,7 +1467,7 @@ const styles = StyleSheet.create({
   // Modal backdrop
   modalBackdrop: {
     flex: 1,
-    backgroundColor: colors.backdrop,
+    backgroundColor: "rgba(20, 30, 23, 0.45)",
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: spacing.xxxl,
@@ -1371,71 +1476,84 @@ const styles = StyleSheet.create({
   // Rename modal
   modalCard: {
     width: "100%",
-    backgroundColor: colors.white,
+    backgroundColor: "#FFFFFF",
     borderRadius: radii.lg,
     padding: spacing.xl,
     gap: spacing.md,
   },
+
   modalTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.text,
+    fontSize: 17,
+    fontWeight: "700",
+    color: "#202B24",
   },
+
   modalInput: {
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radii.sm,
+    borderColor: "#DDE3DE",
+    borderRadius: radii.md,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.md,
     fontSize: 14,
-    color: colors.text,
-    backgroundColor: colors.white,
+    color: "#202B24",
+    backgroundColor: "#FAFBFA",
   },
+
   modalActions: {
     flexDirection: "row",
     justifyContent: "flex-end",
     gap: spacing.sm,
+    marginTop: spacing.xs,
   },
+
   modalButton: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
-    borderRadius: radii.pill,
+    borderRadius: radii.md,
   },
+
   modalButtonGhost: {
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    backgroundColor: "#F1F3F1",
   },
+
   modalButtonGhostText: {
     fontSize: 13,
     fontWeight: "600",
-    color: colors.textMuted,
+    color: "#59645C",
   },
+
   modalButtonPrimary: {
-    backgroundColor: colors.lime,
+    backgroundColor: "#28633D",
   },
+
+  modalButtonDisabled: {
+    opacity: 0.45,
+  },
+
   modalButtonPrimaryText: {
     fontSize: 13,
     fontWeight: "700",
-    color: colors.forest,
+    color: "#FFFFFF",
   },
 
   // Action sheet
   sheetCard: {
     width: "100%",
-    backgroundColor: colors.white,
+    backgroundColor: "#FFFFFF",
     borderRadius: radii.lg,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.xs,
   },
+
   sheetTitle: {
     fontSize: 12,
     fontWeight: "600",
-    color: colors.textMuted,
+    color: "#89918B",
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
     paddingBottom: spacing.sm,
   },
+
   sheetAction: {
     flexDirection: "row",
     alignItems: "center",
@@ -1443,47 +1561,48 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
+
   sheetActionText: {
     fontSize: 14,
-    fontWeight: "500",
-    color: colors.text,
+    fontWeight: "600",
+    color: "#202B24",
   },
+
   sheetActionTextDanger: {
-    color: colors.danger,
+    color: "#B42318",
   },
+
   sheetDivider: {
-    height: 1,
-    backgroundColor: colors.borderStrong,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: "#E5E9E5",
     marginHorizontal: spacing.lg,
   },
 
+  // Skeleton
   skeletonList: {
     paddingBottom: spacing.xl,
   },
 
   skeletonItem: {
-    minHeight: 68,
+    minHeight: 100,
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.sm,
     paddingVertical: spacing.md,
     marginHorizontal: spacing.xl,
-    marginVertical: spacing.xs,
+    marginVertical: 3,
     gap: spacing.md,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.white,
+    backgroundColor: "#FFFFFF",
   },
 
   skeletonContent: {
     flex: 1,
     minWidth: 0,
-    gap: 7,
+    gap: 8,
   },
 
   skeletonTrailing: {
-    width: 58,
+    width: 55,
     alignItems: "flex-end",
     gap: 5,
   },
