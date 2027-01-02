@@ -178,7 +178,7 @@ export const ChatComposer: React.FC<Props> = ({
         </Text>
       )} */}
 
-      {error && <Text style={styles.speechError}>{error}</Text>}
+      {/* {error && <Text style={styles.speechError}>{error}</Text>} */}
     </View>
   );
 };
