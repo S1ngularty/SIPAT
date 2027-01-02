@@ -39,6 +39,11 @@ export const ChatComposer: React.FC<Props> = ({
 
   const canSend = value.trim().length > 0 && !isSending;
 
+  useEffect(() => {
+    if (error && typeof error === "string")
+      console.error(`speech recognition Error:${error}`);
+  }, [error]);
+
   // Mirror the (already accumulated) voice transcript into the input. The
   // transcript only changes when new speech arrives, so manual edits between
   // results are preserved.
