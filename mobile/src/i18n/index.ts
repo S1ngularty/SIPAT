@@ -3,7 +3,12 @@ import { useLanguage } from "../modules/language/LanguageProvider";
 import { translate, type TranslationKey } from "./translate";
 import type { TranslationParams } from "./types";
 
-export { translate, getCropLabel, getLanguageLabel } from "./translate";
+export {
+  translate,
+  getCropLabel,
+  getLanguageLabel,
+  getWeatherConditionLabel,
+} from "./translate";
 export type { TranslationKey } from "./translate";
 export type {
   Language,

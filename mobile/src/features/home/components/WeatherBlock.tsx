@@ -12,7 +12,7 @@ import {
 } from "lucide-react-native";
 import { colors, radii, spacing } from "../../../theme";
 import type { WeatherState } from "../weather";
-import { useTranslation } from "../../../i18n";
+import { getWeatherConditionLabel, useTranslation } from "../../../i18n";
 
 type Props = {
   state: WeatherState;
@@ -62,7 +62,7 @@ const SkeletonLine: React.FC<{ width: number | `${number}%`; height: number }> =
  * "unavailable" block instead of inventing readings.
  */
 export const WeatherBlock: React.FC<Props> = ({ state, onRetry }) => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
 
   if (state.status === "loading") {
     return (
@@ -164,7 +164,7 @@ export const WeatherBlock: React.FC<Props> = ({ state, onRetry }) => {
         <View style={styles.conditionWrap}>
           <ConditionIcon size={20} color={colors.textOnDark} strokeWidth={1.6} />
           <Text style={styles.condition} numberOfLines={1}>
-            {data.condition}
+            {getWeatherConditionLabel(language, data.condition)}
           </Text>
         </View>
       </View>

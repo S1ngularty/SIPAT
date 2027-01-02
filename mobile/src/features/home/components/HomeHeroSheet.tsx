@@ -20,7 +20,7 @@ import {
 } from "lucide-react-native";
 
 import { colors, radii, spacing } from "../../../theme";
-import { useTranslation } from "../../../i18n";
+import { getWeatherConditionLabel, useTranslation } from "../../../i18n";
 import type { WeatherState } from "../weather";
 import type { CurrentLocation } from "../hooks/useCurrentLocation";
 
@@ -73,7 +73,7 @@ export const HomeHeroSheet: React.FC<Props> = ({
   isOffline = false,
   tourRef,
 }) => {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const isWeatherLoading = weather.status === "loading";
   const isWeatherUnavailable = weather.status === "unavailable";
 
@@ -199,7 +199,7 @@ export const HomeHeroSheet: React.FC<Props> = ({
                     {Math.round(weatherData.temperatureC)}°
                   </Text>
                   <Text style={styles.condition}>
-                    {weatherData.condition}
+                    {getWeatherConditionLabel(language, weatherData.condition)}
                   </Text>
                 </View>
 

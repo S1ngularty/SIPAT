@@ -679,6 +679,107 @@ export const translations: TranslationDictionary = {
     en: "Local conditions can't be shown right now. This won't affect your crop diagnosis.",
   },
   "weather.condition": { tl: "Kondisyon", en: "Condition" },
+  "weather.condition.clearSky": {
+    tl: "Maaliwalas ang langit",
+    en: "Clear sky",
+  },
+  "weather.condition.mainlyClear": {
+    tl: "Medyo maaliwalas",
+    en: "Mainly clear",
+  },
+  "weather.condition.partlyCloudy": {
+    tl: "Bahagyang maulap",
+    en: "Partly cloudy",
+  },
+  "weather.condition.overcast": { tl: "Maulap", en: "Overcast" },
+  "weather.condition.fog": { tl: "Hamog", en: "Fog" },
+  "weather.condition.rimeFog": {
+    tl: "Hamog na nagyeyelo",
+    en: "Depositing rime fog",
+  },
+  "weather.condition.lightDrizzle": {
+    tl: "Mahinang ambon",
+    en: "Light drizzle",
+  },
+  "weather.condition.moderateDrizzle": {
+    tl: "Katamtamang ambon",
+    en: "Moderate drizzle",
+  },
+  "weather.condition.denseDrizzle": {
+    tl: "Malakas na ambon",
+    en: "Dense drizzle",
+  },
+  "weather.condition.lightFreezingDrizzle": {
+    tl: "Mahinang nagyeyelong ambon",
+    en: "Light freezing drizzle",
+  },
+  "weather.condition.denseFreezingDrizzle": {
+    tl: "Malakas na nagyeyelong ambon",
+    en: "Dense freezing drizzle",
+  },
+  "weather.condition.slightRain": { tl: "Mahinang ulan", en: "Slight rain" },
+  "weather.condition.moderateRain": {
+    tl: "Katamtamang ulan",
+    en: "Moderate rain",
+  },
+  "weather.condition.heavyRain": { tl: "Malakas na ulan", en: "Heavy rain" },
+  "weather.condition.lightFreezingRain": {
+    tl: "Mahinang nagyeyelong ulan",
+    en: "Light freezing rain",
+  },
+  "weather.condition.heavyFreezingRain": {
+    tl: "Malakas na nagyeyelong ulan",
+    en: "Heavy freezing rain",
+  },
+  "weather.condition.slightSnowFall": {
+    tl: "Mahinang pag-ulan ng niyebe",
+    en: "Slight snow fall",
+  },
+  "weather.condition.moderateSnowFall": {
+    tl: "Katamtamang pag-ulan ng niyebe",
+    en: "Moderate snow fall",
+  },
+  "weather.condition.heavySnowFall": {
+    tl: "Malakas na pag-ulan ng niyebe",
+    en: "Heavy snow fall",
+  },
+  "weather.condition.snowGrains": {
+    tl: "Maliliit na butil ng niyebe",
+    en: "Snow grains",
+  },
+  "weather.condition.slightRainShowers": {
+    tl: "Mahinang panandaliang ulan",
+    en: "Slight rain showers",
+  },
+  "weather.condition.moderateRainShowers": {
+    tl: "Katamtamang panandaliang ulan",
+    en: "Moderate rain showers",
+  },
+  "weather.condition.violentRainShowers": {
+    tl: "Marahas na panandaliang ulan",
+    en: "Violent rain showers",
+  },
+  "weather.condition.slightSnowShowers": {
+    tl: "Mahinang panandaliang pag-ulan ng niyebe",
+    en: "Slight snow showers",
+  },
+  "weather.condition.heavySnowShowers": {
+    tl: "Malakas na panandaliang pag-ulan ng niyebe",
+    en: "Heavy snow showers",
+  },
+  "weather.condition.thunderstorm": {
+    tl: "Bagyong may kulog at kidlat",
+    en: "Thunderstorm",
+  },
+  "weather.condition.thunderstormSlightHail": {
+    tl: "Bagyong may kulog, kidlat, at mahinang graniso",
+    en: "Thunderstorm with slight hail",
+  },
+  "weather.condition.thunderstormHeavyHail": {
+    tl: "Bagyong may kulog, kidlat, at malakas na graniso",
+    en: "Thunderstorm with heavy hail",
+  },
+  "weather.condition.unknown": { tl: "Hindi alam", en: "Unknown" },
   "location.current": {
     tl: (p) => `Kasalukuyang lokasyon: ${p.place}. Pindutin para i-refresh.`,
     en: (p) => `Current location: ${p.place}. Tap to refresh.`,
