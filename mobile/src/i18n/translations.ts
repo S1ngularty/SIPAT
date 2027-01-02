@@ -1910,6 +1910,14 @@ export const translations: TranslationDictionary = {
     en: "Privacy and security",
   },
   "settings.supportSection": { tl: "Suporta", en: "Support" },
+  "settings.replayTour": {
+    tl: "I-replay ang tour guide",
+    en: "Replay tour guide",
+  },
+  "settings.howToUse": {
+    tl: "Paano gamitin ang SIPAT",
+    en: "How to use SIPAT",
+  },
   "settings.help": { tl: "Tulong at FAQ", en: "Help and FAQ" },
   "settings.about": { tl: "Tungkol sa SIPAT", en: "About SIPAT" },
   "settings.logout": { tl: "Mag-log out", en: "Log out" },
@@ -1951,6 +1959,168 @@ export const translations: TranslationDictionary = {
   "settings.footerTagline": {
     tl: "Tumubo kasama namin",
     en: "Grow with us",
+  },
+
+  // ---------------------------------------------------------------------------
+  // How to use SIPAT
+  // ---------------------------------------------------------------------------
+  "howto.title": {
+    tl: "Paano gamitin ang SIPAT",
+    en: "How to use SIPAT",
+  },
+  "howto.subtitle": {
+    tl: "Ang pangunahing gamit ng app, sa madaling salita",
+    en: "The app's main use case, made simple",
+  },
+  "howto.heroKicker": {
+    tl: "PANGUNAHING GAMIT",
+    en: "MAIN USE CASE",
+  },
+  "howto.heroTitle": {
+    tl: "Isang maikling video para makilala ang problema sa pananim",
+    en: "One short video to identify crop problems",
+  },
+  "howto.heroBody": {
+    tl: "I-video ang isa o higit pang pananim. Susuriin ng SIPAT ang mga nakikitang senyales ng sakit o peste at ibibigay ang posibleng diagnosis kasama ang gabay kung ano ang gagawin.",
+    en: "Record one or more plants. SIPAT looks for visible signs of disease or pests and gives a possible diagnosis with guidance on what to do.",
+  },
+  "howto.flow.video": { tl: "Mag-video", en: "Record" },
+  "howto.flow.analyze": { tl: "Suriin", en: "Analyze" },
+  "howto.flow.guide": {
+    tl: "Diagnosis at gabay",
+    en: "Diagnosis & guide",
+  },
+  "howto.stepsTitle": {
+    tl: "Paano ito gawin",
+    en: "How it works",
+  },
+  "howto.step1.title": {
+    tl: "Mag-record ng maikling video",
+    en: "Record a short video",
+  },
+  "howto.step1.body": {
+    tl: "Buksan ang Scan, kunan ng video ang mga dahon o bahaging may senyales ng problema, at itigil kapag sapat na. Pwede ka ring pumili ng video mula sa gallery.",
+    en: "Open Scan, record the leaves or parts showing signs of a problem, then stop when you have enough. You can also pick a video from your gallery.",
+  },
+  "howto.step2.title": {
+    tl: "I-upload at suriin ng AI",
+    en: "Upload and let AI analyze",
+  },
+  "howto.step2.body": {
+    tl: "I-upload ang video at hahanapin ng SIPAT ang pananim at ang mga nakikitang sakit, peste, o abnormal na kondisyon sa loob nito. Pwede itong i-save offline at awtomatikong mau-upload kapag bumalik ang signal.",
+    en: "Upload the video and SIPAT identifies the crops and visible diseases, pests, or abnormal conditions in it. You can save it offline and it uploads automatically when signal returns.",
+  },
+  "howto.step2.visualTitle": {
+    tl: "Sinuri ang bawat frame",
+    en: "Every frame is checked",
+  },
+  "howto.step2.visualBody": {
+    tl: "Pananim • Sakit • Peste • Ebidensya",
+    en: "Crop • Disease • Pest • Evidence",
+  },
+  "howto.step3.title": {
+    tl: "Tingnan ang diagnosis",
+    en: "Review the diagnosis",
+  },
+  "howto.step3.body": {
+    tl: "Makikita ang posibleng kondisyon, ang antas ng kumpyansa, at ang mga evidence clip na pinagbatayan ng resulta. Pindutin ang isang diagnosis para sa buong detalye.",
+    en: "See the possible condition, confidence level, and evidence clips behind the result. Tap a diagnosis to view the full details.",
+  },
+  "howto.step4.title": {
+    tl: "Sundin ang rekomendasyon",
+    en: "Follow the recommendations",
+  },
+  "howto.step4.body": {
+    tl: "Basahin ang mga simpleng hakbang, paalala sa kaligtasan, at paraan ng pamamahala. Ang resulta ay gabay lamang — kumpirmahin pa rin sa eksperto kung kailangan.",
+    en: "Read the simple steps, safety notes, and management options. Results are a guide only — confirm with an expert when needed.",
+  },
+  "howto.otherTitle": {
+    tl: "Iba pang makatutulong",
+    en: "More helpful tools",
+  },
+  "howto.other.flora.title": { tl: "Kausapin si Flora", en: "Ask Flora" },
+  "howto.other.flora.body": {
+    tl: "Magtanong tungkol sa pananim at makakuha ng paliwanag o payo sa chat.",
+    en: "Ask crop questions and get explanations or advice in chat.",
+  },
+  "howto.other.guides.title": {
+    tl: "Gabay sa Halaman",
+    en: "Crop care guides",
+  },
+  "howto.other.guides.body": {
+    tl: "Mag-browse ng mga karaniwang sakit at peste, sintomas, at solusyon — available kahit offline.",
+    en: "Browse common diseases and pests, symptoms, and treatments — available even offline.",
+  },
+  "howto.other.history.title": {
+    tl: "Kasaysayan ng diagnosis",
+    en: "Diagnosis history",
+  },
+  "howto.other.history.body": {
+    tl: "Balikan ang mga nakaraang video at diagnosis mula sa Diagnoses tab.",
+    en: "Revisit past videos and diagnoses from the Diagnoses tab.",
+  },
+  "howto.other.offline.title": {
+    tl: "Gumagana kahit offline",
+    en: "Works offline too",
+  },
+  "howto.other.offline.body": {
+    tl: "Mag-record ng scan at magbasa ng gabay kahit walang internet. Awtomatikong umu-upload kapag bumalik ang signal.",
+    en: "Record scans and read guides without internet. They upload automatically when signal returns.",
+  },
+  "howto.cta": { tl: "Simulan ang pag-scan", en: "Start scanning" },
+
+  // ---------------------------------------------------------------------------
+  // About SIPAT
+  // ---------------------------------------------------------------------------
+  "about.title": { tl: "Tungkol sa SIPAT", en: "About SIPAT" },
+  "about.subtitle": {
+    tl: "Ano ang app na ito?",
+    en: "What this app is about",
+  },
+  "about.tagline": {
+    tl: "Sistema ng pagkilala sa sakit at peste ng pananim",
+    en: "Crop disease and pest identification system",
+  },
+  "about.version": {
+    tl: (p) => `Bersyon ${p.version}`,
+    en: (p) => `Version ${p.version}`,
+  },
+  "about.whatTitle": { tl: "Ano ang SIPAT?", en: "What is SIPAT?" },
+  "about.whatBody": {
+    tl: "Ang SIPAT ay mobile app na tumutulong sa mga magsasaka na makilala ang mga nakikitang sakit, peste, at abnormal na kondisyon ng kanilang pananim gamit ang maikling video. Sa halip na isa-isang larawan ang kunan, isang video lang ang kailangan para masuri ang isa o higit pang pananim.",
+    en: "SIPAT is a mobile app that helps farmers identify visible diseases, pests, and abnormal conditions affecting their crops through a short video. Instead of taking individual photos, a single video lets you examine one or more plants at once.",
+  },
+  "about.howTitle": {
+    tl: "Paano ito tumutulong",
+    en: "How it helps",
+  },
+  "about.howBody": {
+    tl: "Sinusuri ng system ang mga pananim sa video at iniuugnay ang mga natukoy na problema sa tamang pananim. Ibinibigay nito ang posibleng diagnosis, ebidensya, at mga rekomendasyon para maintindihan ang dapat gawin.",
+    en: "The system examines the crops in the video and matches detected problems to the right crop. It provides a possible diagnosis, evidence, and recommendations to help you understand what to do.",
+  },
+  "about.feature.scan": {
+    tl: "Pagsusuri ng isa o higit pang pananim sa isang video",
+    en: "Analyze one or more plants in a single video",
+  },
+  "about.feature.identify": {
+    tl: "Pagkilala sa mga sakit, peste, at abnormal na kondisyon",
+    en: "Identify visible diseases, pests, and abnormal conditions",
+  },
+  "about.feature.guide": {
+    tl: "Gabay sa pamamahala at kaligtasan mula sa nakitang kondisyon",
+    en: "Management and safety guidance based on detected conditions",
+  },
+  "about.feature.offline": {
+    tl: "Mga gabay sa pag-aalaga na mababasa kahit offline",
+    en: "Crop care guides you can read even offline",
+  },
+  "about.noteTitle": {
+    tl: "Mahalagang paalala",
+    en: "Important reminder",
+  },
+  "about.noteBody": {
+    tl: "Ang SIPAT ay para sa paunang pagkilala at gabay lamang. Hindi ito kapalit ng propesyonal na pagsusuri mula sa agricultural specialist. Kumpirmahin ang resulta bago gumawa ng malaking hakbang.",
+    en: "SIPAT is intended for initial identification and guidance only. It is not a replacement for professional diagnosis by an agricultural specialist. Confirm results before taking major action.",
   },
 
   // ---------------------------------------------------------------------------
@@ -2315,8 +2485,8 @@ export const translations: TranslationDictionary = {
   },
   "tour.account.support.title": { tl: "Suporta", en: "Support" },
   "tour.account.support.body": {
-    tl: "Kung may tanong ka, buksan ang Tulong at FAQ o tingnan ang tungkol sa SIPAT.",
-    en: "If you have questions, open Help and FAQ or see about SIPAT.",
+    tl: "Dito ang tour guide, ang gabay kung paano gamitin ang SIPAT, tulong, at impormasyon tungkol sa app.",
+    en: "Find the tour guide, a guide on how to use SIPAT, help, and information about the app here.",
   },
   "tour.account.logout.title": { tl: "Mag-log out", en: "Log out" },
   "tour.account.logout.body": {

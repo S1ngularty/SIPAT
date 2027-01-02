@@ -3,6 +3,7 @@ import { Alert } from "react-native";
 import { useAuth, useUser } from "@clerk/expo";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import showToast from "../../../helper/toast";
 import { useProfile } from "./useProfile";
 import {
@@ -10,6 +11,8 @@ import {
   formatPreferredCrops,
 } from "../profileTypes";
 import type { UserStackParamList } from "../../../navigations/UserNavigation";
+import type { TabParamList } from "../../../navigations/HomeTabNavigation";
+import { resetTourSeen } from "../../../modules/tour-guide/hooks/useOnceTour";
 import { useTranslation } from "../../../i18n";
 
 export default function useAccountSettings() {
@@ -109,8 +112,27 @@ export default function useAccountSettings() {
     showToast("info", t("settings.comingSoonTitle"), t("settings.helpSoon"));
   };
 
+  /**
+   * Re-enables the guided tours and returns to Home so the home tour starts
+   * again on focus (the account tour replays on the next visit too).
+   */
+  const handleReplayTour = async () => {
+    await resetTourSeen();
+    (navigation as unknown as BottomTabNavigationProp<TabParamList>).navigate(
+      "Home",
+    );
+  };
+
+  const handleHowToUse = () => {
+    navigation
+      .getParent<NativeStackNavigationProp<UserStackParamList>>()
+      ?.navigate("HowToUse");
+  };
+
   const handleAbout = () => {
-    showToast("info", t("settings.comingSoonTitle"), t("settings.aboutSoon"));
+    navigation
+      .getParent<NativeStackNavigationProp<UserStackParamList>>()
+      ?.navigate("About");
   };
 
   return {
@@ -133,6 +155,8 @@ export default function useAccountSettings() {
     handleNotifications,
     handleLanguage,
     handlePrivacy,
+    handleReplayTour,
+    handleHowToUse,
     handleHelp,
     handleAbout,
   };

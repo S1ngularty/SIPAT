@@ -24,6 +24,8 @@ import {
   MapPin,
   Phone,
   Sprout,
+  RotateCcw,
+  BookOpen,
   type LucideIcon,
 } from "lucide-react-native";
 
@@ -111,6 +113,8 @@ const AccountSettingsScreen: React.FC = () => {
     handleNotifications,
     handleLanguage,
     handlePrivacy,
+    handleReplayTour,
+    handleHowToUse,
     handleHelp,
     handleAbout,
   } = useAccountSettings();
@@ -261,9 +265,14 @@ const AccountSettingsScreen: React.FC = () => {
         <Text style={styles.sectionTitle}>{t("settings.supportSection")}</Text>
         <View style={styles.card} ref={supportTarget}>
           <SettingsItem
-            icon={HelpCircle}
-            label={t("settings.help")}
-            onPress={handleHelp}
+            icon={RotateCcw}
+            label={t("settings.replayTour")}
+            onPress={handleReplayTour}
+          />
+          <SettingsItem
+            icon={BookOpen}
+            label={t("settings.howToUse")}
+            onPress={handleHowToUse}
           />
           <SettingsItem
             icon={Info}
